@@ -4055,7 +4055,7 @@ function viewPais(){
  var checklist=[["ouviu","Ouviu e repetiu palavras em voz alta"],["musica","Cantou ou assistiu a um vídeo junto com um adulto"],["jogo","Brincou com imagens e memória sem pressa"],["rotina","Praticou por "+info.minutes+" hoje"],["elogio","Recebeu elogio pelo esforço"]];
  var html='<section class="kidsHero"><h2>🔒 Área dos Pais</h2><p>Acompanhamento reservado aos responsáveis · '+esc(info.title)+' · '+esc(d.label)+'</p><span class="kidsStars">⭐ '+kidsStars()+' estrelas</span></section>';
  html+='<h3 style="margin:20px 0 4px">Acesso rápido</h3><p class="muted" style="font-weight:800;margin:0">Tudo do responsável em cartões organizados.</p><div class="parentQuick">'
-  +[['⭐','Progresso','Estrelas e evolução sem provas'],['🎬','Vídeos do SB','Historinhas e músicas próprias'],['✅','Checklist','Rotina da família'],['🌈','Login da criança','Nome, desenho e PIN'],['📝','Anotações','O que ela aprendeu hoje'],['👩‍🏫','Professora','Acompanhamento da turma']].map(function(q){return '<button type="button" class="parentQuickCard"><span class="qIcon">'+q[0]+'</span><strong>'+q[1]+'</strong><small>'+q[2]+'</small></button>'}).join("")
+  +[['⭐','Progresso','Estrelas e evolução sem provas'],['🎬','Vídeos do SB','Historinhas e músicas próprias'],['✅','Checklist','Rotina da família'],['📝','Anotações','O que ela aprendeu hoje'],['👩‍🏫','Professora','Acompanhamento da turma']].map(function(q){return '<button type="button" class="parentQuickCard"><span class="qIcon">'+q[0]+'</span><strong>'+q[1]+'</strong><small>'+q[2]+'</small></button>'}).join("")
   +'</div>';
  html+='<div class="parentGrid">'
   +'<section class="card"><div class="parentStat">🔊 '+(p.cards||0)+'</div><p class="muted" style="font-weight:900">Cartões ouvidos</p></section>'
@@ -4066,7 +4066,7 @@ function viewPais(){
   +checklist.map(function(item){return '<label class="parentCheck"><input type="checkbox" '+(checks[item[0]]?"checked":"")+' onchange="toggleKidsParentCheck(\''+item[0]+'\')"><span>'+esc(item[1])+'</span></label>'}).join("")
   +'</div><h3>📝 Anotação dos pais</h3><textarea class="kidsNote" placeholder="Ex.: hoje ela adorou os animais e repetiu dog, cat e rabbit sozinha." oninput="saveKidsParentNote(this.value)">'+esc(kidsStore("sb-kids-parent-note-"+kidsAge,""))+'</textarea>'
   +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button type="button" class="btn" onclick="copyKidsParentSummary()">📋 Copiar resumo</button><button type="button" class="btn secondary" onclick="lockKidsParents()">🔒 Bloquear área dos pais</button></div>'
-  +'<h3>🌈 Login específico da criança</h3><p class="muted" style="font-weight:800;line-height:1.6">Crie o acesso da criança com nome, desenho e PIN de 4 números. Com esse login, ela fica só na Área das Crianças.</p><div class="kidsTabs">'+["🐶","🐱","🐰","🦁","🦋","⭐"].map(function(a){return '<button type="button" class="'+(kidsChildAvatar===a?"active":"")+'" onclick="setKidsChildAvatar(\''+a+'\')">'+a+'</button>'}).join("")+'</div><input id="kidsChildName" class="input" placeholder="Nome da criança" style="margin:8px 0"><input id="kidsChildPinCreate" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="PIN da criança (4 números)" style="margin:8px 0"><button type="button" class="btn" onclick="createKidsChildProfile()">Criar login da criança</button>'
+  
   +'<p class="muted" style="font-weight:800;line-height:1.6">Nesta versão, progresso, anotações e PINs ficam salvos neste aparelho.</p></section>';
  return html;
 }
@@ -4138,7 +4138,7 @@ function viewCriancas(){
   ];
   html+='<section class="card" style="margin-bottom:14px"><span class="pill">👨‍👩‍👧 Acompanhamento dos pais</span><h3 style="font-size:26px;margin:12px 0 6px">Progresso em '+esc(info.title)+'</h3><p class="muted" style="font-weight:800;line-height:1.6">Nesta versão, o progresso fica salvo neste aparelho. Use o resumo copiável para compartilhar com a família ou com a professora.</p></section>';
   html+='<h3 style="margin:20px 0 4px">Acesso rápido</h3><p class="muted" style="font-weight:800;margin:0">Tudo do responsável em cartões organizados.</p><div class="parentQuick">'
-  +[['⭐','Progresso','Estrelas e evolução sem provas'],['🎬','Vídeos do SB','Historinhas e músicas próprias'],['✅','Checklist','Rotina da família'],['🌈','Login da criança','Nome, desenho e PIN'],['📝','Anotações','O que ela aprendeu hoje'],['👩‍🏫','Professora','Acompanhamento da turma']].map(function(q){return '<button type="button" class="parentQuickCard"><span class="qIcon">'+q[0]+'</span><strong>'+q[1]+'</strong><small>'+q[2]+'</small></button>'}).join("")
+  +[['⭐','Progresso','Estrelas e evolução sem provas'],['🎬','Vídeos do SB','Historinhas e músicas próprias'],['✅','Checklist','Rotina da família'],['📝','Anotações','O que ela aprendeu hoje'],['👩‍🏫','Professora','Acompanhamento da turma']].map(function(q){return '<button type="button" class="parentQuickCard"><span class="qIcon">'+q[0]+'</span><strong>'+q[1]+'</strong><small>'+q[2]+'</small></button>'}).join("")
   +'</div>';
  html+='<div class="parentGrid">'
    +'<section class="card"><div class="parentStat">⭐ '+kidsStars()+'</div><p class="muted" style="font-weight:900">Estrelas ganhas</p></section>'
