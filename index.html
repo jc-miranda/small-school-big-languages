@@ -4840,7 +4840,8 @@ var HELP_TOPICS=[
    "<strong>Aluno:</strong> a prova aparece na aba <strong>Provas</strong>. Toque em <strong>📝 Fazer a prova</strong>, responda tudo com calma e toque em <strong>Enviar prova</strong>.",
    "O envio é <strong>uma única vez</strong>: confira as respostas antes de confirmar — depois de enviar, não dá para mudar.",
    "<strong>Professor:</strong> a entrega aparece na mesma aba <strong>Provas</strong>, já com a soma das questões de múltipla escolha. Lance a <strong>nota</strong> e um <strong>feedback</strong> e toque em <strong>Corrigir e lançar nota</strong>.",
-   "A nota entra direto no <strong>Boletim</strong> do aluno, junto com atividades e pronúncia — e o aluno é avisado no sino."]},
+   "A nota entra direto no <strong>Boletim</strong> do aluno, junto com atividades e pronúncia — e o aluno é avisado no sino.",
+   "<strong>Apagar prova:</strong> o professor toca em <strong>🗑️ Apagar prova</strong> e confirma. Se já houver respostas, elas e as notas somem do Boletim, sem volta."]},
  {id:"ver-boletim",file:"ver-boletim.mp4",icon:"🏅",title:"Como ver o boletim e as notas",
   desc:"Notas, média, frequência e o relatório do mês.",
   steps:["Entre na aba <strong>Boletim</strong>.",
@@ -6382,6 +6383,16 @@ function examTeacherCardHTML(e){
    :'<div class="row" style="margin-top:10px">'
     +'<button type="button" class="btn small" onclick="publishExam(\''+e.id+'\')">📣 Publicar para a turma</button>'
     +'<button type="button" class="btn dangerGhost small" onclick="examDeletingId=\''+e.id+'\';render()">🗑️ Excluir rascunho</button></div>';
+ }else if(e.status==="published"){
+  actions=examDeletingId===e.id
+   ?'<div class="notice" style="margin-top:10px">⚠️ <strong>Apagar esta prova publicada?</strong><br>'
+    +e.submissions.length+" entrega(s), "+graded+" corrigida(s). "
+    +"As respostas, notas e feedbacks vão sumir também do Boletim. <strong>Não tem volta.</strong></div>"
+    +'<div class="row" style="margin-top:10px">'
+    +'<button type="button" class="btn danger small" onclick="deleteExam(\''+e.id+'\')">Sim, apagar tudo</button>'
+    +'<button type="button" class="btn secondary small" onclick="examDeletingId=null;render()">Cancelar</button></div>'
+   :'<div class="row" style="margin-top:10px">'
+    +'<button type="button" class="btn dangerGhost small" onclick="examDeletingId=\''+e.id+'\';render()">🗑️ Apagar prova</button></div>';
  }
  var questions='<details style="margin-top:10px"><summary>Ver questões ('+e.questions.length+")</summary>"
   +e.questions.map(function(q,i){
@@ -6703,14 +6714,18 @@ async function publishExam(id){
 }
 async function deleteExam(id){
  var e=examById(id);
- if(!e||!isTeacher(e.classId)||e.status!=="draft")return;
+ if(!e||!isTeacher(e.classId))return;
  try{
-  var r=await sb.from("exams").delete().eq("id",id);
+  var r=await sb.from("exams").delete().eq("id",id).select("id");
   if(r.error)throw r.error;
-  examDeletingId=null;
-  toast("Rascunho de prova excluído.");
+  if(!r.data||!r.data.length)throw new Error("Sem permissão para apagar esta prova.");
+  state.exams=(state.exams||[]).filter(function(x){return x.id!==id});
+  delete examAnswerDrafts[id];
+  examDeletingId=null;examOpenId=null;examConfirmId=null;
+  toast(e.status==="draft"?"Rascunho de prova excluído.":"Prova apagada. Notas e respostas saíram do Boletim.");
+  render();
   await loadExams();
- }catch(err){toast(friendlyError(err,"Não consegui excluir o rascunho."))}
+ }catch(err){toast(friendlyError(err,"Não consegui apagar a prova."))}
 }
 async function submitExamUI(ev,id){
  if(ev&&ev.preventDefault)ev.preventDefault();
