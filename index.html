@@ -4071,7 +4071,7 @@ function viewPais(){
  return html;
 }
 function viewCriancas(){
- if(!window.kidsEntered)return '<section class="card" style="text-align:center;margin-bottom:18px"><img src="/logo-hiena.svg" alt="Logo da hiena" style="width:150px;height:150px;object-fit:contain;margin:0 auto 18px;display:block"><div style="display:grid;grid-template-columns:1fr 1fr;gap:16px"><button type="button" class="kidsCard" onclick="window.kidsEntered=true;render()"><span class="kidsEmoji">🧒</span><strong>Criança</strong></button><button type="button" class="kidsCard" onclick="go(\'pais\')"><span class="kidsEmoji">👨‍👩‍👧</span><strong>Responsáveis</strong></button></div></section>';
+ if(!window.kidsEntered)return '<section class="card" style="text-align:center;margin-bottom:18px"><video controls playsinline preload="metadata" style="width:100%;max-width:760px;border-radius:24px;margin:0 auto 18px;display:block;background:#000" src="/lumi-apresentacao.mp4"></video><div style="display:grid;grid-template-columns:1fr 1fr;gap:16px"><button type="button" class="kidsCard" onclick="window.kidsEntered=true;render()"><span class="kidsEmoji">🧒</span><strong>Criança</strong></button><button type="button" class="kidsCard" onclick="go(\'pais\')"><span class="kidsEmoji">👨‍👩‍👧</span><strong>Responsáveis</strong></button></div></section>';
  var d=kidsSubject(),info=kidsAgeInfo(),p=kidsProgress();
  var html='<section class="kidsHero"><h2>Mundo da Criança</h2><p>'+esc(d.hello)+' Aprender '+esc(d.label)+' brincando: ouvir, repetir, cantar, jogar e ganhar estrelas.</p><span class="kidsStars">⭐ '+kidsStars()+' estrelas · '+esc(info.title)+'</span></section>';
  html+='<div class="kidsAgeGrid" aria-label="Escolher faixa etária">'+Object.keys(KIDS_AGES).map(function(age){
