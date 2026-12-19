@@ -4046,6 +4046,7 @@ function viewKidsChildLogin(){
  return '<section class="card parentGate"><span class="pill">🌈 Login da criança</span><div style="margin:18px auto 6px">'+kidsImage(profile.avatar,profile.name)+'</div><h3 style="font-size:32px;margin:8px 0">Oi, '+esc(profile.name)+'!</h3><p class="muted" style="font-weight:800">Digite seu PIN secreto para brincar e aprender.</p><input id="kidsChildPin" class="input parentPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN da criança" placeholder="Senha"><div><button type="button" class="btn" onclick="loginKidsChild()">▶ Entrar</button></div></section>';
 }
 function viewPais(){
+ if(!window.kidsAgeChosen)return '<section class="card" style="text-align:center"><img src="/logo-hiena.svg" alt="Logo" style="width:150px;height:150px;object-fit:contain;margin:0 auto 18px;display:block"><h3 style="font-size:32px">Escolha a idade</h3><div class="kidsAgeGrid">'+Object.keys(KIDS_AGES).map(function(age){var a=KIDS_AGES[age];return '<button type="button" class="kidsAge" onclick="window.kidsAgeChosen=true;setKidsAge(\''+age+'\')"><span class="ageEmoji">'+a.emoji+'</span><strong>'+esc(a.title)+'</strong></button>'}).join("")+'</div></section>';
  var d=kidsSubject(),info=kidsAgeInfo(),p=kidsProgress();
  var hasPin=!!kidsStore("sb-kids-parent-pin","");
  if(!kidsParentUnlocked){
@@ -4072,6 +4073,7 @@ function viewPais(){
 }
 function viewCriancas(){
  if(!window.kidsEntered)return '<section class="card" style="text-align:center;margin-bottom:18px"><video controls playsinline preload="metadata" style="width:100%;max-width:760px;border-radius:24px;margin:0 auto 18px;display:block;background:#000" src="/lumi-apresentacao.mp4"></video><div style="display:grid;grid-template-columns:1fr 1fr;gap:16px"><button type="button" class="kidsCard" onclick="window.kidsEntered=true;render()"><span class="kidsEmoji">🧒</span><strong>Criança</strong></button><button type="button" class="kidsCard" onclick="go(\'pais\')"><span class="kidsEmoji">👨‍👩‍👧</span><strong>Responsáveis</strong></button></div></section>';
+ if(!window.kidsAgeChosen)return '<section class="card" style="text-align:center"><img src="/logo-hiena.svg" alt="Logo" style="width:150px;height:150px;object-fit:contain;margin:0 auto 18px;display:block"><h3 style="font-size:32px">Escolha a idade</h3><div class="kidsAgeGrid">'+Object.keys(KIDS_AGES).map(function(age){var a=KIDS_AGES[age];return '<button type="button" class="kidsAge" onclick="window.kidsAgeChosen=true;setKidsAge(\''+age+'\')"><span class="ageEmoji">'+a.emoji+'</span><strong>'+esc(a.title)+'</strong></button>'}).join("")+'</div></section>';
  var d=kidsSubject(),info=kidsAgeInfo(),p=kidsProgress();
  var html='<section class="kidsHero"><h2>Mundo da Criança</h2><p>'+esc(d.hello)+' Aprender '+esc(d.label)+' brincando: ouvir, repetir, cantar, jogar e ganhar estrelas.</p><span class="kidsStars">⭐ '+kidsStars()+' estrelas · '+esc(info.title)+'</span></section>';
  html+='<div class="kidsAgeGrid" aria-label="Escolher faixa etária">'+Object.keys(KIDS_AGES).map(function(age){
