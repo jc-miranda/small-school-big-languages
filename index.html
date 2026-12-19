@@ -303,6 +303,19 @@ body{background:radial-gradient(1000px 560px at 90% -10%,var(--glow1) 0,transpar
 .btn.secondary{background:var(--secondary-bg);color:var(--ink);box-shadow:inset 0 0 0 1px var(--secondary-border)}
 .btn.ghost{color:var(--ink);box-shadow:inset 0 0 0 1px var(--secondary-border)}
 input[type=text],input[type=date],input[type=time],input[type=datetime-local],input[type=number],input[type=url],input[type=email],input[type=password],textarea,select{background:var(--input-bg);border-color:var(--item-border);color:#fff}
+
+/* Login: autofill/preenchido sem caixa cinza, fundo branco e texto preto */
+#login-email,#login-password,#forgot-email,#reauth-password{background:#ffffff!important;color:#000000!important;caret-color:#000000;color-scheme:light}
+#login-email::placeholder,#login-password::placeholder,#forgot-email::placeholder,#reauth-password::placeholder{color:#6b7280}
+#login-email:-webkit-autofill,#login-email:-webkit-autofill:hover,#login-email:-webkit-autofill:focus,#login-email:-webkit-autofill:active,
+#login-password:-webkit-autofill,#login-password:-webkit-autofill:hover,#login-password:-webkit-autofill:focus,#login-password:-webkit-autofill:active,
+#forgot-email:-webkit-autofill,#forgot-email:-webkit-autofill:hover,#forgot-email:-webkit-autofill:focus,#forgot-email:-webkit-autofill:active,
+#reauth-password:-webkit-autofill,#reauth-password:-webkit-autofill:hover,#reauth-password:-webkit-autofill:focus,#reauth-password:-webkit-autofill:active,
+#login-email:autofill,#login-password:autofill,#forgot-email:autofill,#reauth-password:autofill{
+ -webkit-text-fill-color:#000000!important;color:#000000!important;caret-color:#000000;
+ -webkit-box-shadow:0 0 0 1000px #ffffff inset!important;box-shadow:0 0 0 1000px #ffffff inset!important;
+ background-color:#ffffff!important;transition:background-color 9999s ease-in-out 0s;
+}
 input[type=file]{background:var(--input-bg);border-color:var(--secondary-border);color:var(--ink)}
 .formbox{background:var(--form-bg);border-color:var(--secondary-border)}
 .attach{background:var(--input-bg);color:var(--ink)}
