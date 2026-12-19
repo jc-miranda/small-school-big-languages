@@ -1289,7 +1289,7 @@ input[type=tel].valid{border-color:#2fc793;box-shadow:0 0 0 3px rgba(79,227,177,
 .kidsCard strong{display:block;font-size:23px;line-height:1.15}
 .kidsCard small{display:block;margin-top:6px;font-size:15px;font-weight:900;opacity:.78}
 .kidsColorSwatch{width:76px;height:76px;border-radius:50%;margin:0 auto 12px;border:4px solid var(--item-border);box-shadow:inset 0 -10px 18px rgba(0,0,0,.12)}
-.kidsPicture{width:86px;height:86px;border-radius:28px;margin:0 auto 12px;display:grid;place-items:center;background:var(--input-bg);border:2px solid var(--item-border);font-size:52px}
+.kidsPicture{width:112px;height:112px;border-radius:28px;margin:0 auto 12px;display:grid;place-items:center;background:var(--input-bg);border:2px solid var(--item-border);font-size:52px}
 .kidsCard .listen{display:inline-block;margin-top:12px;background:rgba(255,255,255,.82);border-radius:999px;padding:6px 12px;font-weight:1000;font-size:13px}
 .kidsQuiz{max-width:760px;margin:0 auto;text-align:center}
 .kidsQuiz .question{font-size:clamp(30px,5vw,52px);font-weight:1000;margin:14px 0}
@@ -1300,6 +1300,18 @@ input[type=tel].valid{border-color:#2fc793;box-shadow:0 0 0 3px rgba(79,227,177,
 .kidsFeedback{font-size:20px;font-weight:1000;margin-top:18px;min-height:30px}
 @media(max-width:640px){.kidsGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.kidsCard{min-height:142px;padding:16px 10px}.kidsCard .emoji{font-size:40px}.kidsCard strong{font-size:20px}}
 @media(prefers-reduced-motion:reduce){.kidsCard{transition:none}.kidsCard:hover{transform:none}}
+.kidsCard.colorCard{min-height:210px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.28)}
+.kidsCard.colorCard small{opacity:1}.kidsCard.colorCard .listen{color:#241d57;text-shadow:none}
+.kidsColorBig{width:104px;height:104px;border-radius:50%;margin:0 auto 14px;border:6px solid rgba(255,255,255,.9);box-shadow:0 14px 28px rgba(0,0,0,.22),inset 0 -14px 24px rgba(0,0,0,.16)}
+.kidsImg{width:104px;height:104px;object-fit:contain;display:block;margin:0 auto;filter:drop-shadow(0 12px 14px rgba(0,0,0,.18))}
+.kidsCard:active .kidsImg{transform:scale(1.12) rotate(-3deg)}
+.memoryCard img{width:72px;height:72px;object-fit:contain}
+.parentGate{max-width:560px;margin:0 auto;text-align:center}
+.childWorld{background:linear-gradient(160deg,#fff7ed,#fdf2f8 45%,#eff6ff);border:4px solid #f9a8d4;border-radius:36px;padding:22px;box-shadow:0 24px 60px rgba(219,39,119,.18)}
+.parentWorld{background:linear-gradient(160deg,#111827,#1f2937);border:2px solid #374151;border-radius:28px;padding:22px;color:#f9fafb;box-shadow:0 24px 60px rgba(0,0,0,.28)}
+.parentWorld .card{background:#1f2937;color:#f9fafb;border-color:#374151}
+.parentWorld .muted{color:#d1d5db!important}
+.parentPin{font-size:28px;text-align:center;letter-spacing:8px;max-width:260px;margin:14px auto}
 </style>
 <style>
 /* Área das Crianças v2: idades, vídeos/músicas, memória e pais. */
@@ -2720,7 +2732,7 @@ async function recordAttendance(l){
  }
 }
 /* ---------- Render ---------- */
-var VIEW_TITLES={dashboard:["Dashboard","Small School, Big Languages"],turmas:["Turmas & mural","Avisos e conversa da turma"],aulas:["Aulas","Planos PPP e materiais"],atividades:["Atividades","Entregas, prazos e correções"],duvidas:["Dúvidas","Conversa privada aluno e professor"],diario:["Diário de classe","Conteúdo, presença e feedback"],oral:["Teste oral","Pronúncia com microfone"],reuniao:["Reunião","Sala de vídeo da turma"],provas:["Provas","Avaliações da turma"],presentations:["Provas","Avaliações da turma"],boletim:["Boletim","Notas e frequência"],criancas:["Área das Crianças","Aprender brincando, com cores, sons e estrelas"],calendario:["Calendário","Aulas, reuniões e prazos"],ajuda:["Ajuda","Vídeos curtos para usar a escola"],sync:["Configurações","Perfil, tema, segurança e backup"],regras:["Regras de Uso e Segurança","Small School, Big Languages"],termos:["Termos de Uso","Small School, Big Languages"],privacidade:["Política de Privacidade","Small School, Big Languages"]};
+var VIEW_TITLES={dashboard:["Dashboard","Small School, Big Languages"],turmas:["Turmas & mural","Avisos e conversa da turma"],aulas:["Aulas","Planos PPP e materiais"],atividades:["Atividades","Entregas, prazos e correções"],duvidas:["Dúvidas","Conversa privada aluno e professor"],diario:["Diário de classe","Conteúdo, presença e feedback"],oral:["Teste oral","Pronúncia com microfone"],reuniao:["Reunião","Sala de vídeo da turma"],provas:["Provas","Avaliações da turma"],presentations:["Provas","Avaliações da turma"],boletim:["Boletim","Notas e frequência"],criancas:["Área das Crianças","Aprender brincando, com cores, sons e estrelas"],pais:["Área dos Pais","Acompanhamento reservado aos responsáveis"],calendario:["Calendário","Aulas, reuniões e prazos"],ajuda:["Ajuda","Vídeos curtos para usar a escola"],sync:["Configurações","Perfil, tema, segurança e backup"],regras:["Regras de Uso e Segurança","Small School, Big Languages"],termos:["Termos de Uso","Small School, Big Languages"],privacidade:["Política de Privacidade","Small School, Big Languages"]};
 /* Hambúrguer: recolhe o menu para só os ícones (etiquetinha com o nome
    da seção ao passar o mouse) e lembra a escolha neste navegador.
    Alterna sem redesenhar a página, para não perder busca nem rolagem. */
@@ -2789,11 +2801,11 @@ function closeProfileMenus(refocus){
    barra de baixo mostra as principais + "Mais", e a folhinha traz o
    restante. */
 function navHTML(){
- var items=[["dashboard","▦","Dashboard"],["aulas","📚","Aulas"],["atividades","✏️","Atividades"],["provas","📝","Provas"],["reuniao",MEETING_ICON,"Reunião"],["duvidas","💬","Dúvidas"],["oral","🎙️","Pronúncia"],["criancas","🌈","Crianças"],["boletim","🏅","Boletim"],["turmas","👥","Turmas"],["calendario","🗓️","Calendário"],["diario","📓","Diário"],["ajuda","🆘","Ajuda"],["sync","⚙️","Ajustes"]].filter(function(i){return i[0]!=="oral"||!isTeacher(selClass)});
+ var items=[["dashboard","▦","Dashboard"],["aulas","📚","Aulas"],["atividades","✏️","Atividades"],["provas","📝","Provas"],["reuniao",MEETING_ICON,"Reunião"],["duvidas","💬","Dúvidas"],["oral","🎙️","Pronúncia"],["criancas","🌈","Crianças"],["pais","🔒","Pais"],["boletim","🏅","Boletim"],["turmas","👥","Turmas"],["calendario","🗓️","Calendário"],["diario","📓","Diário"],["ajuda","🆘","Ajuda"],["sync","⚙️","Ajustes"]].filter(function(i){return i[0]!=="oral"||!isTeacher(selClass)});
  var profile=accessProfile();
  var primary={dashboard:1,aulas:1,atividades:1,provas:1,reuniao:1};
  var student=profile==="aluno";
- var studentOrder=["dashboard","aulas","atividades","provas","reuniao","duvidas","oral","criancas","boletim","ajuda","sync"];
+ var studentOrder=["dashboard","aulas","atividades","provas","reuniao","duvidas","oral","criancas","pais","boletim","ajuda","sync"];
  function isActive(i){return view===i[0]||((view==="regras"||view==="termos"||view==="privacidade")&&i[0]==="sync")}
  var moreActive=items.some(function(i){return !primary[i[0]]&&isActive(i)});
  var dots='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="19" cy="12" r="2.1"/></svg>';
@@ -2856,7 +2868,7 @@ function scrollContentTo(top){
  if(m&&m.scrollHeight>m.clientHeight+4){m.scrollTo({top:top==="bottom"?m.scrollHeight:top,behavior:"smooth"});return}
  window.scrollTo({top:top==="bottom"?document.body.scrollHeight:top,behavior:"smooth"});
 }
-function go(v){previewState=null;helpTopicId=null;classMenuOpen=false;profileMenuOpen=null;notifOpen=false;moreMenuOpen=false;document.body.style.overflow="";if(v==="oral"&&isTeacher(selClass))v="dashboard";if(v==="suporte")v="dashboard";if(v==="presentations")v="provas";if(accessProfile()==="aluno"&&(v==="turmas"||v==="diario"||v==="calendario"))v="dashboard";if(v!=="reuniao"){pendingMeetingId=null;meetingLinkError="";meetingErrorLessonId=null}view=v;if(v!=="atividades"){activityModalOpen=false;editingActivityId=null;deletingActivityId=null;missionFocusId=null}render();scrollContentTo(0);if(v==="reuniao")refreshMeetingList();if(v==="duvidas"){loadDoubts();scrollDoubtChat(true)}if(v==="provas"||v==="boletim")loadExams()}
+function go(v){if(window.__sbChildSession&&v!=="criancas"&&v!=="pais")v="criancas";previewState=null;helpTopicId=null;classMenuOpen=false;profileMenuOpen=null;notifOpen=false;moreMenuOpen=false;document.body.style.overflow="";if(v==="oral"&&isTeacher(selClass))v="dashboard";if(v==="suporte")v="dashboard";if(v==="presentations")v="provas";if(accessProfile()==="aluno"&&(v==="turmas"||v==="diario"||v==="calendario"))v="dashboard";if(v!=="reuniao"){pendingMeetingId=null;meetingLinkError="";meetingErrorLessonId=null}view=v;if(v!=="atividades"){activityModalOpen=false;editingActivityId=null;deletingActivityId=null;missionFocusId=null}render();scrollContentTo(0);if(v==="reuniao")refreshMeetingList();if(v==="duvidas"){loadDoubts();scrollDoubtChat(true)}if(v==="provas"||v==="boletim")loadExams()}
 /* Botão de seleção de turma: abre/fecha a listinha sem redesenhar a
    página (não perde o foco nem o que foi digitado na busca). */
 function toggleClassMenu(){
@@ -3918,20 +3930,86 @@ function copyKidsParentSummary(){
  var text="Acompanhamento SB Idiomas — Área das Crianças\n"
   +"Faixa etária: "+info.title+"\nIdioma: "+d.label+"\n"
   +"Estrelas: "+kidsStars()+"\nCartões ouvidos: "+(p.cards||0)
-  +"\nAcertos no joguinho: "+(p.quiz||0)+"\nJogos da memória concluídos: "+(p.memory||0)
+  +"\nJogos da memória concluídos: "+(p.memory||0)
   +"\nMúsicas/vídeos abertos: "+(p.media||0)+"\nDias praticados: "+Object.keys(p.days||{}).length;
  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text);
  if(typeof toast==="function")toast("Resumo copiado para enviar aos pais.");
 }
 function kidsTopicLabel(topic){return {cores:"🎨 Cores",numeros:"🔢 Números",animais:"🐶 Animais",familia:"👨‍👩‍👧 Família",frases:"💬 Frases"}[topic]||topic}
+
+var KIDS_IMAGES={"🐶":"1f436","🐱":"1f431","🐰":"1f430","🐦":"1f426","🐠":"1f420","🦁":"1f981","🐘":"1f418","🦋":"1f98b","👩":"1f469","👨":"1f468","👧":"1f467","👦":"1f466","👵":"1f475","👴":"1f474","👶":"1f476","❤️":"2764","👋":"1f44b","☀️":"2600","🙏":"1f64f","💖":"1f496","😊":"1f60a","⭐":"2b50","🤝":"1f91d","1️⃣":"0031-20e3","2️⃣":"0032-20e3","3️⃣":"0033-20e3","4️⃣":"0034-20e3","5️⃣":"0035-20e3","6️⃣":"0036-20e3","7️⃣":"0037-20e3","8️⃣":"0038-20e3","9️⃣":"0039-20e3","🔟":"1f51f"};
+function kidsImage(emoji,alt){
+ var code=KIDS_IMAGES[emoji];
+ if(!code)return '<span class="kidsPicture" aria-hidden="true">'+emoji+'</span>';
+ return '<span class="kidsPicture"><img class="kidsImg" src="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/'+code+'.png" alt="'+esc(alt||"")+'" loading="lazy" onerror="this.parentNode.textContent=\''+emoji+'\'"></span>';
+}
+var kidsParentUnlocked=false;
+function kidsParentPinHash(pin){var h=0;for(var i=0;i<pin.length;i++)h=((h<<5)-h+pin.charCodeAt(i))|0;return String(h)}
+function unlockKidsParents(){
+ var input=document.getElementById("kidsParentPin");
+ var pin=input?input.value.trim():"";
+ if(!/^\d{4}$/.test(pin)){if(typeof toast==="function")toast("Digite um PIN de 4 números.");return}
+ var saved=kidsStore("sb-kids-parent-pin","");
+ if(!saved){kidsSave("sb-kids-parent-pin",kidsParentPinHash(pin));kidsParentUnlocked=true;render();return}
+ if(kidsParentPinHash(pin)===saved){kidsParentUnlocked=true;render()}
+ else if(typeof toast==="function")toast("PIN incorreto. Esta área é só para os pais.");
+}
+function lockKidsParents(){kidsParentUnlocked=false;render()}
+
+var kidsChildAvatar="🐶";
+function kidsChildProfile(){return kidsStore("sb-kids-child-profile",null)}
+function setKidsChildAvatar(a){kidsChildAvatar=a;render()}
+function createKidsChildProfile(){
+ var nameEl=document.getElementById("kidsChildName"),pinEl=document.getElementById("kidsChildPinCreate");
+ var name=nameEl?nameEl.value.trim():"",pin=pinEl?pinEl.value.trim():"";
+ if(!name||!/^\d{4}$/.test(pin)){if(typeof toast==="function")toast("Digite o nome da criança e um PIN de 4 números.");return}
+ kidsSave("sb-kids-child-profile",{name:name,avatar:kidsChildAvatar,pin:kidsParentPinHash(pin)});
+ if(typeof toast==="function")toast("Login da criança criado.");
+ render();
+}
+function loginKidsChild(){
+ var profile=kidsChildProfile(),pinEl=document.getElementById("kidsChildPin");
+ var pin=pinEl?pinEl.value.trim():"";
+ if(profile&&kidsParentPinHash(pin)===profile.pin){window.__sbChildSession=true;view="criancas";render()}
+ else if(typeof toast==="function")toast("PIN incorreto. Peça ajuda a um adulto.");
+}
+function logoutKidsChild(){window.__sbChildSession=false;view="dashboard";render()}
+function viewKidsChildLogin(){
+ var profile=kidsChildProfile();
+ if(!profile)return '<section class="card parentGate"><span class="pill">🌈 Login da criança</span><h3 style="font-size:30px;margin:14px 0 8px">Um adulto cria o acesso primeiro</h3><p class="muted" style="font-weight:800;line-height:1.6">Na Área dos Pais, o responsável cria o nome, o desenho e o PIN da criança. Depois ela entra só na Área das Crianças.</p><button type="button" class="btn" onclick="go(\'pais\')">🔒 Ir para a Área dos Pais</button></section>';
+ return '<section class="card parentGate"><span class="pill">🌈 Login da criança</span><div style="margin:18px auto 6px">'+kidsImage(profile.avatar,profile.name)+'</div><h3 style="font-size:32px;margin:8px 0">Oi, '+esc(profile.name)+'!</h3><p class="muted" style="font-weight:800">Digite seu PIN secreto para brincar e aprender.</p><input id="kidsChildPin" class="input parentPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN da criança" placeholder="••••"><div><button type="button" class="btn" onclick="loginKidsChild()">▶ Entrar</button></div></section>';
+}
+function viewPais(){
+ var d=kidsSubject(),info=kidsAgeInfo(),p=kidsProgress();
+ var hasPin=!!kidsStore("sb-kids-parent-pin","");
+ if(!kidsParentUnlocked){
+  return '<section class="card parentGate"><span class="pill">🔒 Área dos Pais</span><h3 style="font-size:30px;margin:14px 0 8px">Só para os responsáveis</h3><p class="muted" style="font-weight:800;line-height:1.6">'+(hasPin?"Digite o PIN dos pais para ver o acompanhamento da criança.":"Crie um PIN de 4 números. Depois, só quem souber o PIN entra nesta página.")+'</p><input id="kidsParentPin" class="input parentPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN dos pais" placeholder="••••"><div><button type="button" class="btn" onclick="unlockKidsParents()">'+(hasPin?"Entrar":"Criar PIN e entrar")+'</button></div><p class="muted" style="font-weight:800">As crianças usam a Área das Crianças, sem provas e sem acesso a esta página.</p></section>';
+ }
+ var checks=kidsParentChecks();
+ var checklist=[["ouviu","Ouviu e repetiu palavras em voz alta"],["musica","Cantou ou assistiu a um vídeo junto com um adulto"],["jogo","Brincou com imagens e memória sem pressa"],["rotina","Praticou por "+info.minutes+" hoje"],["elogio","Recebeu elogio pelo esforço"]];
+ var html='<section class="kidsHero"><h2>🔒 Área dos Pais</h2><p>Acompanhamento reservado aos responsáveis · '+esc(info.title)+' · '+esc(d.label)+'</p><span class="kidsStars">⭐ '+kidsStars()+' estrelas</span></section>';
+ html+='<div class="parentGrid">'
+  +'<section class="card"><div class="parentStat">🔊 '+(p.cards||0)+'</div><p class="muted" style="font-weight:900">Cartões ouvidos</p></section>'
+  +'<section class="card"><div class="parentStat">🧩 '+(p.memory||0)+'</div><p class="muted" style="font-weight:900">Memórias concluídas</p></section>'
+  +'<section class="card"><div class="parentStat">🎵 '+(p.media||0)+'</div><p class="muted" style="font-weight:900">Músicas/vídeos abertos</p></section>'
+  +'<section class="card"><div class="parentStat">📅 '+Object.keys(p.days||{}).length+'</div><p class="muted" style="font-weight:900">Dias praticados</p></section></div>';
+ html+='<section class="card" style="margin-top:14px"><h3 style="margin-top:0">✅ Checklist da família</h3><div class="stack">'
+  +checklist.map(function(item){return '<label class="parentCheck"><input type="checkbox" '+(checks[item[0]]?"checked":"")+' onchange="toggleKidsParentCheck(\''+item[0]+'\')"><span>'+esc(item[1])+'</span></label>'}).join("")
+  +'</div><h3>📝 Anotação dos pais</h3><textarea class="kidsNote" placeholder="Ex.: hoje ela adorou os animais e repetiu dog, cat e rabbit sozinha." oninput="saveKidsParentNote(this.value)">'+esc(kidsStore("sb-kids-parent-note-"+kidsAge,""))+'</textarea>'
+  +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button type="button" class="btn" onclick="copyKidsParentSummary()">📋 Copiar resumo</button><button type="button" class="btn secondary" onclick="lockKidsParents()">🔒 Bloquear área dos pais</button></div>'
+  +'<h3>🌈 Login específico da criança</h3><p class="muted" style="font-weight:800;line-height:1.6">Crie o acesso da criança com nome, desenho e PIN de 4 números. Com esse login, ela fica só na Área das Crianças.</p><div class="kidsTabs">'+["🐶","🐱","🐰","🦁","🦋","⭐"].map(function(a){return '<button type="button" class="'+(kidsChildAvatar===a?"active":"")+'" onclick="setKidsChildAvatar(\''+a+'\')">'+a+'</button>'}).join("")+'</div><input id="kidsChildName" class="input" placeholder="Nome da criança" style="margin:8px 0"><input id="kidsChildPinCreate" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="PIN da criança (4 números)" style="margin:8px 0"><button type="button" class="btn" onclick="createKidsChildProfile()">Criar login da criança</button>'
+  +'<p class="muted" style="font-weight:800;line-height:1.6">Nesta versão, progresso, anotações e PINs ficam salvos neste aparelho.</p></section>';
+ return html;
+}
 function viewCriancas(){
+ if(!window.__sbChildSession)return viewKidsChildLogin();
  var d=kidsSubject(),info=kidsAgeInfo(),p=kidsProgress();
  var html='<section class="kidsHero"><h2>🌈 Área das Crianças</h2><p>'+esc(d.hello)+' Aprender '+esc(d.label)+' brincando: ouvir, repetir, cantar, jogar e ganhar estrelas.</p><span class="kidsStars">⭐ '+kidsStars()+' estrelas · '+esc(info.title)+'</span></section>';
  html+='<div class="kidsAgeGrid" aria-label="Escolher faixa etária">'+Object.keys(KIDS_AGES).map(function(age){
   var a=KIDS_AGES[age];
   return '<button type="button" class="kidsAge'+(kidsAge===age?" active":"")+'" onclick="setKidsAge(\''+age+'\')" aria-pressed="'+(kidsAge===age)+'"><span class="ageEmoji" aria-hidden="true">'+a.emoji+"</span><strong>"+esc(a.title)+"</strong><small>"+esc(a.desc)+"<br><b>Tempo sugerido:</b> "+esc(a.minutes)+"</small></button>";
  }).join("")+"</div>";
- var tabs=[["aprender","🌟 Aprender"],["midia","🎵 Músicas e vídeos"],["memoria","🧩 Memória"],["jogo","🎮 Joguinho"],["pais","👨‍👩‍👧 Para os pais"]];
+ var tabs=[["aprender","🌟 Aprender"],["midia","🎵 Músicas e vídeos"],["memoria","🧩 Memória"]];
  html+='<div class="kidsTabs" role="tablist" aria-label="Área das crianças">'+tabs.map(function(t){return '<button type="button" role="tab" aria-selected="'+(kidsTab===t[0])+'" class="'+(kidsTab===t[0]?"active":"")+'" onclick="setKidsTab(\''+t[0]+'\')">'+t[1]+"</button>"}).join("")+"</div>";
 
  if(kidsTab==="midia"){
@@ -3949,7 +4027,7 @@ function viewCriancas(){
   html+='<section class="card" style="text-align:center"><span class="pill">🧩 Jogo da memória</span><h3 style="font-size:26px;margin:12px 0 6px">Ache o desenho e a palavra</h3><p class="muted" style="font-weight:900">Pares encontrados: '+Object.keys(m.matched).length+" de "+info.pairs+" · Tentativas: "+m.moves+'</p><div class="memoryGrid">'
    +m.cards.map(function(c,i){
       var open=m.open.indexOf(i)>=0,matched=!!m.matched[c.id];
-      return '<button type="button" class="memoryCard'+(matched?" matched":open?" open":"")+'" onclick="tapKidsMemory('+i+')" aria-label="'+(open||matched?esc(c.label):"Carta fechada")+'">'+(open||matched?esc(c.label)+(c.sub?"<small>"+esc(c.sub)+"</small>":""):"⭐")+"</button>";
+      return '<button type="button" class="memoryCard'+(matched?" matched":open?" open":"")+'" onclick="tapKidsMemory('+i+')" aria-label="'+(open||matched?esc(c.label):"Carta fechada")+'">'+(open||matched?(c.sub?esc(c.label)+"<small>"+esc(c.sub)+"</small>":kidsImage(c.label,c.word)):"⭐")+"</button>";
     }).join("")
    +'</div><div class="kidsFeedback" aria-live="polite">'+(done?"🎉 Você completou o jogo da memória!":"")+'</div><button type="button" class="btn secondary" onclick="restartKidsMemory()">↻ Jogar de novo</button></section>';
   return html;
@@ -4000,10 +4078,12 @@ function viewCriancas(){
  var cards=(d[kidsTopic]||d.cores).slice(0,kidsAge==="3-5"?6:10);
  var realColors={red:"#ef4444",rojo:"#ef4444",blue:"#3b82f6",azul:"#3b82f6",yellow:"#facc15",amarillo:"#facc15",green:"#22c55e",verde:"#22c55e",orange:"#f97316",naranja:"#f97316",purple:"#a855f7",morado:"#a855f7",pink:"#ec4899",rosa:"#ec4899",white:"#ffffff",blanco:"#ffffff"};
  html+='<div class="kidsGrid">'+cards.map(function(c){
+  var real=realColors[c[1].toLowerCase()]||"var(--accent)";
   var visual=kidsTopic==="cores"
-   ? '<span class="kidsColorSwatch" style="background:'+(realColors[c[1].toLowerCase()]||"var(--accent)")+'" aria-hidden="true"></span>'
-   : '<span class="kidsPicture" aria-hidden="true">'+c[0]+"</span>";
-  return '<button type="button" class="kidsCard" style="border-top:8px solid var(--highlight)" onclick="tapKidsCard(\''+esc(c[1]).replace(/'/g,"\\'")+'\')" aria-label="Ouvir '+esc(c[1])+", "+esc(c[2])+'">'+visual+"<strong>"+esc(c[1])+"</strong><small>"+esc(c[2])+'</small><span class="listen">🔊 Ouvir e repetir</span></button>';
+   ? '<span class="kidsColorBig" style="background:'+real+'" aria-hidden="true"></span>'
+   : kidsImage(c[0],c[2]);
+  var style=kidsTopic==="cores"?'background:linear-gradient(160deg,'+real+','+real+');border-color:rgba(255,255,255,.65)':'border-top:8px solid var(--highlight)';
+  return '<button type="button" class="kidsCard'+(kidsTopic==="cores"?" colorCard":"")+'" style="'+style+'" onclick="tapKidsCard(\''+esc(c[1]).replace(/'/g,"\\'")+'\')" aria-label="Ouvir '+esc(c[1])+", "+esc(c[2])+'">'+visual+"<strong>"+esc(c[1])+"</strong><small>"+esc(c[2])+'</small><span class="listen">🔊 Ouvir e repetir</span></button>';
  }).join("")+"</div>";
  html+='<section class="card" style="margin-top:16px;text-align:center"><strong style="font-size:20px">⭐ Missão de '+esc(info.title)+'</strong><p class="muted" style="font-weight:800;line-height:1.6">Pratique por '+esc(info.minutes)+': toque nos cartões, repita em voz alta, cante uma música e jogue uma rodada de memória.</p></section>';
  return html;
@@ -4029,7 +4109,7 @@ function render(){
  if(accessProfile()==="aluno"&&(view==="turmas"||view==="diario"||view==="calendario"))view="dashboard";
  var title=VIEW_TITLES[view]||VIEW_TITLES.dashboard;
  if(myRole(selClass)==="student"){
-  var studentSubs={dashboard:"Sua escola, num lugar só",aulas:"Suas aulas e materiais",atividades:"Suas tarefas e entregas",provas:"Suas avaliações e notas",duvidas:"Pergunte ao professor, só entre vocês",oral:"Treine sua fala com o microfone",criancas:"Cores, animais, números e joguinhos",reuniao:"A sala de vídeo da sua aula",boletim:"Suas notas e sua frequência",ajuda:"Vídeos curtinhos para te ajudar"};
+  var studentSubs={dashboard:"Sua escola, num lugar só",aulas:"Suas aulas e materiais",atividades:"Suas tarefas e entregas",provas:"Suas avaliações e notas",duvidas:"Pergunte ao professor, só entre vocês",oral:"Treine sua fala com o microfone",criancas:"Cores, animais, números e joguinhos",pais:"Só para os responsáveis",reuniao:"A sala de vídeo da sua aula",boletim:"Suas notas e sua frequência",ajuda:"Vídeos curtinhos para te ajudar"};
   if(studentSubs[view])title=[title[0],studentSubs[view]];
  }
  var curClass=state.classes.filter(function(c){return c.id===selClass})[0]||state.classes[0];
@@ -4052,6 +4132,7 @@ function render(){
  else if(view==="diario")body=viewDiario();
  else if(view==="oral")body=viewOral();
  else if(view==="criancas")body=viewCriancas();
+ else if(view==="pais")body=viewPais();
  else if(view==="reuniao")body=viewReuniao();
  else if(view==="provas")body=viewProvas();
  else if(view==="boletim")body=viewBoletim();
@@ -4061,6 +4142,8 @@ function render(){
  else if(view==="regras")body=viewRegras();
  else if(view==="termos")body=viewTermos();
  else if(view==="privacidade")body=viewPrivacidade();
+ if(view==="criancas")body='<style>.sidebar,.topbar{display:none!important}.shell{grid-template-columns:1fr!important}.shell>main{max-width:1120px;margin:0 auto;width:100%}</style><div class="childWorld">'+body+'</div>';
+ if(view==="pais")body='<style>.sidebar,.topbar{display:none!important}.shell{grid-template-columns:1fr!important}.shell>main{max-width:980px;margin:0 auto;width:100%}</style><div class="parentWorld">'+body+'<div style="text-align:center;margin-top:16px"><button type="button" class="btn secondary" onclick="lockKidsParents();go(\'dashboard\')">Voltar para a escola</button></div></div>';
  if(view==="sync"&&me&&typeof ensurePushStatus==="function")ensurePushStatus();
  app.innerHTML='<div class="shell'+(sidebarCollapsed?" collapsed":"")+'"><aside class="sidebar">'
   +'<div class="sideBrand"><div class="logo">'+SCHOOL_ICON+'</div><div class="sideBrandText"><strong>Small School,<br>Big Languages</strong><small>SB Idiomas · Escola online</small></div>'
