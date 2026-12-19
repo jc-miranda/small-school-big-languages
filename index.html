@@ -3734,7 +3734,7 @@ function authHTML(){
 function classCodeGuideHTML(){
  return '<div class="notice" style="margin-top:12px">🔢 <strong>Numeração das turmas da SB</strong> — nomeie a turma juntando o <strong>idioma + o código do semestre</strong>:'
   +'<div class="row" style="margin-top:10px;gap:6px"><span class="pill">Ano 1 · 1A · 1B</span><span class="pill">Ano 2 · 2A · 2B</span><span class="pill">Ano 3 · 3A · 3B</span><span class="pill">Ano 4 · 4A · 4B</span></div>'
-  +'<p class="small" style="margin:10px 0 0;line-height:1.55"><strong>A</strong> = 1º semestre · <strong>B</strong> = 2º semestre. Exemplos: <strong>Inglês 1A</strong>, <strong>Inglês 1B</strong>, <strong>Espanhol 2A</strong>, <strong>Inglês 4B</strong>.</p></div>';
+  +'<p class="small" style="margin:10px 0 0;line-height:1.55"><strong>A</strong> = <strong>B</strong> = 2º semestre. Exemplos: <strong>Inglês 1A</strong>, <strong>Inglês 1B</strong>, <strong>Espanhol 2A</strong>, <strong>Inglês 4B</strong>.</p></div>';
 }
 function emptyClassHTML(){
  return '<div class="grid"><div class="card span12" style="text-align:center;padding:44px 24px">'
@@ -4077,7 +4077,7 @@ function viewCriancas(){
  var d=kidsSubject(),info=kidsAgeInfo(),p=kidsProgress();
  var html='<section class="kidsHero"><h2>Mundo da Criança</h2><p>'+esc(d.hello)+' Aprender '+esc(d.label)+' brincando: ouvir, repetir, cantar, jogar e ganhar estrelas.</p><span class="kidsStars">⭐ '+kidsStars()+' estrelas · '+esc(info.title)+'</span></section>';
  html+='<section class="card" style="text-align:center"><div style="font-size:64px">'+info.emoji+'</div><h3 style="font-size:34px;margin:8px 0">'+esc(info.title)+'</h3><p class="muted" style="font-weight:900">Tempo recomendado: '+esc(info.minutes)+'</p><button type="button" class="btn" onclick="window.kidsAgeChosen=false;render()">Trocar idade</button></section>';
- html+='<section class="card"><h3 style="font-size:30px;margin-top:0">Conteúdos por semestre</h3><div class="kidsGrid">'+[['🌱','Iniciante','1º semestre · cores, animais, números e cumprimentos'],['🌿','Intermediário','2º semestre · família, escola, comidas e frases'],['🌳','Avançado','3º semestre · historinhas, diálogos e desafios']].map(function(c){return '<button type="button" class="kidsCard"><span class="kidsEmoji">'+c[0]+'</span><strong>'+c[1]+'</strong><small>'+c[2]+'</small></button>'}).join("")+'</div></section>';
+ html+='<section class="card"><h3 style="font-size:30px;margin-top:0">Conteúdos</h3><div class="kidsGrid">'+[['🌱','Iniciante','cores, animais, números e cumprimentos'],['🌿','Intermediário','família, escola, comidas e frases'],['🌳','Avançado','historinhas, diálogos e desafios']].map(function(c){return '<button type="button" class="kidsCard"><span class="kidsEmoji">'+c[0]+'</span><strong>'+c[1]+'</strong><small>'+c[2]+'</small></button>'}).join("")+'</div></section>';
  var tabs=[["inicio","🏠 Início"],["aprender","📚 Curso"],["midia","🎵 Músicas e histórias"],["memoria","🧩 Jogos"],["progresso","⭐ Meu progresso"]];
  html+='<h3 style="margin:20px 0 4px">2. Escolha a missão</h3><p class="muted" style="font-weight:800;margin:0">Uma coisa de cada vez: aprender, cantar, jogar ou ver as estrelas.</p><div class="kidsTabs" role="tablist" aria-label="Área das crianças">'+tabs.map(function(t){return '<button type="button" role="tab" aria-selected="'+(kidsTab===t[0])+'" class="'+(kidsTab===t[0]?"active":"")+'" onclick="setKidsTab(\''+t[0]+'\')">'+t[1]+"</button>"}).join("")+"</div>";
 
