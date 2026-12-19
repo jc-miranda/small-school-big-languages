@@ -1307,7 +1307,7 @@ input[type=tel].valid{border-color:#2fc793;box-shadow:0 0 0 3px rgba(79,227,177,
 .kidsCard:active .kidsImg{transform:scale(1.12) rotate(-3deg)}
 .memoryCard img{width:72px;height:72px;object-fit:contain}
 
-/* Mundo da Criança <img src="/lumi.webp" alt="Lumi" style="width:120px;height:120px;object-fit:cover;border-radius:24px;vertical-align:middle;animation:starFloat 3s ease-in-out infinite"> — layout organizado */
+/* Mundo da Criança <img src="/logo-hiena.svg" alt="Logo da hiena" style="width:120px;height:120px;object-fit:cover;border-radius:24px;vertical-align:middle;animation:starFloat 3s ease-in-out infinite"> — layout organizado */
 .childWorld{max-width:1080px;margin:0 auto;padding:28px}
 .childWorld .kidsHero{display:flex;flex-direction:column;gap:8px;padding:28px 32px;margin-bottom:22px}
 .childWorld .kidsHero h2{font-size:40px;letter-spacing:-.02em}
@@ -4049,7 +4049,7 @@ function viewPais(){
  var d=kidsSubject(),info=kidsAgeInfo(),p=kidsProgress();
  var hasPin=!!kidsStore("sb-kids-parent-pin","");
  if(!kidsParentUnlocked){
-  return '<section class="card parentGate"><span class="pill">🔒 Área dos Pais</span><h3 style="font-size:30px;margin:14px 0 8px">Só para os responsáveis</h3><p class="muted" style="font-weight:800;line-height:1.6">'+(hasPin?"Digite o PIN dos pais para ver o acompanhamento da criança.":"Crie um PIN de 4 números. Depois, só quem souber o PIN entra nesta página.")+'</p><input id="kidsParentPin" class="input parentPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN dos pais" placeholder="Senha"><div><button type="button" class="btn" onclick="unlockKidsParents()">'+(hasPin?"Entrar":"Criar PIN e entrar")+'</button></div><p class="muted" style="font-weight:800">As crianças usam a Área das Crianças, sem provas e sem acesso a esta página.</p></section>';
+  return '<section class="card parentGate"><span class="pill">🔒 Área dos Pais</span><h3 style="font-size:30px;margin:14px 0 8px">Só para os responsáveis</h3><p class="muted" style="font-weight:800;line-height:1.6">'+(hasPin?"Digite seu e-mail e sua senha para acessar o boletim e as mensagens.":"Digite seu e-mail e crie sua senha para acessar o boletim e as mensagens.")+'</p><input id="kidsParentEmail" class="input" type="email" autocomplete="email" aria-label="E-mail dos responsáveis" placeholder="E-mail" style="max-width:340px;margin:10px auto;display:block"><input id="kidsParentPin" class="input" type="password" autocomplete="current-password" aria-label="Senha dos responsáveis" placeholder="Senha" style="max-width:340px;margin:10px auto;display:block"><div><button type="button" class="btn" onclick="unlockKidsParents()">'+(hasPin?"Entrar":"Criar acesso e entrar")+'</button></div><p class="muted" style="font-weight:800">As crianças usam a Área das Crianças, sem provas e sem acesso a esta página.</p></section>';
  }
  var checks=kidsParentChecks();
  var checklist=[["ouviu","Ouviu e repetiu palavras em voz alta"],["musica","Cantou ou assistiu a um vídeo junto com um adulto"],["jogo","Brincou com imagens e memória sem pressa"],["rotina","Praticou por "+info.minutes+" hoje"],["elogio","Recebeu elogio pelo esforço"]];
@@ -4071,7 +4071,7 @@ function viewPais(){
  return html;
 }
 function viewCriancas(){
- if(!window.kidsEntered)return '<section class="card" style="text-align:center;margin-bottom:18px"><h3 style="font-size:32px;margin-top:0">Crianças</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:16px"><button type="button" class="kidsCard" onclick="window.kidsEntered=true;render()"><span class="kidsEmoji">🧒</span><strong>Criança</strong></button><button type="button" class="kidsCard" onclick="go(\'pais\')"><span class="kidsEmoji">👨‍👩‍👧</span><strong>Responsáveis</strong></button></div></section>';
+ if(!window.kidsEntered)return '<section class="card" style="text-align:center;margin-bottom:18px"><img src="/logo-hiena.svg" alt="Logo da hiena" style="width:150px;height:150px;object-fit:contain;margin:0 auto 18px;display:block"><div style="display:grid;grid-template-columns:1fr 1fr;gap:16px"><button type="button" class="kidsCard" onclick="window.kidsEntered=true;render()"><span class="kidsEmoji">🧒</span><strong>Criança</strong></button><button type="button" class="kidsCard" onclick="go(\'pais\')"><span class="kidsEmoji">👨‍👩‍👧</span><strong>Responsáveis</strong></button></div></section>';
  var d=kidsSubject(),info=kidsAgeInfo(),p=kidsProgress();
  var html='<section class="kidsHero"><h2>Mundo da Criança</h2><p>'+esc(d.hello)+' Aprender '+esc(d.label)+' brincando: ouvir, repetir, cantar, jogar e ganhar estrelas.</p><span class="kidsStars">⭐ '+kidsStars()+' estrelas · '+esc(info.title)+'</span></section>';
  html+='<div class="kidsAgeGrid" aria-label="Escolher faixa etária">'+Object.keys(KIDS_AGES).map(function(age){
