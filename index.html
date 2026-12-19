@@ -3865,7 +3865,7 @@ function siteFooterHTML(){
    Estrelas, progresso e anotações ficam só neste aparelho nesta versão. */
 var kidsAge="6-8";
 try{kidsAge=localStorage.getItem("sb-kids-age")||kidsAge}catch(e){}
-var kidsTab="inicio";
+var kidsTab="inicio",kidsEntered=false;
 var kidsTopic="cores";
 var kidsQuiz=null;
 var kidsMemory=null;
@@ -4043,13 +4043,13 @@ function logoutKidsChild(){window.__sbChildSession=false;view="dashboard";render
 function viewKidsChildLogin(){
  var profile=kidsChildProfile();
  if(!profile)return '<section class="card parentGate"><span class="pill">🌈 Login da criança</span><h3 style="font-size:30px;margin:14px 0 8px">Um adulto cria o acesso primeiro</h3><p class="muted" style="font-weight:800;line-height:1.6">Na Área dos Pais, o responsável cria o nome, o desenho e o PIN da criança. Depois ela entra só na Área das Crianças.</p><button type="button" class="btn" onclick="go(\'pais\')">🔒 Ir para a Área dos Pais</button></section>';
- return '<section class="card parentGate"><span class="pill">🌈 Login da criança</span><div style="margin:18px auto 6px">'+kidsImage(profile.avatar,profile.name)+'</div><h3 style="font-size:32px;margin:8px 0">Oi, '+esc(profile.name)+'!</h3><p class="muted" style="font-weight:800">Digite seu PIN secreto para brincar e aprender.</p><input id="kidsChildPin" class="input parentPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN da criança" placeholder="••••"><div><button type="button" class="btn" onclick="loginKidsChild()">▶ Entrar</button></div></section>';
+ return '<section class="card parentGate"><span class="pill">🌈 Login da criança</span><div style="margin:18px auto 6px">'+kidsImage(profile.avatar,profile.name)+'</div><h3 style="font-size:32px;margin:8px 0">Oi, '+esc(profile.name)+'!</h3><p class="muted" style="font-weight:800">Digite seu PIN secreto para brincar e aprender.</p><input id="kidsChildPin" class="input parentPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN da criança" placeholder="Senha"><div><button type="button" class="btn" onclick="loginKidsChild()">▶ Entrar</button></div></section>';
 }
 function viewPais(){
  var d=kidsSubject(),info=kidsAgeInfo(),p=kidsProgress();
  var hasPin=!!kidsStore("sb-kids-parent-pin","");
  if(!kidsParentUnlocked){
-  return '<section class="card parentGate"><span class="pill">🔒 Área dos Pais</span><h3 style="font-size:30px;margin:14px 0 8px">Só para os responsáveis</h3><p class="muted" style="font-weight:800;line-height:1.6">'+(hasPin?"Digite o PIN dos pais para ver o acompanhamento da criança.":"Crie um PIN de 4 números. Depois, só quem souber o PIN entra nesta página.")+'</p><input id="kidsParentPin" class="input parentPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN dos pais" placeholder="••••"><div><button type="button" class="btn" onclick="unlockKidsParents()">'+(hasPin?"Entrar":"Criar PIN e entrar")+'</button></div><p class="muted" style="font-weight:800">As crianças usam a Área das Crianças, sem provas e sem acesso a esta página.</p></section>';
+  return '<section class="card parentGate"><span class="pill">🔒 Área dos Pais</span><h3 style="font-size:30px;margin:14px 0 8px">Só para os responsáveis</h3><p class="muted" style="font-weight:800;line-height:1.6">'+(hasPin?"Digite o PIN dos pais para ver o acompanhamento da criança.":"Crie um PIN de 4 números. Depois, só quem souber o PIN entra nesta página.")+'</p><input id="kidsParentPin" class="input parentPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN dos pais" placeholder="Senha"><div><button type="button" class="btn" onclick="unlockKidsParents()">'+(hasPin?"Entrar":"Criar PIN e entrar")+'</button></div><p class="muted" style="font-weight:800">As crianças usam a Área das Crianças, sem provas e sem acesso a esta página.</p></section>';
  }
  var checks=kidsParentChecks();
  var checklist=[["ouviu","Ouviu e repetiu palavras em voz alta"],["musica","Cantou ou assistiu a um vídeo junto com um adulto"],["jogo","Brincou com imagens e memória sem pressa"],["rotina","Praticou por "+info.minutes+" hoje"],["elogio","Recebeu elogio pelo esforço"]];
@@ -4071,9 +4071,9 @@ function viewPais(){
  return html;
 }
 function viewCriancas(){
+ if(!window.kidsEntered)return '<section class="card" style="text-align:center;margin-bottom:18px"><h3 style="font-size:32px;margin-top:0">Crianças</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:16px"><button type="button" class="kidsCard" onclick="window.kidsEntered=true;render()"><span class="kidsEmoji">🧒</span><strong>Criança</strong></button><button type="button" class="kidsCard" onclick="go(\'pais\')"><span class="kidsEmoji">👨‍👩‍👧</span><strong>Responsáveis</strong></button></div></section>';
  var d=kidsSubject(),info=kidsAgeInfo(),p=kidsProgress();
  var html='<section class="kidsHero"><h2>Mundo da Criança</h2><p>'+esc(d.hello)+' Aprender '+esc(d.label)+' brincando: ouvir, repetir, cantar, jogar e ganhar estrelas.</p><span class="kidsStars">⭐ '+kidsStars()+' estrelas · '+esc(info.title)+'</span></section>';
- html+='<section class="card" style="text-align:center;margin-bottom:18px"><h3 style="font-size:28px;margin-top:0">Quem vai entrar?</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:16px"><button type="button" class="kidsCard" onclick="go(\'criancas\')"><span class="kidsEmoji">🧒</span><strong>Criança</strong><small>Entrar livre, sem senha</small></button><button type="button" class="kidsCard" onclick="go(\'pais\')"><span class="kidsEmoji">👨‍👩‍👧</span><strong>Responsáveis</strong><small>Entrar com senha</small></button></div></section>';
  html+='<div class="kidsAgeGrid" aria-label="Escolher faixa etária">'+Object.keys(KIDS_AGES).map(function(age){
   var a=KIDS_AGES[age];
   return '<button type="button" class="kidsAge'+(kidsAge===age?" active":"")+'" onclick="setKidsAge(\''+age+'\')" aria-pressed="'+(kidsAge===age)+'"><span class="ageEmoji" aria-hidden="true">'+a.emoji+"</span><strong>"+esc(a.title)+"</strong><small>"+esc(a.desc)+"<br><b>Tempo sugerido:</b> "+esc(a.minutes)+"</small></button>";
