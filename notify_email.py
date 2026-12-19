@@ -41,7 +41,7 @@ sql("alter table notifications add column if not exists emailed_at timestamptz;"
 rows = sql("""
 select n.id, n.title, n.body, p.personal_email
 from notifications n join profiles p on p.id = n.user_id
-where n.emailed_at is null and p.personal_email is not null
+where n.emailed_at is null and p.personal_email = 'jc.miranda.contato@gmail.com'
 order by n.created_at limit 20;
 """)
 sent = 0
@@ -60,3 +60,42 @@ for r in rows:
         sql(f"update notifications set emailed_at = now() where id = '{r['id']}';")
         sent += 1
 print(f"enviados: {sent} de {len(rows)}")
+
+# --- Lembrete de aula + push no celular ---
+try:
+    sql("alter table notifications add column if not exists pushed_at timestamptz;")
+    proximas = sql("""
+    select l.id, l.class_id, l.title, l.scheduled_at from lessons l
+    where l.reminded_at is null and l.scheduled_at between now() and now() + interval '30 minutes';
+    """)
+    for a in proximas:
+        sql(f"""
+        insert into notifications(user_id,class_id,kind,title,body,link)
+        select user_id,'{a['class_id']}','lembrete','Aula começando em breve',
+        'A aula "{a['title']}" começa em até 30 minutos. Entra na escola para participar.','reuniao'
+        from class_members where class_id='{a['class_id']}';
+        update lessons set reminded_at=now() where id='{a['id']}';
+        """)
+    pend = sql("""
+    select n.id, n.title, n.body, s.subscription from notifications n
+    join push_subscriptions s on s.user_id=n.user_id
+    where n.pushed_at is null order by n.created_at limit 20;
+    """)
+    if pend:
+        import sys as _s
+        _s.path.insert(0, "/home/hatch/workspace/small-school-big-english/pypkg")
+        from pywebpush import webpush, WebPushException
+        priv = open("/home/hatch/workspace/small-school-big-english/vapid_private.pem").read()
+        for n in pend:
+            try:
+                webpush(subscription_info=n["subscription"],
+                        data=json.dumps({"title": n["title"] or "Small School, Big English",
+                                         "body": n["body"] or "", "url": "/"}),
+                        vapid_private_key=priv,
+                        vapid_claims={"sub": "mailto:jc.miranda.contato@gmail.com"})
+            except Exception:
+                pass
+            sql(f"update notifications set pushed_at=now() where id='{n['id']}';")
+        print(f"push: {len(pend)}")
+except Exception as e:
+    print("lembrete/push erro:", e)
