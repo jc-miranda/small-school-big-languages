@@ -1,0 +1,9 @@
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://jitsi.riot.im; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https://mfwekcqnntgdhrmlrvna.supabase.co; connect-src 'self' https://mfwekcqnntgdhrmlrvna.supabase.co wss://mfwekcqnntgdhrmlrvna.supabase.co https://servicodados.ibge.gov.br https://jitsi.riot.im wss://jitsi.riot.im; frame-src https://jitsi.riot.im https://docs.google.com https://drive.google.com https://www.canva.com https://mfwekcqnntgdhrmlrvna.supabase.co; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://wa.me; frame-ancestors 'none'; upgrade-insecure-requests
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self "https://jitsi.riot.im"), microphone=(self "https://jitsi.riot.im"), display-capture=(self "https://jitsi.riot.im"), geolocation=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  Cross-Origin-Resource-Policy: same-site

@@ -1,9 +1,11 @@
 // Small School, Big English — service worker simples (rede primeiro, cache de reserva)
-const CACHE = "small-school-v1";
+const CACHE = "small-school-v2";
 self.addEventListener("install", e => { self.skipWaiting(); });
-self.addEventListener("activate", e => { e.waitUntil(clients.claim()); });
+self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>clients.claim())); });
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
+  const u=new URL(e.request.url);
+  if(u.origin!==self.location.origin||e.request.headers.has("Authorization"))return;
   e.respondWith(
     fetch(e.request).then(r => {
       const copy = r.clone();

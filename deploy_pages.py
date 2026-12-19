@@ -64,7 +64,7 @@ for group in ([items[1]], [items[0]] + items[2:]):
                        capture_output=True, text=True, timeout=300)
     print([i["path"] for i in group], o.stdout[-300:])
 for it in items: it.pop("g",None);it.pop("l",None);it.pop("f",None)
-code = """async()=>{const items=__ITEMS__;const manifest={};for(const i of items)manifest[i.path]=i.hash;const form=new FormData();form.append("manifest",JSON.stringify(manifest));form.append("branch","main");form.append("commit_message","Small School, Big Languages");const dep=await cloudflare.request({method:"POST",path:`/accounts/${accountId}/pages/projects/__PROJECT__/deployments`,body:form});return{id:dep.result.id,url:dep.result.url,environment:dep.result.environment,stage:dep.result.latest_stage}}""".replace("__ITEMS__", json.dumps(items)).replace("__PROJECT__", PROJECT)
+code = """async()=>{const items=__ITEMS__;const manifest={};for(const i of items)manifest[i.path]=i.hash;const form=new FormData();form.append("manifest",JSON.stringify(manifest));form.append("_headers",new Blob([__HEADERS__],{type:"text/plain"}),"_headers");form.append("branch","main");form.append("commit_message","Small School, Big Languages");const dep=await cloudflare.request({method:"POST",path:`/accounts/${accountId}/pages/projects/__PROJECT__/deployments`,body:form});return{id:dep.result.id,url:dep.result.url,environment:dep.result.environment,stage:dep.result.latest_stage}}""".replace("__ITEMS__", json.dumps(items)).replace("__PROJECT__", PROJECT).replace("__HEADERS__", json.dumps((ROOT/"_headers").read_text()))
 out = subprocess.run(["/opt/hatch/bin/cloudflare", "execute", "--arguments-json", json.dumps({"code": code})],
                      capture_output=True, text=True, timeout=300)
 print(out.stdout[-4000:])

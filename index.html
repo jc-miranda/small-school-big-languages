@@ -1205,10 +1205,7 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){retur
 /* Links vindos de usuários (entrega de aluno, presentation, anexo):
    só http/https viram link clicável — um "javascript:" guardado no
    banco nunca pode rodar no navegador de quem clica. */
-function safeUrl(u){
- var v=String(u==null?"":u).trim();
- return /^https?:\/\/[^\s]+$/i.test(v)?v:"";
-}
+function safeUrl(u){try{var x=new URL(String(u==null?"":u).trim());return x.protocol==="https:"&&!x.username&&!x.password?x.href:""}catch(e){return ""}}
 function fmtDate(iso){if(!iso)return "—";var d=new Date(String(iso).length===10?iso+"T12:00:00":iso);if(isNaN(d))return String(iso);return d.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"short",timeZone:"America/Fortaleza"})}
 function fmtTime(iso){if(!iso)return "";var d=new Date(iso);if(isNaN(d))return "";return d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",timeZone:"America/Fortaleza"})}
 function fmtDT(iso){return fmtDate(iso)+(iso&&String(iso).length>10?" às "+fmtTime(iso):"")}
@@ -5190,6 +5187,8 @@ async function addComment(postId){
 }
 /* ---------- Arquivos (bucket privado school-files) ---------- */
 async function uploadFile(file){
+ if(!file||file.size>10*1024*1024)throw new Error("Arquivo grande demais (máx. 10 MB).");
+ if(!/\.(pdf|png|jpe?g|webp|gif|mp3|wav|m4a|ogg|mp4|webm|docx?|xlsx?|pptx?|txt|md|zip)$/i.test(file.name||""))throw new Error("Tipo de arquivo não permitido.");
  var safe=file.name.replace(/[^\w.\-]+/g,"_");
  var path=me.id+"/"+Date.now()+"-"+safe;
  var r=await sb.storage.from("school-files").upload(path,file,{upsert:false});
@@ -5237,7 +5236,7 @@ function attachHTML(list){
  if(!list||!list.length)return "";
  return list.map(function(a){
   if(safeUrl(a.path))return '<div class="attach">🔗 '+esc(a.name)+previewBtnHTML(a.path,a.name,true)+' <a href="'+esc(safeUrl(a.path))+'" target="_blank" rel="noopener">abrir</a></div>';
-  return '<div class="attach">📎 '+esc(a.name)+previewBtnHTML(a.path,a.name,false)+' <button type="button" class="linkBtn" onclick="openAttachment(\''+esc(a.path)+'\')">abrir</button></div>';
+  return '<div class="attach">📎 '+esc(a.name)+previewBtnHTML(a.path,a.name,false)+' <button type="button" class="linkBtn" onclick="openAttachment(\''+encArg(a.path)+'\')">abrir</button></div>';
  }).join("");
 }
 /* Prévia dentro do site: imagem, PDF, áudio e vídeo abrem numa janela
@@ -5279,7 +5278,7 @@ function previewModalHTML(){
  else if(p.kind==="video")body='<video controls playsinline src="'+esc(p.url)+'" onerror="previewLoadError()"></video>';
  var openBtn=p.isLink
   ?(safeUrl(p.path)?'<a class="btn secondary" href="'+esc(safeUrl(p.path))+'" target="_blank" rel="noopener">Abrir em nova aba</a>':"")
-  :'<button type="button" class="btn secondary" onclick="openAttachment(\''+esc(p.path)+'\')">Abrir / baixar</button>';
+  :'<button type="button" class="btn secondary" onclick="openAttachment(\''+encArg(p.path)+'\')">Abrir / baixar</button>';
  return '<div class="modalBackdrop previewBackdrop" onclick="if(event.target===this)closeFilePreview()">'
   +'<div class="modalCard previewCard" role="dialog" aria-modal="true" aria-labelledby="preview-title">'
   +'<div class="modalHead"><div><h2 id="preview-title">👁️ Prévia</h2><p class="muted small" style="word-break:break-word">'+esc(p.name)+"</p></div>"
@@ -5289,6 +5288,7 @@ function previewModalHTML(){
   +"</div></div>";
 }
 async function openAttachment(path){
+ try{path=decodeURIComponent(path)}catch(e){}
  var url=await signedUrl(path);
  if(url)window.open(url,"_blank","noopener");
  else toast("Não consegui abrir esse arquivo. Tente de novo.");
@@ -5564,7 +5564,7 @@ function viewAtividades(){
     return '<div class="formbox"><strong>'+esc(nameOf(s.studentId))+'</strong> <span class="muted small">entregou '+fmtDT(s.submittedAt)+"</span>"
      +(s.text?'<p style="white-space:pre-wrap">'+esc(s.text)+"</p>":"")
      +(s.link?(safeUrl(s.link)?'<div class="attach">🔗 <a href="'+esc(safeUrl(s.link))+'" target="_blank" rel="noopener">'+esc(s.link)+"</a></div>":'<div class="attach">🔗 '+esc(s.link)+"</div>"):"")
-     +(s.filePath?'<div class="attach">📎 Arquivo entregue'+previewBtnHTML(s.filePath,"Arquivo entregue",false)+' <button type="button" class="linkBtn" onclick="openAttachment(\''+esc(s.filePath)+'\')">abrir</button></div>':"")
+     +(s.filePath?'<div class="attach">📎 Arquivo entregue'+previewBtnHTML(s.filePath,"Arquivo entregue",false)+' <button type="button" class="linkBtn" onclick="openAttachment(\''+encArg(s.filePath)+'\')">abrir</button></div>':"")
      +'<div class="grid" style="gap:0 16px"><div class="span4"><label for="grade-'+s.id+'">Nota (0–'+a.points+')</label><input type="number" id="grade-'+s.id+'" min="0" max="'+a.points+'" step="0.5" value="'+(s.grade==null?"":s.grade)+'"></div>'
      +'<div class="span8"><label for="feedback-'+s.id+'">Feedback</label><input type="text" id="feedback-'+s.id+'" value="'+esc(s.feedback)+'" placeholder="Um elogio + um ponto para melhorar"></div></div>'
      +'<p><button type="button" class="btn small" onclick="gradeActivity(\''+s.id+'\')">'+(s.grade==null?"Corrigir":"Atualizar correção")+"</button></p></div>";
