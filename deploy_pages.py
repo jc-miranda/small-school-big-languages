@@ -22,7 +22,7 @@ PROJECT = sys.argv[1] if len(sys.argv) > 1 else "small-school-big-english"
 # script velho); a fonte continua sendo um index.html só.
 _html = (ROOT/"index.html").read_text(encoding="utf-8")
 _start = _html.rfind('<script>\n"use strict";')
-_end = _html.rfind("</script>")
+_end = _html.find("</script>", _start)  # primeiro fechamento: o idle-lock vem depois do script principal
 assert _start > 0 and _end > _start, "script principal não encontrado"
 _app_js = _html[_start + len("<script>"):_end].encode("utf-8")
 _version = blake3(_app_js).hexdigest()[:12]

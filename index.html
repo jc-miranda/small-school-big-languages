@@ -1946,11 +1946,11 @@ async function ensureProfile(){
  var forId=me.id;
  var meta=me.user_metadata||{};
  var metaName=meta.display_name||meta.full_name||meta.name||"";
- var r=await sb.from("profiles").select("*").eq("id",forId).maybeSingle();
+ var r=await sb.from("profiles").select("id,display_name,institutional_email,photo_path,created_at,theme").eq("id",forId).maybeSingle();
  if(r.error)throw r.error;
  if(!me||me.id!==forId)return; /* trocou de conta no meio: não mistura perfis */
  if(!r.data){
-  var ins=await sb.from("profiles").insert({id:forId,display_name:metaName||me.email.split("@")[0],institutional_email:me.email}).select().single();
+  var ins=await sb.from("profiles").insert({id:forId,display_name:metaName||me.email.split("@")[0],institutional_email:me.email}).select("id,display_name,institutional_email,photo_path,created_at,theme").single();
   if(ins.error)throw ins.error;
   if(!me||me.id!==forId)return;
   myProfile=ins.data;
@@ -1960,7 +1960,7 @@ async function ensureProfile(){
   if(!myProfile.display_name&&metaName)patch.display_name=metaName;
   if(myProfile.institutional_email!==me.email)patch.institutional_email=me.email;
   if(Object.keys(patch).length){
-   var up=await sb.from("profiles").update(patch).eq("id",forId).select().single();
+   var up=await sb.from("profiles").update(patch).eq("id",forId).select("id,display_name,institutional_email,photo_path,created_at,theme").single();
    if(!me||me.id!==forId)return;
    if(!up.error)myProfile=up.data;
   }
@@ -7107,7 +7107,7 @@ async function setTheme(id){
  applyTheme(t.id);render();
  if(!sb||!me)return;
  try{
-  var r=await sb.from("profiles").update({theme:t.id}).eq("id",me.id).select().single();
+  var r=await sb.from("profiles").update({theme:t.id}).eq("id",me.id).select("id,display_name,institutional_email,photo_path,created_at,theme").single();
   if(r.error)throw r.error;
   myProfile=r.data;
   if(accountById(me.id))upsertRememberedAccount({id:me.id,theme:t.id});
@@ -7121,7 +7121,7 @@ async function saveProfileName(){
  var name=document.getElementById("profile-name").value.trim();
  if(name.length<2){toast("Digite seu nome.");return}
  try{
-  var r=await sb.from("profiles").update({display_name:name}).eq("id",me.id).select().single();
+  var r=await sb.from("profiles").update({display_name:name}).eq("id",me.id).select("id,display_name,institutional_email,photo_path,created_at,theme").single();
   if(r.error)throw r.error;
   myProfile=r.data;
   if(accountById(me.id))upsertRememberedAccount({id:me.id,name:name});
@@ -7227,7 +7227,7 @@ async function savePhoto(){
   var path=forId+"/profile.jpg";
   var up=await sb.storage.from("school-files").upload(path,blob,{upsert:true,contentType:"image/jpeg"});
   if(up.error)throw up.error;
-  var r=await sb.from("profiles").update({photo_path:path}).eq("id",forId).select().single();
+  var r=await sb.from("profiles").update({photo_path:path}).eq("id",forId).select("id,display_name,institutional_email,photo_path,created_at,theme").single();
   if(r.error)throw r.error;
   var newPhotoUrl=await signedUrl(path);
   if(me&&me.id===forId){myProfile=r.data;myPhotoUrl=newPhotoUrl;myPhotoForId=forId}
@@ -7242,7 +7242,7 @@ async function removePhoto(){
  var forId=me.id;
  try{
   if(myProfile&&myProfile.id===forId&&myProfile.photo_path)await sb.storage.from("school-files").remove([myProfile.photo_path]);
-  var r=await sb.from("profiles").update({photo_path:null}).eq("id",forId).select().single();
+  var r=await sb.from("profiles").update({photo_path:null}).eq("id",forId).select("id,display_name,institutional_email,photo_path,created_at,theme").single();
   if(r.error)throw r.error;
   if(me&&me.id===forId){myProfile=r.data;myPhotoUrl="";myPhotoForId=forId}
   photoEdit=null;
@@ -7302,6 +7302,165 @@ async function init(){
 }
 init();
 
+</script>
+<script>
+/* ---------- Bloqueio por inatividade (segurança da sessão) ----------
+   A sessão fica guardada no aparelho (localStorage). Para reduzir o risco
+   de alguém usar o aparelho esquecido logado: após 30 min sem atividade
+   a tela bloqueia e pede a senha da conta (e o código do autenticador,
+   se a conta tiver 2FA). Nada é apagado: o trabalho continua embaixo do
+   bloqueio e volta ao desbloquear. Aviso 2 min antes, com botão para
+   continuar. Aula/reunião aberta conta como atividade. O carimbo da
+   última atividade é compartilhado entre abas: atividade em qualquer
+   aba vale, e voltar depois de 30 min já entra bloqueado. */
+(function(){
+ "use strict";
+ var IDLE_MS=30*60*1000,WARN_MS=2*60*1000,KEY="ssbe-last-activity";
+ var locked=false,warned=false,lockFactorId=null,busy=false,lastStamp=0;
+ function now(){return Date.now()}
+ function stamp(force){
+  var t=now();
+  if(!force&&t-lastStamp<15000)return;
+  lastStamp=t;
+  try{localStorage.setItem(KEY,String(t))}catch(e){}
+ }
+ function lastActivity(){
+  try{var v=parseInt(localStorage.getItem(KEY)||"0",10);return isNaN(v)?0:v}catch(e){return 0}
+ }
+ function loggedIn(){
+  return !!(window.me&&window.me.email&&window.sb&&window.sb.auth);
+ }
+ function inAuthFlow(){
+  var s=window.authScreen;
+  return s==="mfa"||s==="setpassword"||s==="reauth";
+ }
+ function inMeeting(){
+  try{return !!window.jitsiApi}catch(e){return false}
+ }
+ function el(id){return document.getElementById(id)}
+ function build(){
+  if(el("idleLockOverlay"))return;
+  var ov=document.createElement("div");
+  ov.id="idleLockOverlay";
+  ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");
+  ov.setAttribute("aria-label","Tela bloqueada por inatividade");
+  ov.style.cssText="position:fixed;inset:0;z-index:9999;display:none;place-items:center;padding:18px;background:linear-gradient(160deg,#17132a,#3b1470);color:#fff";
+  ov.innerHTML=
+   '<form id="idleLockForm" style="width:min(380px,100%);background:#fff6e6;color:#26264a;border-radius:24px;padding:28px 24px;text-align:center;box-shadow:0 18px 44px rgba(0,0,0,.35)">'
+   +'<div style="font-size:40px" aria-hidden="true">🔒</div>'
+   +'<h2 style="margin:6px 0">Tela bloqueada</h2>'
+   +'<p id="idleLockWho" style="color:#6d6a8a;font-weight:700;margin:0 0 16px">Você ficou 30 minutos sem atividade. Digite sua senha para continuar — nada do que estava aberto foi perdido.</p>'
+   +'<p id="idleLockError" role="alert" style="display:none;color:#b4232f;font-weight:800;margin:0 0 12px"></p>'
+   +'<input id="idleLockSenha" type="password" autocomplete="current-password" placeholder="Sua senha" style="width:100%;box-sizing:border-box;border:2px solid #ead9bd;border-radius:14px;padding:12px 14px;margin-bottom:10px">'
+   +'<input id="idleLockCode" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Código do autenticador (6 dígitos)" style="display:none;width:100%;box-sizing:border-box;border:2px solid #ead9bd;border-radius:14px;padding:12px 14px;margin-bottom:10px">'
+   +'<button id="idleLockBtn" type="submit" style="width:100%;border:0;border-radius:999px;padding:13px;font-weight:900;cursor:pointer;background:#ffab7a;color:#3a2113">Desbloquear</button>'
+   +'<button id="idleLockOut" type="button" style="width:100%;border:0;background:transparent;color:#6d6a8a;font-weight:800;cursor:pointer;padding:12px 0 0">Sair da conta</button>'
+   +'</form>';
+  document.body.appendChild(ov);
+  var warn=document.createElement("div");
+  warn.id="idleWarnBar";warn.setAttribute("role","alert");
+  warn.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:9998;display:none;align-items:center;gap:12px;background:#26264a;color:#fff6e6;border-radius:999px;padding:10px 12px 10px 20px;font-weight:800;box-shadow:0 12px 30px rgba(0,0,0,.35);max-width:calc(100vw - 24px)";
+  warn.innerHTML='<span>A tela vai bloquear em 2 minutos por inatividade.</span>'
+   +'<button id="idleWarnBtn" type="button" style="border:0;border-radius:999px;padding:9px 16px;font-weight:900;cursor:pointer;background:#ffab7a;color:#3a2113">Continuar</button>';
+  document.body.appendChild(warn);
+  el("idleWarnBtn").addEventListener("click",function(){activity(true)});
+  el("idleLockOut").addEventListener("click",function(){
+   hideLock();
+   if(typeof window.logout==="function")window.logout();
+  });
+  el("idleLockForm").addEventListener("submit",unlock);
+ }
+ function showWarn(){build();el("idleWarnBar").style.display="flex"}
+ function hideWarn(){var w=el("idleWarnBar");if(w)w.style.display="none";warned=false}
+ function showLock(){
+  if(locked||!loggedIn())return;
+  build();locked=true;hideWarn();lockFactorId=null;
+  el("idleLockError").style.display="none";
+  el("idleLockSenha").value="";el("idleLockSenha").style.display="";
+  el("idleLockCode").value="";el("idleLockCode").style.display="none";
+  el("idleLockBtn").textContent="Desbloquear";
+  el("idleLockWho").textContent="Você ficou 30 minutos sem atividade ("+(window.me.email||"")+"). Digite sua senha para continuar — nada do que estava aberto foi perdido.";
+  el("idleLockOverlay").style.display="grid";
+  setTimeout(function(){var i=el("idleLockSenha");if(i)i.focus()},60);
+ }
+ function hideLock(){
+  locked=false;lockFactorId=null;
+  var ov=el("idleLockOverlay");if(ov)ov.style.display="none";
+ }
+ function lockError(msg){
+  var e=el("idleLockError");e.textContent=msg;e.style.display="block";
+ }
+ async function unlock(ev){
+  ev.preventDefault();
+  if(busy||!loggedIn())return;
+  busy=true;
+  var btn=el("idleLockBtn");btn.disabled=true;btn.textContent="Conferindo…";
+  try{
+   if(lockFactorId){
+    var code=el("idleLockCode").value.trim();
+    if(!code)throw new Error("Digite o código do autenticador.");
+    var ch=await window.sb.auth.mfa.challenge({factorId:lockFactorId});
+    if(ch.error)throw ch.error;
+    var v=await window.sb.auth.mfa.verify({factorId:lockFactorId,challengeId:ch.data.id,code:code});
+    if(v.error)throw v.error;
+   }else{
+    var pw=el("idleLockSenha").value;
+    if(!pw)throw new Error("Digite sua senha.");
+    var r=await window.sb.auth.signInWithPassword({email:window.me.email,password:pw});
+    if(r.error)throw r.error;
+    if(!r.data||!r.data.user||r.data.user.id!==window.me.id)throw new Error("Conta diferente da que estava aberta.");
+    var aal=await window.sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if(aal.data&&aal.data.nextLevel==="aal2"&&aal.data.currentLevel!=="aal2"){
+     var lf=await window.sb.auth.mfa.listFactors();
+     var totp=(lf.data&&lf.data.totp&&lf.data.totp[0])||null;
+     if(totp){
+      lockFactorId=totp.id;
+      el("idleLockSenha").value="";el("idleLockSenha").style.display="none";
+      el("idleLockCode").style.display="";
+      el("idleLockWho").textContent="Senha conferida. Agora digite o código do aplicativo autenticador.";
+      lockError("");
+      el("idleLockError").style.display="none";
+      btn.textContent="Confirmar código";
+      setTimeout(function(){el("idleLockCode").focus()},60);
+      busy=false;btn.disabled=false;
+      return;
+     }
+    }
+   }
+   el("idleLockSenha").value="";el("idleLockCode").value="";
+   hideLock();stamp(true);
+   if(typeof window.toast==="function")window.toast("Desbloqueado ✓");
+  }catch(err){
+   lockError(lockFactorId?"Código incorreto. Tente de novo.":"Senha incorreta. Tente de novo.");
+  }
+  busy=false;btn.disabled=false;
+  btn.textContent=lockFactorId?"Confirmar código":"Desbloquear";
+ }
+ function activity(force){
+  if(locked)return;
+  hideWarn();
+  stamp(!!force);
+ }
+ ["pointerdown","keydown","touchstart","wheel"].forEach(function(evt){
+  document.addEventListener(evt,function(){activity(false)},{passive:true,capture:true});
+ });
+ document.addEventListener("scroll",function(){activity(false)},{passive:true,capture:true});
+ function tick(){
+  if(!loggedIn()||inAuthFlow()){if(locked)hideLock();hideWarn();return}
+  if(inMeeting()){activity(false);return}
+  var last=lastActivity();
+  if(!last){stamp(true);return}
+  var idle=now()-last;
+  if(idle>=IDLE_MS){showLock();return}
+  if(locked){hideLock();return} /* desbloqueou em outra aba */
+  if(idle>=IDLE_MS-WARN_MS){if(!warned){warned=true;showWarn()}}
+  else if(warned)hideWarn();
+ }
+ setInterval(tick,15000);
+ document.addEventListener("visibilitychange",function(){if(!document.hidden)tick()});
+ window.addEventListener("storage",function(e){if(e.key===KEY)tick()});
+ tick();
+})();
 </script>
 </body>
 </html>
