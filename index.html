@@ -569,6 +569,9 @@ input[type=file].fileDropInput{position:absolute;width:1px;height:1px;min-height
 </style>
 <script>try{var _t=localStorage.getItem("ssbe-theme");if(["violeta","azul-oceano","verde-menta","rosa-suave","laranja-por-do-sol","grafite"].indexOf(_t)>=0)document.documentElement.setAttribute("data-theme",_t)}catch(e){}</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js" integrity="sha384-V+KTTH5qFQ2FKXkwDJbJkd5KhuoOBeWMCGwL6IS/ahG129RyLqS6OGJVfo2DPCyJ" crossorigin="anonymous"></script>
+<!-- Turnstile (Cloudflare): render explicito — quem monta cada widget e o
+     mountTurnstileWidgets(), depois de cada render() recriar o DOM. -->
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 <style>
 /* Topo: título numa linha e, abaixo, uma barra única e alinhada —
    seletor de turma à esquerda; busca e perfil agrupados à direita */
@@ -1222,6 +1225,7 @@ function friendlyError(err,fallback){
  if(m.indexOf("row-level security")>=0||m.indexOf("permission")>=0||m.indexOf("not authorized")>=0||m.indexOf("42501")>=0)return "Você não tem permissão para fazer isso nesta turma.";
  if(m.indexOf("duplicate")>=0||m.indexOf("already exists")>=0)return "Isso já existe. Confira se não foi salvo antes.";
  if(m.indexOf("password")>=0&&(m.indexOf("weak")>=0||m.indexOf("short")>=0||m.indexOf("least")>=0))return "A senha é muito curta ou fraca. Use pelo menos 10 caracteres, com letras e números.";
+ if(m.indexOf("captcha")>=0)return "A verificação de segurança não passou. Complete a verificação na tela e tente de novo.";
  if(m.indexOf("invalid totp")>=0||m.indexOf("invalid code")>=0||m.indexOf("verification")>=0)return "Código de verificação incorreto ou vencido. Digite o código atual do aplicativo autenticador.";
  if(m.indexOf("payload too large")>=0||m.indexOf("entity too large")>=0)return "Arquivo grande demais. Tente um arquivo menor ou envie por link.";
  return fallback||"Algo não deu certo. Tente de novo em instantes.";
@@ -1548,11 +1552,16 @@ async function doReauth(ev){
  if(!acc){reauthAccountId=null;authScreen=rememberedAccounts().length?"accounts":"login";render();return}
  var pw=document.getElementById("reauth-password").value;
  if(!pw){authError("Digite sua senha para continuar.");return}
- busy=true;render();
+ busy=true;setFormWaiting(ev,true);
+ var captchaToken;
+ try{captchaToken=await requireTurnstileToken("reauth")}
+ catch(cerr){busy=false;setFormWaiting(ev,false);authError(cerr.message);return}
+ render();
  try{
   ensureRememberClient();
   authFlowBusy=true;
-  var r=await sb.auth.signInWithPassword({email:acc.email,password:pw});
+  var r=await sb.auth.signInWithPassword({email:acc.email,password:pw,options:{captchaToken:captchaToken}});
+  resetTurnstile("reauth");
   if(r.error)throw r.error;
   if(r.data.user.id!==acc.id)saveRememberedAccounts(rememberedAccounts().filter(function(a){return a.id!==acc.id}));
   resetAccountState(r.data.user);authScreen="login";
@@ -1568,6 +1577,7 @@ async function doReauth(ev){
   authFlowBusy=false;
   if(authScreen!=="mfa")toast("Você entrou como "+myName()+" ("+currentRoleLabel()+"). A conta voltou a ficar lembrada neste aparelho.");
  }catch(err){
+  resetTurnstile("reauth");
   authFlowBusy=false;busy=false;render();
   authError(friendlyError(err,"Não consegui entrar. Confira a senha e tente de novo."));
  }
@@ -1790,6 +1800,114 @@ function logAudit(action,entity,entityId){
  if(!sb||!me)return;
  sb.from("audit_log").insert({actor_id:me.id,action:action,entity:entity,entity_id:entityId||null}).then(function(r){if(r.error&&window.console)console.warn("audit",r.error.message)});
 }
+/* ---------- Turnstile (Cloudflare): verificação anti-robô ----------
+   Widget Managed, render explícito (api.js?render=explicit), nos
+   formulários de login, reauth, esqueci-a-senha, matrícula e no
+   bloqueio por inatividade. Regras que importam aqui:
+   - O token é de uso único: cada envio pega o token ANTES de qualquer
+     render()/busy que recrie o DOM (o render destrói o widget), manda
+     o token junto (Supabase: options:{captchaToken}; matrícula: campo
+     captchaToken do POST ao Worker) e reseta o widget depois da
+     tentativa, para a próxima já ter um token novo.
+   - Como render() reescreve o innerHTML, os widgets são montados
+     depois de cada render (mountTurnstileWidgets), só nos recipientes
+     [data-turnstile] ainda não montados — sem loop: montar não chama
+     render. O api.js carrega async; se ainda não chegou, tenta de
+     novo por alguns segundos e a espera do token também cobre isso.
+   - requireTurnstileToken espera o token com timeout de 30s e rejeita
+     com mensagem em pt-BR: nunca trava a tela esperando para sempre. */
+var TURNSTILE_SITEKEY="0x4AAAAAAG3fSx9A9T2ujNrk";
+var turnstileWidgets={},turnstileMountTimer=null,turnstileMountTries=0;
+function turnstileHTML(name){
+ return '<div data-turnstile="'+name+'" style="display:flex;justify-content:center;margin:16px auto 0;max-width:300px;width:100%"></div>';
+}
+function mountTurnstileWidgets(){
+ var boxes=document.querySelectorAll("[data-turnstile]");
+ if(!boxes.length){turnstileMountTries=0;return}
+ if(!window.turnstile||typeof window.turnstile.render!=="function"){
+  if(!turnstileMountTimer&&turnstileMountTries<40){
+   turnstileMountTries++;
+   turnstileMountTimer=setTimeout(function(){turnstileMountTimer=null;mountTurnstileWidgets()},700);
+  }
+  return;
+ }
+ turnstileMountTries=0;
+ boxes.forEach(function(box){
+  if(box.getAttribute("data-turnstile-mounted")==="1")return;
+  /* Recipiente escondido (ex.: overlay do bloqueio fechado) não monta:
+     widget flexível em área invisível nasce com tamanho zero. Quando
+     aparecer, quem mostra chama a montagem de novo. */
+  if(!box.getClientRects().length)return;
+  var name=box.getAttribute("data-turnstile");
+  var prev=turnstileWidgets[name];
+  if(prev&&prev.el!==box){
+   if(prev.widgetId!=null){try{window.turnstile.remove(prev.widgetId)}catch(e){}}
+   delete turnstileWidgets[name];
+  }
+  var entry={el:box,widgetId:null,token:"",error:false};
+  turnstileWidgets[name]=entry;
+  try{
+   entry.widgetId=window.turnstile.render(box,{
+    sitekey:TURNSTILE_SITEKEY,theme:"light",size:"flexible",language:"pt-BR",action:name,
+    callback:function(token){entry.token=token||"";entry.error=false},
+    "expired-callback":function(){entry.token=""},
+    "error-callback":function(){entry.token="";entry.error=true;return true},
+    "timeout-callback":function(){entry.token=""}
+   });
+   box.setAttribute("data-turnstile-mounted","1");
+  }catch(e){entry.error=true}
+ });
+}
+function resetTurnstile(name){
+ var entry=turnstileWidgets[name];
+ if(!entry)return;
+ entry.token="";entry.error=false;
+ if(window.turnstile&&entry.widgetId!=null&&entry.el&&document.contains(entry.el)){
+  try{window.turnstile.reset(entry.widgetId)}catch(e){}
+ }
+}
+/* Espera o token do widget (montando antes, se preciso). Rejeita com
+   mensagem pronta para mostrar se a verificação falhar ou demorar
+   demais — e já reseta o widget para a próxima tentativa. */
+function requireTurnstileToken(name){
+ mountTurnstileWidgets();
+ var entry=turnstileWidgets[name];
+ if(entry&&entry.error&&!entry.token)resetTurnstile(name);
+ return new Promise(function(resolve,reject){
+  var started=Date.now();
+  (function check(){
+   mountTurnstileWidgets();
+   var e=turnstileWidgets[name];
+   if(e&&e.token){resolve(e.token);return}
+   if(e&&e.error){
+    resetTurnstile(name);
+    reject(new Error("A verificação de segurança falhou. Confira sua conexão e tente de novo."));
+    return;
+   }
+   if(Date.now()-started>=30000){
+    resetTurnstile(name);
+    reject(new Error("A verificação de segurança demorou demais. Complete a verificação na tela e tente de novo."));
+    return;
+   }
+   setTimeout(check,250);
+  })();
+ });
+}
+/* Enquanto espera o token, o botão do formulário fica desabilitado com
+   "Verificando…" — sem render(), para não destruir o widget nem o que
+   a pessoa já digitou. Se a verificação falhar, volta ao normal. */
+function setFormWaiting(ev,waiting){
+ try{
+  var b=ev&&ev.target&&ev.target.querySelector?ev.target.querySelector('button[type="submit"]'):null;
+  if(!b)return;
+  if(waiting){b.setAttribute("data-wait-label",b.textContent);b.disabled=true;b.textContent="Verificando…"}
+  else{b.disabled=false;var old=b.getAttribute("data-wait-label");if(old)b.textContent=old}
+ }catch(e){}
+}
+/* O bloqueio por inatividade vive em outro <script>: expõe o mínimo. */
+window.sbTurnstileMount=function(){turnstileMountTries=0;mountTurnstileWidgets()};
+window.sbTurnstileToken=requireTurnstileToken;
+window.sbTurnstileReset=resetTurnstile;
 /* ---------- Auth ---------- */
 function validEmail(e){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)}
 function authError(msg){var b=document.getElementById("auth-error");if(b){b.textContent=msg;b.classList.add("show")}else toast(msg)}
@@ -1803,12 +1921,17 @@ async function doLogin(ev){
  if(!validEmail(email)){authError("Digite um e-mail válido.");return}
  if(!pw){authError("Digite sua senha para entrar.");return}
  if(!sb){authError("Não consegui carregar a conexão com a escola. Confira a internet e recarregue a página.");return}
- busy=true;render();
+ busy=true;setFormWaiting(ev,true);
+ var captchaToken;
+ try{captchaToken=await requireTurnstileToken("login")}
+ catch(cerr){busy=false;setFormWaiting(ev,false);authError(cerr.message);return}
+ render();
  try{
   if(remember!==rememberPref){rememberPref=remember;try{localStorage.setItem("ssbe-remember",remember?"1":"0")}catch(e){}cleanOtherStorage(remember);replaceClient(remember)}
   forgetAfterLogin=!remember;
   authFlowBusy=true;
-  var r=await sb.auth.signInWithPassword({email:email,password:pw});
+  var r=await sb.auth.signInWithPassword({email:email,password:pw,options:{captchaToken:captchaToken}});
+  resetTurnstile("login");
   if(r.error)throw r.error;
   /* Limpa perfil/foto da conta anterior antes de abrir esta. */
   resetAccountState(r.data.user);
@@ -1821,7 +1944,7 @@ async function doLogin(ev){
   await enterApp(true);
   authFlowBusy=false;
   if(forgetAfterLogin&&me){saveRememberedAccounts(rememberedAccounts().filter(function(a){return a.id!==me.id}));forgetAfterLogin=false}
- }catch(err){authFlowBusy=false;forgetAfterLogin=false;busy=false;authScreen="login";render();var em=document.getElementById("login-email");if(em)em.value=email;var rm=document.getElementById("login-remember");if(rm)rm.checked=remember;authError(friendlyError(err,"Não consegui entrar. Confira e-mail e senha."))}
+ }catch(err){resetTurnstile("login");authFlowBusy=false;forgetAfterLogin=false;busy=false;authScreen="login";render();var em=document.getElementById("login-email");if(em)em.value=email;var rm=document.getElementById("login-remember");if(rm)rm.checked=remember;authError(friendlyError(err,"Não consegui entrar. Confira e-mail e senha."))}
 }
 async function doMfaVerify(ev){
  ev.preventDefault();if(busy)return;
@@ -1843,13 +1966,18 @@ async function doForgot(ev){
  ev.preventDefault();if(busy)return;
  var email=document.getElementById("forgot-email").value.trim().toLowerCase();
  if(!validEmail(email)){authError("Digite o e-mail da sua conta.");return}
- busy=true;render();
+ busy=true;setFormWaiting(ev,true);
+ var captchaToken;
+ try{captchaToken=await requireTurnstileToken("forgot")}
+ catch(cerr){busy=false;setFormWaiting(ev,false);authError(cerr.message);return}
+ render();
  try{
-  var r=await sb.auth.resetPasswordForEmail(email);
+  var r=await sb.auth.resetPasswordForEmail(email,{captchaToken:captchaToken});
+  resetTurnstile("forgot");
   if(r.error)throw r.error;
   busy=false;authScreen=rememberedAccounts().length?"accounts":"login";render();
   toast("Se esse e-mail tiver conta na escola, você vai receber um link para criar uma nova senha.");
- }catch(err){busy=false;render();var em2=document.getElementById("forgot-email");if(em2)em2.value=email;authError(friendlyError(err,"Não consegui enviar o e-mail agora. Tente de novo."))}
+ }catch(err){resetTurnstile("forgot");busy=false;render();var em2=document.getElementById("forgot-email");if(em2)em2.value=email;authError(friendlyError(err,"Não consegui enviar o e-mail agora. Tente de novo."))}
 }
 async function doSetPassword(ev){
  ev.preventDefault();if(busy)return;
@@ -2854,8 +2982,9 @@ function legalEntryHTML(){
 }
 /* ---------- Matrícula pública: página "Matricule-se" ----------
    Página pública, sem login: a pessoa pede a matrícula (nome, idioma,
-   nível que acha que tem, WhatsApp, estado/cidade e melhor horário) e o pedido cai na
-   tabela enrollment_requests do Supabase. Ao enviar, além de gravar o
+   nível que acha que tem, WhatsApp, estado/cidade e melhor horário) e o pedido vai
+   para o Worker da escola (POST /enrollment), que confere o Turnstile
+   e grava na tabela enrollment_requests. Ao enviar, além de gravar o
    pedido, abrimos o WhatsApp da escola com a mensagem pronta (a pessoa
    só toca em enviar por lá); se não abrir sozinho, a tela de
    confirmação tem um botão grande "Enviar pelo WhatsApp". Nenhuma
@@ -3179,6 +3308,7 @@ function enrollmentHTML(){
   +'<label for="enr-accept">e a</label> '
   +'<button type="button" class="legalInlineLink" onclick="openLegalDoc(\'privacidade\')">Política de Privacidade</button>.'
   +'<span class="legalAcceptHint">Usamos seu nome, WhatsApp e cidade só para a secretaria falar com você sobre a matrícula.</span></span></div>'
+  +turnstileHTML("matricula")
   +'<button class="btn" type="submit" style="width:100%;margin-top:20px;padding:15px;font-size:16px" '+(enrollBusy?"disabled":"")+">"
   +(enrollBusy?"Enviando seu pedido…":"Enviar pedido de matrícula")+"</button>"
   +'<p class="muted small" style="text-align:center;margin:12px 0 0">Ao enviar, abrimos o WhatsApp da escola com a mensagem pronta — é só tocar em enviar por lá. Enviar o pedido não cria conta nem cobra nada. A matrícula só acontece depois da aula experimental, se você quiser continuar.</p>'
@@ -3220,19 +3350,29 @@ async function doEnrollment(ev){
  if(!enrollDraft.accept){enrollFail("Marque a caixinha de aceite dos Termos de Uso e da Política de Privacidade para enviar o pedido.");return}
  var honey=document.getElementById("enr-website");
  if(honey&&honey.value){enrollSent=true;render();window.scrollTo(0,0);return}
- if(!window.supabase||!window.supabase.createClient){enrollFail("Não consegui conectar com a escola agora. Confira sua internet e tente de novo.");return}
- enrollBusy=true;enrollError="";render();
+ enrollBusy=true;enrollError="";setFormWaiting(ev,true);
+ var captchaToken;
+ try{captchaToken=await requireTurnstileToken("matricula")}
+ catch(cerr){enrollBusy=false;setFormWaiting(ev,false);enrollFail(cerr.message);return}
+ render();
  try{
-  /* Cliente sem sessão: o pedido entra como visitante (anon), mesmo se
-     quem abrir a página já estiver logado numa conta da escola. */
-  var pub=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{
-   persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,
-   storageKey:"sb-idiomas-matricula"}});
-  var r=await pub.from("enrollment_requests").insert({
-   name:name,language:enrollDraft.language,level:enrollDraft.level,
-   whatsapp:digits,state:enrollDraft.state,city:city,
-   best_time:enrollDraft.bestTime});
-  if(r.error)throw r.error;
+  /* O pedido vai ao Worker da escola, que valida o token do Turnstile
+     (uso único) e só então grava — nada de insert direto da página. */
+  var resp=await fetch("https://sb-suporte-whatsapp.sbidiomas.workers.dev/enrollment",{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    name:name,language:enrollDraft.language,level:enrollDraft.level,
+    whatsapp:digits,state:enrollDraft.state,city:city,
+    best_time:enrollDraft.bestTime,captchaToken:captchaToken})});
+  var data=null;
+  try{data=await resp.json()}catch(e){}
+  resetTurnstile("matricula");
+  if(!resp.ok||!data||data.ok===false){
+   var fail=new Error("enrollment-failed");
+   fail.userMessage=(data&&typeof data.error==="string"&&data.error)?data.error
+    :"Não consegui enviar seu pedido agora. Confira a internet e tente de novo em instantes.";
+   throw fail;
+  }
   enrollDraft.name=name;
   enrollBusy=false;enrollSent=true;render();window.scrollTo(0,0);
   /* Pedido gravado: abre o WhatsApp da escola com a mensagem pronta.
@@ -3240,7 +3380,9 @@ async function doEnrollment(ev){
      confirmação tem o botão grande "Enviar pelo WhatsApp". */
   try{window.open(schoolWhatsLink(),"_blank","noopener")}catch(e){}
  }catch(err){
-  enrollFail(friendlyError(err,"Não consegui enviar seu pedido agora. Confira a internet e tente de novo em instantes."));
+  resetTurnstile("matricula");
+  enrollFail(err&&err.userMessage?err.userMessage
+   :friendlyError(err,"Não consegui enviar seu pedido agora. Confira a internet e tente de novo em instantes."));
  }
 }
 /* Formata o WhatsApp digitado para mostrar na confirmação do pedido. */
@@ -3276,12 +3418,14 @@ function authHTML(){
    +'<span class="accountEmail">'+esc(racc.email)+"</span></span></div></div>"
    +pwField("reauth-password","Senha","current-password","Sua senha")
    +legalAcceptHTML()
+   +turnstileHTML("reauth")
    +'<button class="btn" type="submit" data-legal-gate style="width:100%;margin-top:20px;padding:14px" '+((busy||!legalGateOk())?"disabled":"")+">"+(busy?"Entrando…":"Entrar")+"</button>"
    +'<p style="text-align:center;margin:10px 0 0"><button type="button" class="linkBtn" onclick="showAuth(\'forgot\')">Esqueci minha senha</button></p>'
    +'<p style="text-align:center;margin:2px 0 0"><button type="button" class="linkBtn" onclick="cancelReauth()">← Voltar</button></p></form>';
  }else if(authScreen==="forgot"){
   form='<form onsubmit="doForgot(event)" novalidate><h2 style="font-size:24px;margin-bottom:4px">Esqueceu a senha? Sem problema 💌</h2><p class="muted" style="margin-top:0">Digite o e-mail da sua conta que a gente te manda um link para criar uma senha nova.</p><div class="errorBox authError" id="auth-error" role="alert" aria-live="polite"></div>'
    +'<label for="forgot-email">E-mail</label><input type="email" id="forgot-email" autocomplete="email" placeholder="nome.usuario@sbidiomas.edu.br" required>'
+   +turnstileHTML("forgot")
    +'<button class="btn" type="submit" style="width:100%;margin-top:20px;padding:14px" '+(busy?"disabled":"")+">"+(busy?"Enviando…":"Enviar link de recuperação")+"</button>"
    +'<p style="text-align:center"><button type="button" class="linkBtn" onclick="showAuth(\'login\')">← Voltar para entrar</button></p></form>';
  }else if(authScreen==="mfa"){
@@ -3300,6 +3444,7 @@ function authHTML(){
    +pwField("login-password","Senha","current-password","Sua senha")
    +'<label class="rememberRow"><input type="checkbox" id="login-remember" '+(((loginDraftRemember!==null)?loginDraftRemember:rememberPref)?"checked":"")+'><span>Lembrar minhas contas neste aparelho<small>Entrar e trocar de conta (professor/aluno) com um toque, sem digitar e-mail e senha de novo. Não ligue em aparelho de outra pessoa.</small></span></label>'
    +legalAcceptHTML()
+   +turnstileHTML("login")
    +'<button class="btn" type="submit" data-legal-gate style="width:100%;margin-top:20px;padding:14px" '+((busy||!legalGateOk())?"disabled":"")+">"+(busy?"Entrando…":"Entrar")+"</button>"
    +(rememberedAccounts().length?'<p style="text-align:center;margin:10px 0 0"><button type="button" class="linkBtn" onclick="showAuth(\'accounts\')">← Voltar para as contas lembradas</button></p>':"")
    +'<p style="text-align:center;margin:10px 0 0"><button type="button" class="linkBtn" onclick="showAuth(\'forgot\')">Esqueci minha senha</button></p>'
@@ -3460,8 +3605,8 @@ function render(){
  document.body.style.overflow=(activityModalOpen||deletingActivityId||accountSwitcherOpen||forgettingAccountId||previewState||helpTopicId)?"hidden":"";
  var app=document.getElementById("app");
  if(loading){app.innerHTML='<div class="authWrap"><div style="text-align:center;color:var(--ink)"><div class="logo" style="width:84px;height:84px;margin:0 auto;border-radius:22px;overflow:hidden">'+SCHOOL_ICON+'</div><h2 style="color:#fff;margin-top:18px">Small School, Big Languages</h2><p class="muted">Carregando sua escola…</p></div></div>';return}
- if(!me){app.innerHTML=authHTML()+forgetConfirmHTML();return}
- if(authScreen==="setpassword"||authScreen==="mfa"||authScreen==="reauth"||authScreen==="matricula"||authScreen==="termos"||authScreen==="privacidade"||authScreen==="regras"){app.innerHTML=authHTML()+forgetConfirmHTML();return}
+ if(!me){app.innerHTML=authHTML()+forgetConfirmHTML();mountTurnstileWidgets();return}
+ if(authScreen==="setpassword"||authScreen==="mfa"||authScreen==="reauth"||authScreen==="matricula"||authScreen==="termos"||authScreen==="privacidade"||authScreen==="regras"){app.innerHTML=authHTML()+forgetConfirmHTML();mountTurnstileWidgets();return}
  normalizeSelClass();
  if(view==="oral"&&selClass&&isTeacher(selClass))view="dashboard";
  if(view==="suporte")view="dashboard";
@@ -3514,6 +3659,7 @@ function render(){
   +siteFooterHTML()+'</main></div>'
   +accountSwitcherHTML()+forgetConfirmHTML()+previewModalHTML()+helpModalHTML();
  enhanceFileInputs();
+ mountTurnstileWidgets();
  if(view==="duvidas"&&typeof scrollDoubtChat==="function")scrollDoubtChat(true);
  if(prevScrollTop){var newMain=document.querySelector(".shell>main");if(newMain)newMain.scrollTop=prevScrollTop}
 }
@@ -7352,6 +7498,7 @@ init();
    +'<p id="idleLockWho" style="color:#6d6a8a;font-weight:700;margin:0 0 16px">Você ficou 30 minutos sem atividade. Digite sua senha para continuar — nada do que estava aberto foi perdido.</p>'
    +'<p id="idleLockError" role="alert" style="display:none;color:#b4232f;font-weight:800;margin:0 0 12px"></p>'
    +'<input id="idleLockSenha" type="password" autocomplete="current-password" placeholder="Sua senha" style="width:100%;box-sizing:border-box;border:2px solid #ead9bd;border-radius:14px;padding:12px 14px;margin-bottom:10px">'
+   +'<div id="idleLockTurnstile" data-turnstile="idle" style="display:flex;justify-content:center;margin:0 auto 10px;max-width:300px;width:100%"></div>'
    +'<input id="idleLockCode" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Código do autenticador (6 dígitos)" style="display:none;width:100%;box-sizing:border-box;border:2px solid #ead9bd;border-radius:14px;padding:12px 14px;margin-bottom:10px">'
    +'<button id="idleLockBtn" type="submit" style="width:100%;border:0;border-radius:999px;padding:13px;font-weight:900;cursor:pointer;background:#ffab7a;color:#3a2113">Desbloquear</button>'
    +'<button id="idleLockOut" type="button" style="width:100%;border:0;background:transparent;color:#6d6a8a;font-weight:800;cursor:pointer;padding:12px 0 0">Sair da conta</button>'
@@ -7381,6 +7528,14 @@ init();
   el("idleLockBtn").textContent="Desbloquear";
   el("idleLockWho").textContent="Você ficou 30 minutos sem atividade ("+(window.me.email||"")+"). Digite sua senha para continuar — nada do que estava aberto foi perdido.";
   el("idleLockOverlay").style.display="grid";
+  /* Turnstile do desbloqueio: monta agora que o overlay esta visivel
+     (escondido ele nao monta) e reseta se ja existia, para o token
+     ser sempre novo — token velho/escondido pode ter vencido. */
+  var tbox=el("idleLockTurnstile");
+  var wasMounted=!!(tbox&&tbox.getAttribute("data-turnstile-mounted")==="1");
+  if(tbox)tbox.style.display="flex";
+  if(window.sbTurnstileMount)window.sbTurnstileMount();
+  if(wasMounted&&window.sbTurnstileReset)window.sbTurnstileReset("idle");
   setTimeout(function(){var i=el("idleLockSenha");if(i)i.focus()},60);
  }
  function hideLock(){
@@ -7406,7 +7561,17 @@ init();
    }else{
     var pw=el("idleLockSenha").value;
     if(!pw)throw new Error("Digite sua senha.");
-    var r=await window.sb.auth.signInWithPassword({email:window.me.email,password:pw});
+    btn.textContent="Verificando…";
+    var captchaToken;
+    try{captchaToken=await window.sbTurnstileToken("idle")}
+    catch(cerr){
+     lockError(cerr&&cerr.message?cerr.message:"A verificação de segurança falhou. Tente de novo.");
+     busy=false;btn.disabled=false;btn.textContent="Desbloquear";
+     return;
+    }
+    btn.textContent="Conferindo…";
+    var r=await window.sb.auth.signInWithPassword({email:window.me.email,password:pw,options:{captchaToken:captchaToken}});
+    if(window.sbTurnstileReset)window.sbTurnstileReset("idle");
     if(r.error)throw r.error;
     if(!r.data||!r.data.user||r.data.user.id!==window.me.id)throw new Error("Conta diferente da que estava aberta.");
     var aal=await window.sb.auth.mfa.getAuthenticatorAssuranceLevel();
@@ -7416,6 +7581,7 @@ init();
      if(totp){
       lockFactorId=totp.id;
       el("idleLockSenha").value="";el("idleLockSenha").style.display="none";
+      var tbox2=el("idleLockTurnstile");if(tbox2)tbox2.style.display="none";
       el("idleLockCode").style.display="";
       el("idleLockWho").textContent="Senha conferida. Agora digite o código do aplicativo autenticador.";
       lockError("");
@@ -7431,6 +7597,7 @@ init();
    hideLock();stamp(true);
    if(typeof window.toast==="function")window.toast("Desbloqueado ✓");
   }catch(err){
+   if(!lockFactorId&&window.sbTurnstileReset)window.sbTurnstileReset("idle");
    lockError(lockFactorId?"Código incorreto. Tente de novo.":"Senha incorreta. Tente de novo.");
   }
   busy=false;btn.disabled=false;
