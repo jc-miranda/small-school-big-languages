@@ -40,6 +40,8 @@ ASSETS = [
     ("/sw.js", (ROOT/"pwa/sw.js").read_bytes(), "application/javascript"),
     ("/icon-192.png", (ROOT/"pwa/icon-192.png").read_bytes(), "image/png"),
     ("/icon-512.png", (ROOT/"pwa/icon-512.png").read_bytes(), "image/png"),
+    ("/avatar-professor.webp", (ROOT/"pwa/avatar-professor.webp").read_bytes(), "image/webp"),
+    ("/avatar-aluno.webp", (ROOT/"pwa/avatar-aluno.webp").read_bytes(), "image/webp"),
 ]
 items = []
 for path, data, ctype in ASSETS:
@@ -58,7 +60,7 @@ for path, data, ctype in ASSETS:
 
 import os
 # app.js vai sozinho (é o arquivo grande); o restante cabe junto.
-for group in ([items[1]], [items[0]] + items[2:]):
+for group in [[it] for it in items]:
     c1 = """async()=>{const I=__ITEMS__;let A="";for(let c=32;c<127;c++){let h=String.fromCharCode(c);if(h!='"'&&h!="\\\\")A+=h}let M={};for(let q=0;q<93;q++)M[A[q]]=q;function D(s,t){let out=new Uint8Array(t),o=0;for(let q=0;q<s.length;){let n=Math.min(256,t-o),w=Math.ceil(n*8/Math.log2(93)),v=0n;for(let j=0;j<w;j++)v=v*93n+BigInt(M[s[q+j]]);q+=w;for(let j=n-1;j>=0;j--){out[o+j]=Number(v&255n);v>>=8n}o+=n}return out}const tok=await cloudflare.request({method:"GET",path:`/accounts/${accountId}/pages/projects/__PROJECT__/upload-token`});const H={Authorization:`Bearer ${tok.result.jwt}`,"Content-Type":"application/json"},B="https://api.cloudflare.com/client/v4/pages/assets",hashes=I.map(i=>i.hash);let r=await fetch(B+"/check-missing",{method:"POST",headers:H,body:JSON.stringify({hashes})}),j=await r.json();if(!j.success)return j;const miss=new Set(j.result),up=[];for(const i of I){if(!miss.has(i.hash))continue;const buf=await new Response(new Blob([D(i.g,i.l)]).stream().pipeThrough(new DecompressionStream(i.f))).arrayBuffer();const u=new Uint8Array(buf);let x="";for(let k=0;k<u.length;k+=32768)x+=String.fromCharCode.apply(null,u.subarray(k,k+32768));up.push({key:i.hash,value:btoa(x),metadata:{contentType:i.contentType},base64:true})}if(up.length){r=await fetch(B+"/upload",{method:"POST",headers:H,body:JSON.stringify(up)});j=await r.json();if(!j.success)return j}r=await fetch(B+"/upsert-hashes",{method:"POST",headers:H,body:JSON.stringify({hashes})});j=await r.json();return j.success}""".replace("__ITEMS__", json.dumps(group)).replace("__PROJECT__", PROJECT)
     o = subprocess.run(["/opt/hatch/bin/cloudflare", "execute", "--arguments-json", json.dumps({"code": c1})],
                        capture_output=True, text=True, timeout=300)

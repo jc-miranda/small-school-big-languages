@@ -1150,7 +1150,8 @@ input[type=tel].valid{border-color:#2fc793;box-shadow:0 0 0 3px rgba(79,227,177,
 .doubtThread:hover{border-color:var(--accent)}
 .doubtThread.active{border-color:var(--accent);background:var(--item-bg);box-shadow:0 8px 18px var(--accent-shadow)}
 .doubtThread:focus-visible,.doubtComposer textarea:focus-visible{outline:3px solid var(--highlight);outline-offset:2px}
-.doubtAvatar{width:44px;height:44px;flex:0 0 auto;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink);font-weight:900;font-size:18px}
+.doubtAvatar{width:44px;height:44px;flex:0 0 auto;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink);font-weight:900;font-size:18px}
+.doubtAvatar img{width:100%;height:100%;object-fit:cover;display:block}
 .doubtThreadMain{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .doubtThreadMain strong{color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .doubtThreadMain small{color:var(--muted);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1399,6 +1400,20 @@ function roleFromEmail(email){
 /* Conta lembrada neste aparelho: o perfil derivado do login vence o
    rótulo guardado (que pode ser antigo), e rótulo guardado fora de
    Professor/Aluno não aparece. */
+/* Fotos padrão escolhidas pelo João na grade de ícones: nº 2 para
+   professores e nº 4 para alunos, recortadas em círculo. Ficam
+   servidas junto do site nos dois endereços. Só aparecem quando a conta não
+   tem foto própria (photo_path de upload é sempre profile.jpg; os
+   avatar-*.webp antigos eram padrão por gênero/função). */
+var DEFAULT_AVATAR_PROFESSOR="/avatar-professor.webp";
+var DEFAULT_AVATAR_ALUNO="/avatar-aluno.webp";
+function isDefaultPhotoPath(path){return /(^|\/)avatar-[^/]+\.webp$/i.test(String(path||""))}
+function ownPhotoPath(path){return path&&!isDefaultPhotoPath(path)?path:null}
+function defaultAvatarUrl(roleOrEmail){
+ var v=String(roleOrEmail||"").toLowerCase();
+ if(v==="professor"||v==="professora"||v==="teacher"||roleFromEmail(v)==="Professor")return DEFAULT_AVATAR_PROFESSOR;
+ return DEFAULT_AVATAR_ALUNO;
+}
 function storedRoleLabel(email,stored){
  return roleFromEmail(email)||(/^(Professor|Aluno)$/.test(stored||"")?stored:"");
 }
@@ -1433,7 +1448,7 @@ function rememberCurrentAccount(session){
     a pessoa limpar o cache do navegador. Enquanto a foto desta conta
     ainda não foi carregada, a miniatura dela não é apagada. */
  var photo=currentPhotoUrl(),photoKnown=myPhotoForId===me.id;
- var photoPath=(myProfile&&myProfile.id===me.id)?(myProfile.photo_path||null):undefined;
+ var photoPath=(myProfile&&myProfile.id===me.id)?ownPhotoPath(myProfile.photo_path):undefined;
  var pathChanged=photoPath!==undefined&&(!existing||existing.photoPath!==photoPath);
  var name=(myProfile&&myProfile.id===me.id)?myName():((existing&&existing.name)||me.email.split("@")[0]);
  var patch={id:me.id,email:me.email,name:name,role:currentRoleLabel(),
@@ -1484,7 +1499,7 @@ async function syncRememberedPhotos(){
   for(var i=0;i<r.data.length;i++){
    var p=r.data[i],acc=accountById(p.id);
    if(!acc)continue;
-   var path=p.photo_path||null;
+   var path=ownPhotoPath(p.photo_path);
    if(acc.photoPath!==path){
     upsertRememberedAccount({id:p.id,photoPath:path,photoThumb:null});
     if(accountSwitcherOpen)render();
@@ -1512,7 +1527,7 @@ function resetAccountState(user){
  if(typeof pushState!=="undefined")pushState={status:"unknown",busy:false,checkedFor:null,error:""};
  if(typeof previewState!=="undefined")previewState=null;
  oralSel={testId:null,phraseIdx:0,transcript:"",score:null,error:"",listening:false,results:[]};
- state.classes=[];state.members=[];state.profiles={};state.posts=[];state.lessons=[];
+ state.classes=[];state.members=[];state.profiles={};state.profilePhotoUrls={};state.posts=[];state.lessons=[];
  state.activities=[];state.diary=[];state.oralTests=[];state.attendance=[];state.doubts=[];state.exams=[];
  if(typeof stopDoubts==="function")stopDoubts();
  if(typeof doubtSelKey!=="undefined"){doubtSelKey=null;doubtDrafts={};doubtError=""}
@@ -1654,12 +1669,12 @@ async function confirmForgetAccount(){
 }
 function accountAvatarHTML(acc){
  /* Conta logada agora: sempre a foto atual dela vinda do banco, nunca
-    a miniatura guardada (que pode ser de um photo_path anterior). */
+    a miniatura guardada (que pode ser de um photo_path anterior).
+    Sem foto própria: ícone padrão da função (professor/aluno). */
  if(me&&acc.id===me.id&&myPhotoForId===me.id){
-  if(myPhotoUrl)return '<span class="accountAvatar"><img src="'+esc(myPhotoUrl)+'" alt=""></span>';
- }else if(acc.photoThumb)return '<span class="accountAvatar"><img src="'+esc(acc.photoThumb)+'" alt=""></span>';
- var initial=String(acc.name||acc.email||"?").trim().charAt(0).toUpperCase();
- return '<span class="accountAvatar" aria-hidden="true">'+esc(initial)+"</span>";
+  if(myPhotoUrl&&ownPhotoPath(myProfile&&myProfile.photo_path))return '<span class="accountAvatar"><img src="'+esc(myPhotoUrl)+'" alt=""></span>';
+ }else if(acc.photoThumb&&ownPhotoPath(acc.photoPath))return '<span class="accountAvatar"><img src="'+esc(acc.photoThumb)+'" alt=""></span>';
+ return '<span class="accountAvatar" aria-hidden="true"><img src="'+defaultAvatarUrl(acc.email||acc.role)+'" alt=""></span>';
 }
 function accountRowsHTML(){
  var currentId=me?me.id:null;
@@ -1685,7 +1700,7 @@ function accountRowsHTML(){
  if(me&&!accountById(me.id)){
   var role2=currentRoleLabel();
   rows='<div class="accountRow"><button type="button" class="accountMain current" disabled aria-label="Conta atual: '+esc(myName())+'">'
-   +(currentPhotoUrl()?'<span class="accountAvatar"><img src="'+esc(currentPhotoUrl())+'" alt=""></span>':accountAvatarHTML({name:myName(),email:me.email}))
+   +accountAvatarHTML({id:me.id,name:myName(),email:me.email})
    +'<span class="accountMeta"><span class="accountName">'+esc(myName())
    +'<span class="pill '+(/^Professor/.test(role2)?"peach":"sky")+'">'+esc(role2)+"</span>"
    +'<span class="pill mint">✓ atual</span><span class="pill gray">não lembrada</span></span>'
@@ -1726,7 +1741,7 @@ function forgetConfirmHTML(){
 }
 /* ---------- Estado ---------- */
 var me=null,myProfile=null,myPhotoUrl="",myPhotoForId=null; /* myPhotoForId = id da conta dona de myPhotoUrl */
-var state={classes:[],members:[],profiles:{},posts:[],lessons:[],activities:[],diary:[],oralTests:[],attendance:[],doubts:[],exams:[]};
+var state={classes:[],members:[],profiles:{},profilePhotoUrls:{},posts:[],lessons:[],activities:[],diary:[],oralTests:[],attendance:[],doubts:[],exams:[]};
 var notifList=[],notifOpen=false,notifChannel=null,notifClient=null,notifForId=null,notifMarkingAll=false,notifClearedAt=0;
 var view="dashboard",selClass=null,loading=true,authScreen="login",busy=false,classMenuOpen=false,profileMenuOpen=null,moreMenuOpen=false;
 var oralSel={testId:null,phraseIdx:0,transcript:"",score:null,error:"",listening:false,results:[]};
@@ -1815,19 +1830,14 @@ function inSelClass(x){return !!x&&selClassIds().indexOf(x.classId)>=0}
 function selItems(list){return (list||[]).filter(inSelClass)}
 /* A foto em memória só vale se for da conta logada agora. Ao trocar de
    conta ela é limpa (resetAccountState) e recarregada do banco; enquanto
-   isso, mostra as iniciais — nunca a foto da conta anterior. */
-function currentPhotoUrl(){return (me&&myPhotoForId===me.id)?myPhotoUrl:""}
-function avatarHTML(style){var st=style?' style="'+style+'"':"";var photo=currentPhotoUrl();if(photo)return '<div class="avatar av-joao"'+st+'><img src="'+esc(photo)+'" alt="Foto de perfil"></div>';return '<div class="avatar av-joao"'+st+">"+esc(myName().charAt(0).toUpperCase())+"</div>"}
-/* Avatar da sala de reunião: sempre explícito (foto atual da conta ou
-   iniciais dela). Sem isso, o servidor de vídeo reaproveita o avatar
-   guardado no navegador da sessão/conta anterior. */
-function initialsAvatarUrl(name){
- var initial=String(name||"").trim().charAt(0).toUpperCase();
- if(!/[A-ZÀ-Þ0-9]/.test(initial))initial="?";
- var svg='<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#6843f2"/><text x="50%" y="54%" font-family="Arial,sans-serif" font-size="128" font-weight="700" fill="#fff6e6" text-anchor="middle" dominant-baseline="middle">'+initial+"</text></svg>";
- return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
-}
-function meetingAvatarUrl(){return currentPhotoUrl()||initialsAvatarUrl(myName())}
+   isso, mostra o ícone padrão da função — nunca a foto da conta anterior. */
+function currentPhotoUrl(){return (me&&myPhotoForId===me.id&&ownPhotoPath(myProfile&&myProfile.photo_path))?myPhotoUrl:""}
+function myDefaultAvatarUrl(){return defaultAvatarUrl(roleFromEmail(me&&me.email)||accessProfile())}
+function avatarHTML(style){var st=style?' style="'+style+'"':"";var photo=currentPhotoUrl()||myDefaultAvatarUrl();return '<div class="avatar av-joao"'+st+'><img src="'+esc(photo)+'" alt="Foto de perfil"></div>'}
+/* Avatar da sala de reunião: sempre explícito (foto própria atual da
+   conta ou o ícone padrão da função). Sem isso, o servidor de vídeo
+   reaproveita o avatar guardado no navegador da sessão/conta anterior. */
+function meetingAvatarUrl(){return currentPhotoUrl()||(location.origin+myDefaultAvatarUrl())}
 function logAudit(action,entity,entityId){
  if(!sb||!me)return;
  sb.from("audit_log").insert({actor_id:me.id,action:action,entity:entity,entity_id:entityId||null}).then(function(r){if(r.error&&window.console)console.warn("audit",r.error.message)});
@@ -2126,7 +2136,7 @@ async function ensureProfile(){
   }
  }
  /* Foto sempre buscada do perfil desta conta no banco (photo_path). */
- var photoUrl=myProfile.photo_path?await signedUrl(myProfile.photo_path):"";
+ var photoUrl=ownPhotoPath(myProfile.photo_path)?await signedUrl(myProfile.photo_path):"";
  if(!me||me.id!==forId)return;
  myPhotoUrl=photoUrl;myPhotoForId=forId;
  if(myProfile.theme&&themeById(myProfile.theme))applyTheme(myProfile.theme);
@@ -2145,12 +2155,12 @@ async function refreshMyPhoto(){
     myProfile.photo_path=r.data.photo_path;
     if(r.data.display_name)myProfile.display_name=r.data.display_name;
    }
-   var url=r.data.photo_path?await signedUrl(r.data.photo_path):"";
+   var url=ownPhotoPath(r.data.photo_path)?await signedUrl(r.data.photo_path):"";
    if(!me||me.id!==forId)return currentPhotoUrl();
    myPhotoUrl=url;myPhotoForId=forId;
    /* Miniatura da conta lembrada em sincronia, sempre sob o id dela e
       amarrada ao photo_path atual: mudou o caminho, a antiga sai. */
-   var acc=accountById(forId),path=r.data.photo_path||null;
+   var acc=accountById(forId),path=ownPhotoPath(r.data.photo_path);
    if(acc){
     if(acc.photoPath!==path)upsertRememberedAccount({id:forId,photoPath:path,photoThumb:null});
     if(url)capturePhotoThumb(url,forId,path);
@@ -2169,7 +2179,7 @@ async function loadAll(){
  if(!me||me.id!==loadFor)return;
  var myMemberships=mem.data||[];
  var classIds=myMemberships.map(function(m){return m.class_id});
- state.classes=[];state.members=[];state.profiles={};state.posts=[];state.lessons=[];state.activities=[];state.diary=[];state.oralTests=[];state.attendance=[];
+ state.classes=[];state.members=[];state.profiles={};state.profilePhotoUrls={};state.posts=[];state.lessons=[];state.activities=[];state.diary=[];state.oralTests=[];state.attendance=[];
  if(!classIds.length){selClass=null;return}
  var cls=await sb.from("classes").select("*").in("id",classIds);
  if(cls.error)throw cls.error;
@@ -2195,6 +2205,14 @@ async function loadAll(){
  var profs=await sb.from("profiles").select("id,display_name,institutional_email,photo_path").in("id",Object.keys(userIds));
  if(!me||me.id!==loadFor)return;
  if(!profs.error)(profs.data||[]).forEach(function(p){state.profiles[p.id]=p});
+ if(!me||me.id!==loadFor)return;
+ var photoUrls={};
+ await Promise.all(Object.keys(state.profiles).map(async function(id){
+  var path=ownPhotoPath(state.profiles[id].photo_path);
+  if(path)photoUrls[id]=await signedUrl(path);
+ }));
+ if(!me||me.id!==loadFor)return;
+ state.profilePhotoUrls=photoUrls;
  state.lessons=(results[1].data||[]).map(mapLesson);
  /* Presença automática (quem entrou na reunião de cada aula). Se a leitura
     falhar, a escola continua abrindo — só sem mostrar as presenças. */
@@ -2958,7 +2976,7 @@ var LEGAL_DOCS={
    "Para facilitar sua entrada, o navegador pode guardar <strong>neste aparelho</strong>: suas contas lembradas (se você ligar a opção), o aceite dos Termos e desta Política, e o tema de cores escolhido.",
    "Isso fica só no seu celular ou computador. Apagar os dados do navegador remove essas informações do aparelho."]},
   {icon:"🎥",short:"Foto e aulas",title:"Foto de perfil e aulas ao vivo",items:[
-   "Sua foto de perfil aparece para a sua turma e nas reuniões, para o professor e os colegas reconhecerem você. Sem foto, mostramos só a inicial do seu nome.",
+   "Sua foto de perfil aparece para a sua turma e nas reuniões, para o professor e os colegas reconhecerem você. Sem foto própria, mostramos o ícone padrão da escola: um para professores e outro para alunos.",
    "As aulas ao vivo <strong>não são gravadas pela escola</strong> sem aviso e combinação prévia com a turma."]},
   {icon:"🔄",short:"Mudanças",title:"Mudanças nesta Política e contato",items:[
    "Esta Política pode ser atualizada quando a escola mudar a forma de tratar os dados. Mudanças importantes são avisadas no portal, com novo aceite na entrada.",
@@ -4950,9 +4968,9 @@ function doubtThreads(){
      title:nameOf(m.user_id),subtitle:className(c.id)});
    });
   }else if(c.role==="student"){
-   var teachers=membersOf(c.id).filter(function(m){return m.role==="teacher"})
-    .map(function(m){return nameOf(m.user_id)});
-   threads.push({key:doubtKey(c.id,me.id),classId:c.id,studentId:me.id,role:"student",
+   var teacherMembers=membersOf(c.id).filter(function(m){return m.role==="teacher"});
+   var teachers=teacherMembers.map(function(m){return nameOf(m.user_id)});
+   threads.push({key:doubtKey(c.id,me.id),classId:c.id,studentId:me.id,teacherId:teacherMembers.length?teacherMembers[0].user_id:null,role:"student",
     title:teachers.length?teachers.join(" e "):"Professor(a) da turma",
     subtitle:className(c.id)+" · você como aluno(a)"});
   }
@@ -4987,6 +5005,13 @@ function doubtWhen(iso){
  return d.toLocaleDateString("en-CA",{timeZone:"America/Fortaleza"})===todayISO()
   ?fmtTime(iso):fmtDate(iso);
 }
+function doubtAvatarHTML(t){
+ /* Outro lado da conversa: professor vendo aluno usa o ícone de aluno;
+    aluno vendo professor usa o de professor — salvo foto própria. */
+ var otherId=t.role==="teacher"?t.studentId:t.teacherId;
+ var photo=(otherId&&state.profilePhotoUrls[otherId])||defaultAvatarUrl(t.role==="teacher"?"aluno":"professor");
+ return '<span class="doubtAvatar" aria-hidden="true"><img src="'+esc(photo)+'" alt=""></span>';
+}
 function doubtThreadListHTML(threads,cur){
  if(!threads.length)return '<p class="muted">Nenhuma conversa neste idioma ainda.</p>';
  return threads.map(function(t){
@@ -4994,7 +5019,7 @@ function doubtThreadListHTML(threads,cur){
    :"Nenhuma mensagem ainda — pode começar! 💬";
   return '<button type="button" class="doubtThread'+(cur&&t.key===cur.key?" active":"")+'"'
    +' aria-current="'+(cur&&t.key===cur.key)+'" onclick="selectDoubtThread(\''+t.key+'\')">'
-   +'<span class="doubtAvatar" aria-hidden="true">'+esc(t.title.charAt(0).toUpperCase())+"</span>"
+   +doubtAvatarHTML(t)
    +'<span class="doubtThreadMain"><strong>'+esc(t.title)+"</strong>"
    +"<small>"+esc(t.subtitle)+"</small>"
    +'<small class="doubtPreview">'+esc(preview)+"</small></span>"
@@ -5039,7 +5064,7 @@ function viewDuvidas(){
   +esc(subj.flag+" "+subj.label)+". Ninguém mais da turma lê.</p>"
   +'<div class="doubtThreadList" id="doubt-thread-list">'+doubtThreadListHTML(threads,t)+"</div></section>"
   +'<section class="card doubtChatCard" id="doubt-chat" aria-label="Conversa de dúvidas">'
-  +'<div class="doubtChatHead"><span class="doubtAvatar" aria-hidden="true">'+esc(t.title.charAt(0).toUpperCase())+"</span>"
+  +'<div class="doubtChatHead">'+doubtAvatarHTML(t)
   +'<div class="doubtChatTitle"><strong>'+esc(t.title)+"</strong><small>"+esc(t.subtitle)+"</small></div>"
   +'<span class="pill mint">🔒 conversa privada</span></div>'
   +(doubtError?'<div class="errorBox" style="margin-top:12px">'+esc(doubtError)
@@ -6944,7 +6969,7 @@ function viewSync(){
  }else{
   photoBlock='<div class="photoEditor">'+avatarHTML("width:96px;height:96px;font-size:36px")
    +'<div><label for="photo-file">Foto de perfil</label><input type="file" id="photo-file" accept="image/*" onchange="onPhotoFile(this)">'
-   +(myProfile&&myProfile.photo_path?'<p><button type="button" class="btn secondary small" onclick="removePhoto()">Remover foto</button></p>':"")
+   +(myProfile&&ownPhotoPath(myProfile.photo_path)?'<p><button type="button" class="btn secondary small" onclick="removePhoto()">Remover foto</button></p>':"")
    +"</div></div>";
  }
  var mfaBlock="";
@@ -7419,13 +7444,13 @@ async function removePhoto(){
  if(!me)return;
  var forId=me.id;
  try{
-  if(myProfile&&myProfile.id===forId&&myProfile.photo_path)await sb.storage.from("school-files").remove([myProfile.photo_path]);
+  if(myProfile&&myProfile.id===forId&&ownPhotoPath(myProfile.photo_path))await sb.storage.from("school-files").remove([myProfile.photo_path]);
   var r=await sb.from("profiles").update({photo_path:null}).eq("id",forId).select("id,display_name,institutional_email,photo_path,created_at,theme").single();
   if(r.error)throw r.error;
   if(me&&me.id===forId){myProfile=r.data;myPhotoUrl="";myPhotoForId=forId}
   photoEdit=null;
   if(accountById(forId))upsertRememberedAccount({id:forId,photoPath:null,photoThumb:null});
-  render();toast("Foto removida. Voltaram as iniciais.");
+  render();toast("Foto removida. Voltou o ícone padrão da escola.");
  }catch(err){toast(friendlyError(err,"Não consegui remover a foto."))}
 }
 /* ---------- Início ---------- */
