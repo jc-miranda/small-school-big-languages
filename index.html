@@ -1306,6 +1306,63 @@ input[type=tel].valid{border-color:#2fc793;box-shadow:0 0 0 3px rgba(79,227,177,
 .kidsImg{width:104px;height:104px;object-fit:contain;display:block;margin:0 auto;filter:drop-shadow(0 12px 14px rgba(0,0,0,.18))}
 .kidsCard:active .kidsImg{transform:scale(1.12) rotate(-3deg)}
 .memoryCard img{width:72px;height:72px;object-fit:contain}
+
+/* Mundo da Criança — layout organizado */
+.childWorld{max-width:1080px;margin:0 auto;padding:28px}
+.childWorld .kidsHero{display:flex;flex-direction:column;gap:8px;padding:28px 32px;margin-bottom:22px}
+.childWorld .kidsHero h2{font-size:40px;letter-spacing:-.02em}
+.childWorld .kidsHero p{margin:0;font-size:17px}
+.childWorld h3{letter-spacing:-.01em}
+.kidsAgeGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:14px 0 8px}
+.kidsAge{min-height:168px;display:flex;flex-direction:column;justify-content:flex-start;gap:6px;padding:22px;border-radius:26px}
+.kidsAge .ageEmoji{font-size:42px;line-height:1}
+.kidsAge strong{font-size:24px;margin:0}
+.kidsAge small{font-size:15px;line-height:1.5}
+.kidsTabs{gap:10px;margin:14px 0 18px}
+.kidsTabs button{min-height:54px;padding:12px 20px;font-size:16px}
+.kidsGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.kidsCard{min-height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:22px 14px;border-radius:26px}
+.kidsCard strong{font-size:26px}
+.kidsCard small{font-size:16px}
+.kidsMediaGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.kidsMedia{padding:22px;border-radius:26px}
+.memoryGrid{gap:14px}
+@media(max-width:900px){.kidsAgeGrid{grid-template-columns:1fr}.kidsGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.kidsMediaGrid{grid-template-columns:1fr}.childWorld{padding:18px}}
+
+/* Adaptativo: celular, tablet e computador */
+.childWorld,.parentWorld{width:min(1120px,100%);box-sizing:border-box}
+.kidsAgeGrid{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
+.kidsGrid{grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
+.kidsMediaGrid{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))}
+.kidsTabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr))}
+.kidsTabs button{width:100%}
+.childWorld .kidsHero h2{font-size:clamp(30px,5vw,44px)}
+.kidsCard{min-height:clamp(190px,28vw,240px)}
+.kidsCard strong{font-size:clamp(22px,3vw,28px)}
+video{max-width:100%;height:auto}
+@media(max-width:640px){
+ .childWorld,.parentWorld{padding:16px;border-radius:24px}
+ .childWorld .kidsHero{padding:22px}
+ .kidsAge{min-height:auto}
+ .kidsGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .kidsCard{padding:16px 10px}
+ .kidsTabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:420px){.kidsGrid{grid-template-columns:1fr}.kidsTabs{grid-template-columns:1fr}}
+
+/* Área dos Pais — organizada e adaptativa */
+.parentWorld{max-width:1080px;margin:0 auto;padding:28px}
+.parentWorld .kidsHero{padding:28px 32px;margin-bottom:22px}
+.parentStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:16px;margin:18px 0}
+.parentWorld .card{border-radius:26px;padding:24px}
+.parentCheck{display:flex;gap:12px;align-items:center;padding:14px 16px;border:2px solid var(--item-border);border-radius:18px;margin:10px 0;background:rgba(255,255,255,.04)}
+.kidsNote{width:100%;min-height:110px;border-radius:18px;padding:16px;box-sizing:border-box}
+@media(max-width:640px){.parentWorld{padding:16px}.parentWorld .kidsHero{padding:22px}}
+
+.parentQuick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:16px;margin:18px 0}
+.parentQuickCard{border:2px solid var(--item-border);border-radius:26px;padding:22px;background:var(--item-bg);color:var(--ink);text-align:left;font:inherit;cursor:pointer;min-height:150px}
+.parentQuickCard .qIcon{width:54px;height:54px;border-radius:18px;display:grid;place-items:center;font-size:28px;background:linear-gradient(135deg,var(--accent),var(--accent2));margin-bottom:14px}
+.parentQuickCard strong{display:block;font-size:20px}.parentQuickCard small{display:block;margin-top:5px;font-weight:800;opacity:.75;line-height:1.45}
 .parentGate{max-width:560px;margin:0 auto;text-align:center}
 .childWorld{background:var(--panel-bg);border:2px solid var(--item-border);border-radius:32px;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,.28);color:var(--ink)}
 .parentWorld{background:linear-gradient(160deg,#111827,#1f2937);border:2px solid #374151;border-radius:28px;padding:22px;color:#f9fafb;box-shadow:0 24px 60px rgba(0,0,0,.28)}
@@ -3988,6 +4045,9 @@ function viewPais(){
  var checks=kidsParentChecks();
  var checklist=[["ouviu","Ouviu e repetiu palavras em voz alta"],["musica","Cantou ou assistiu a um vídeo junto com um adulto"],["jogo","Brincou com imagens e memória sem pressa"],["rotina","Praticou por "+info.minutes+" hoje"],["elogio","Recebeu elogio pelo esforço"]];
  var html='<section class="kidsHero"><h2>🔒 Área dos Pais</h2><p>Acompanhamento reservado aos responsáveis · '+esc(info.title)+' · '+esc(d.label)+'</p><span class="kidsStars">⭐ '+kidsStars()+' estrelas</span></section>';
+ html+='<h3 style="margin:20px 0 4px">Acesso rápido</h3><p class="muted" style="font-weight:800;margin:0">Tudo do responsável em cartões organizados.</p><div class="parentQuick">'
+  +[['⭐','Progresso','Estrelas e evolução sem provas'],['🎬','Vídeos do SB','Historinhas e músicas próprias'],['✅','Checklist','Rotina da família'],['🌈','Login da criança','Nome, desenho e PIN'],['📝','Anotações','O que ela aprendeu hoje'],['👩‍🏫','Professora','Acompanhamento da turma']].map(function(q){return '<button type="button" class="parentQuickCard"><span class="qIcon">'+q[0]+'</span><strong>'+q[1]+'</strong><small>'+q[2]+'</small></button>'}).join("")
+  +'</div>';
  html+='<div class="parentGrid">'
   +'<section class="card"><div class="parentStat">🔊 '+(p.cards||0)+'</div><p class="muted" style="font-weight:900">Cartões ouvidos</p></section>'
   +'<section class="card"><div class="parentStat">🧩 '+(p.memory||0)+'</div><p class="muted" style="font-weight:900">Memórias concluídas</p></section>'
@@ -4067,7 +4127,10 @@ function viewCriancas(){
    ["elogio","Recebeu elogio pelo esforço, não só pelo acerto"]
   ];
   html+='<section class="card" style="margin-bottom:14px"><span class="pill">👨‍👩‍👧 Acompanhamento dos pais</span><h3 style="font-size:26px;margin:12px 0 6px">Progresso em '+esc(info.title)+'</h3><p class="muted" style="font-weight:800;line-height:1.6">Nesta versão, o progresso fica salvo neste aparelho. Use o resumo copiável para compartilhar com a família ou com a professora.</p></section>';
-  html+='<div class="parentGrid">'
+  html+='<h3 style="margin:20px 0 4px">Acesso rápido</h3><p class="muted" style="font-weight:800;margin:0">Tudo do responsável em cartões organizados.</p><div class="parentQuick">'
+  +[['⭐','Progresso','Estrelas e evolução sem provas'],['🎬','Vídeos do SB','Historinhas e músicas próprias'],['✅','Checklist','Rotina da família'],['🌈','Login da criança','Nome, desenho e PIN'],['📝','Anotações','O que ela aprendeu hoje'],['👩‍🏫','Professora','Acompanhamento da turma']].map(function(q){return '<button type="button" class="parentQuickCard"><span class="qIcon">'+q[0]+'</span><strong>'+q[1]+'</strong><small>'+q[2]+'</small></button>'}).join("")
+  +'</div>';
+ html+='<div class="parentGrid">'
    +'<section class="card"><div class="parentStat">⭐ '+kidsStars()+'</div><p class="muted" style="font-weight:900">Estrelas ganhas</p></section>'
    +'<section class="card"><div class="parentStat">🔊 '+(p.cards||0)+'</div><p class="muted" style="font-weight:900">Cartões ouvidos</p></section>'
    +'<section class="card"><div class="parentStat">🎮 '+(p.quiz||0)+'</div><p class="muted" style="font-weight:900">Acertos no joguinho</p></section>'
