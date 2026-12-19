@@ -4065,6 +4065,7 @@ function viewCriancas(){
  if(!window.__sbChildSession)return viewKidsChildLogin();
  var d=kidsSubject(),info=kidsAgeInfo(),p=kidsProgress();
  var html='<section class="kidsHero"><h2>Mundo da Criança</h2><p>'+esc(d.hello)+' Aprender '+esc(d.label)+' brincando: ouvir, repetir, cantar, jogar e ganhar estrelas.</p><span class="kidsStars">⭐ '+kidsStars()+' estrelas · '+esc(info.title)+'</span></section>';
+ html+='<section class="card" style="text-align:center;margin-bottom:18px"><h3 style="font-size:28px;margin-top:0">Quem vai entrar?</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:16px"><button type="button" class="kidsCard" onclick="go(\'criancas\')"><span class="kidsEmoji">🌈</span><strong>Sou criança</strong><small>Mundo da Criança</small></button><button type="button" class="kidsCard" onclick="go(\'pais\')"><span class="kidsEmoji">🔒</span><strong>Sou responsável</strong><small>Área dos Pais com PIN</small></button></div></section>';
  html+='<div class="kidsAgeGrid" aria-label="Escolher faixa etária">'+Object.keys(KIDS_AGES).map(function(age){
   var a=KIDS_AGES[age];
   return '<button type="button" class="kidsAge'+(kidsAge===age?" active":"")+'" onclick="setKidsAge(\''+age+'\')" aria-pressed="'+(kidsAge===age)+'"><span class="ageEmoji" aria-hidden="true">'+a.emoji+"</span><strong>"+esc(a.title)+"</strong><small>"+esc(a.desc)+"<br><b>Tempo sugerido:</b> "+esc(a.minutes)+"</small></button>";
