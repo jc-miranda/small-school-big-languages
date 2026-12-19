@@ -3799,7 +3799,7 @@ function siteFooterHTML(){
    Estrelas, progresso e anotações ficam só neste aparelho nesta versão. */
 var kidsAge="6-8";
 try{kidsAge=localStorage.getItem("sb-kids-age")||kidsAge}catch(e){}
-var kidsTab="aprender";
+var kidsTab="inicio";
 var kidsTopic="cores";
 var kidsQuiz=null;
 var kidsMemory=null;
@@ -4009,10 +4009,19 @@ function viewCriancas(){
   var a=KIDS_AGES[age];
   return '<button type="button" class="kidsAge'+(kidsAge===age?" active":"")+'" onclick="setKidsAge(\''+age+'\')" aria-pressed="'+(kidsAge===age)+'"><span class="ageEmoji" aria-hidden="true">'+a.emoji+"</span><strong>"+esc(a.title)+"</strong><small>"+esc(a.desc)+"<br><b>Tempo sugerido:</b> "+esc(a.minutes)+"</small></button>";
  }).join("")+"</div>";
- var tabs=[["aprender","🌟 Aprender"],["midia","🎵 Músicas e vídeos"],["memoria","🧩 Memória"]];
+ var tabs=[["inicio","🏠 Início"],["aprender","📚 Curso"],["midia","🎵 Músicas e histórias"],["memoria","🧩 Jogos"],["progresso","⭐ Meu progresso"]];
  html+='<div class="kidsTabs" role="tablist" aria-label="Área das crianças">'+tabs.map(function(t){return '<button type="button" role="tab" aria-selected="'+(kidsTab===t[0])+'" class="'+(kidsTab===t[0]?"active":"")+'" onclick="setKidsTab(\''+t[0]+'\')">'+t[1]+"</button>"}).join("")+"</div>";
 
- if(kidsTab==="midia"){
+ if(kidsTab==="inicio"){
+   var profile=kidsChildProfile();
+   html+='<section class="card" style="text-align:center"><div style="font-size:76px">🦉</div><h3 style="font-size:30px;margin:8px 0">Oi'+(profile?", "+esc(profile.name):"")+'! Eu sou a Luma</h3><p class="muted" style="font-weight:900;line-height:1.6">Vamos aprender '+esc(d.label)+' brincando? Escolha uma missão:</p><div class="kidsGrid">'
+   +'<button type="button" class="kidsCard" onclick="setKidsTab(\'aprender\')"><span class="kidsEmoji">🎨</span><strong>Cores e animais</strong><span>ver, ouvir e repetir</span></button>'
+   +'<button type="button" class="kidsCard" onclick="setKidsTab(\'midia\')"><span class="kidsEmoji">🎵</span><strong>Músicas e histórias</strong><span>cantar junto</span></button>'
+   +'<button type="button" class="kidsCard" onclick="setKidsTab(\'memoria\')"><span class="kidsEmoji">🧩</span><strong>Jogo da memória</strong><span>ganhar estrelas</span></button></div></section>';
+ } else if(kidsTab==="progresso"){
+   var pct=Math.min(100,kidsStars()*10);
+   html+='<section class="card" style="text-align:center"><div style="font-size:64px">⭐</div><h3 style="font-size:30px">Meu progresso</h3><p class="muted" style="font-weight:900">Você já tem '+kidsStars()+' estrelas. Sem prova, sem nota: só brincar e aprender.</p><div style="height:22px;background:#e5e7eb;border-radius:999px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:linear-gradient(90deg,#f59e0b,#ec4899)"></div></div><p style="font-weight:1000">'+pct+'% da missão de estrelas</p></section>';
+ } else if(kidsTab==="midia"){
   html+='<section class="card" style="margin-bottom:14px"><strong style="font-size:20px">🎧 Para assistir junto</strong><p class="muted" style="font-weight:800;line-height:1.6">Os vídeos abrem no YouTube em uma nova guia. Para crianças menores, um adulto deve acompanhar e escolher o vídeo final.</p></section>';
   html+='<div class="kidsMediaGrid">'+d.media.map(function(m){
    var url="https://www.youtube.com/results?search_query="+encodeURIComponent(m[3]);
