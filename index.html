@@ -790,8 +790,9 @@ input[type=file].fileDropInput{position:absolute;width:1px;height:1px;min-height
 @media(prefers-reduced-motion:no-preference){.installBanner{animation:installBannerIn .25s ease-out}@keyframes installBannerIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}}
 </style>
 <style>
-/* Celular organizado: embaixo ficam só as 5 opções principais
-   (Dashboard, Aulas, Atividades, Reunião e "Mais"); o restante abre
+/* Celular organizado: embaixo ficam só as 6 opções principais
+   (Dashboard, Aulas, Atividades, Provas, Reunião e "Mais") — Provas
+   visível, sem esconder no "Mais"; o restante abre
    numa folhinha por cima, sem ocupar a tela o tempo todo. No topo,
    turma + sino + perfil numa linha e a busca larga na linha de baixo,
    sem nada cortado. No computador nada muda. */
@@ -825,10 +826,10 @@ input[type=file].fileDropInput{position:absolute;width:1px;height:1px;min-height
  .topbarBar .searchBox{grid-column:1/-1;grid-row:2;flex:none;max-width:none;min-width:0;min-height:48px;padding:4px 6px 4px 14px}
  .searchBox input{padding:6px 4px;font-size:16px}
  /* Barra inferior: uma fileira só, com as opções principais + Mais */
- .sideNav{left:10px;right:10px;bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:6px;border-radius:20px}
- .sideNav button[data-view="turmas"],.sideNav button[data-view="duvidas"],.sideNav button[data-view="diario"],.sideNav button[data-view="oral"],.sideNav button[data-view="provas"],.sideNav button[data-view="boletim"],.sideNav button[data-view="calendario"],.sideNav button[data-view="ajuda"],.sideNav button[data-view="sync"]{display:none}
+ .sideNav{left:10px;right:10px;bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:6px;border-radius:20px}
+ .sideNav button[data-view="turmas"],.sideNav button[data-view="duvidas"],.sideNav button[data-view="diario"],.sideNav button[data-view="oral"],.sideNav button[data-view="boletim"],.sideNav button[data-view="calendario"],.sideNav button[data-view="ajuda"],.sideNav button[data-view="sync"]{display:none}
  .sideNav button.navMoreBtn{display:flex}
- .sideNav button{min-height:54px;min-width:0;padding:5px 1px;font-size:10.5px}
+ .sideNav button{min-height:54px;min-width:0;padding:5px 1px;font-size:9.5px}
  .sideNav .ic{font-size:19px;line-height:1.15}
  .sideNav .ic svg{width:22px;height:22px}
  .sideNav .navText{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2483,7 +2484,7 @@ function closeProfileMenus(refocus){
 function navHTML(){
  var items=[["dashboard","▦","Dashboard"],["aulas","📚","Aulas"],["atividades","✏️","Atividades"],["provas","📝","Provas"],["reuniao",MEETING_ICON,"Reunião"],["duvidas","💬","Dúvidas"],["oral","🎙️","Pronúncia"],["boletim","🏅","Boletim"],["turmas","👥","Turmas"],["calendario","🗓️","Calendário"],["diario","📓","Diário"],["ajuda","🆘","Ajuda"],["sync","⚙️","Ajustes"]].filter(function(i){return i[0]!=="oral"||!isTeacher(selClass)});
  var profile=accessProfile();
- var primary={dashboard:1,aulas:1,atividades:1,reuniao:1};
+ var primary={dashboard:1,aulas:1,atividades:1,provas:1,reuniao:1};
  var student=profile==="aluno";
  var studentOrder=["dashboard","aulas","atividades","provas","reuniao","duvidas","oral","boletim","ajuda","sync"];
  function isActive(i){return view===i[0]||((view==="regras"||view==="termos"||view==="privacidade")&&i[0]==="sync")}
@@ -4642,7 +4643,7 @@ var HELP_TOPICS=[
    "Quando a professora corrigir, a <strong>nota e o feedback</strong> aparecem na própria atividade e no <strong>Boletim</strong>."]},
  {id:"provas",file:null,icon:"📝",title:"Como funcionam as provas",
   desc:"Professor publica, aluno responde uma vez e a nota vai ao Boletim.",
-  steps:["<strong>Professor:</strong> entre na aba <strong>Provas</strong>, toque em <strong>➕ Nova prova</strong>, monte as questões (múltipla escolha e/ou dissertativas), defina prazo e nota máxima e toque em <strong>📣 Publicar prova</strong>. A turma é avisada no sino 🔔.",
+  steps:["<strong>Professor:</strong> entre na aba <strong>Provas</strong>, toque em <strong>➕ Criar / aplicar prova</strong>, monte as questões (múltipla escolha e/ou dissertativas), defina prazo e nota máxima e toque em <strong>📣 Publicar prova</strong>. A turma é avisada no sino 🔔.",
    "<strong>Aluno:</strong> a prova aparece na aba <strong>Provas</strong>. Toque em <strong>📝 Fazer a prova</strong>, responda tudo com calma e toque em <strong>Enviar prova</strong>.",
    "O envio é <strong>uma única vez</strong>: confira as respostas antes de confirmar — depois de enviar, não dá para mudar.",
    "<strong>Professor:</strong> a entrega aparece na mesma aba <strong>Provas</strong>, já com a soma das questões de múltipla escolha. Lance a <strong>nota</strong> e um <strong>feedback</strong> e toque em <strong>Corrigir e lançar nota</strong>.",
@@ -5111,7 +5112,7 @@ function viewDashboard(){
   +'<div class="kpi"><b>'+(isTeacher(selClass)?toGrade:pending.length)+'</b><span class="muted small">'+(isTeacher(selClass)?"entregas p/ corrigir":"atividades pendentes")+"</span></div>"
   +'<div class="kpi"><b>'+(avg==null?"—":avg.toFixed(1).replace(".",","))+'</b><span class="muted small">média (0–10)</span></div>'
   +'<div class="kpi"><b>'+freqPct()+'%</b><span class="muted small">frequência</span></div></div>'
-  +'<div class="row" style="margin-top:16px"><button type="button" class="btn" onclick="go(\'aulas\')">Ver aulas</button><button type="button" class="btn secondary" onclick="go(\'atividades\')">Atividades</button>'+(isTeacher(selClass)?"":'<button type="button" class="btn secondary" onclick="go(\'oral\')">Treinar pronúncia 🎙️</button>')+'</div></div>'
+  +'<div class="row" style="margin-top:16px"><button type="button" class="btn" onclick="go(\'aulas\')">Ver aulas</button><button type="button" class="btn secondary" onclick="go(\'atividades\')">Atividades</button>'+(isTeacher(selClass)?'<button type="button" class="btn secondary" onclick="goNewExam()">📝 Criar / aplicar prova</button>':'<button type="button" class="btn secondary" onclick="go(\'oral\')">Treinar pronúncia 🎙️</button>')+'</div></div>'
   +meetingCard()
   +'<div class="card span6"><h2>🗓️ Próximas aulas</h2><div class="stack">'
   +(upcoming.map(function(l){return '<div class="item"><strong>'+esc(l.title)+'</strong> '+lessonSealHTML(l)+'<br><span class="muted small">'+esc(className(l.classId))+" · "+fmtDT(l.scheduledAt)+"</span></div>"}).join("")||'<p class="muted">Nenhuma aula marcada por enquanto — quando a próxima for agendada, ela aparece aqui. 🗓️</p>')
@@ -6140,11 +6141,11 @@ function viewProvas(){
   html+='<div class="card span12"><div class="actHead"><h2>📝 Provas — '
    +esc(classSubject().flag+" "+className(selClass))+"</h2>"
    +'<button type="button" class="btn newActivityBtn" onclick="toggleExamForm()">'
-   +(examFormOpen?"Fechar":"➕ Nova prova")+"</button></div>"
+   +(examFormOpen?"Fechar":"➕ Criar / aplicar prova")+"</button></div>"
    +(examFormOpen?examFormHTML():"")
    +'<div class="stack">'
    +(teacherExams.map(examTeacherCardHTML).join("")
-     ||'<p class="muted">Nenhuma prova criada ainda neste idioma. Toque em <strong>➕ Nova prova</strong>, monte as questões e publique para a turma. 📝</p>')
+     ||'<p class="muted">Nenhuma prova criada ainda neste idioma. Toque em <strong>➕ Criar / aplicar prova</strong>, monte as questões e publique para a turma. 📝</p>')
    +"</div></div>";
  }
  if(studentClasses.length){
@@ -6319,6 +6320,7 @@ function examStudentCardHTML(e){
  }
  return '<div class="item">'+head+body+"</div>";
 }
+function goNewExam(){go("provas");if(!examFormOpen)toggleExamForm()}
 function toggleExamForm(){
  if(examFormOpen)syncExamDraft();
  examFormOpen=!examFormOpen;
@@ -6376,7 +6378,7 @@ function removeExamQuestion(i){
 function examFormHTML(){
  var d=examDraft||newExamDraft();examDraft=d;
  var letters=["A","B","C","D"];
- return '<div class="formbox" style="margin-bottom:16px"><h3>➕ Nova prova — '+esc(className(selClass))+"</h3>"
+ return '<div class="formbox" style="margin-bottom:16px"><h3>➕ Criar / aplicar prova — '+esc(className(selClass))+"</h3>"
   +'<label for="ex-title">Título</label><input type="text" id="ex-title" placeholder="Ex.: Prova da Unidade 1 — About me" value="'+esc(d.title)+'">'
   +'<label for="ex-instructions">Instruções (opcional)</label><textarea id="ex-instructions" placeholder="Ex.: Responda com calma, sem consultar a apostila.">'+esc(d.instructions)+"</textarea>"
   +'<div class="grid" style="gap:0 16px"><div class="span4"><label for="ex-due">Prazo (opcional)</label><input type="date" id="ex-due" value="'+esc(d.due)+'"></div>'
