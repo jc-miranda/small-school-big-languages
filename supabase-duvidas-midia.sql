@@ -3,7 +3,7 @@
 -- Só aluno da conversa e professor da turma leem; só autor envia.
 alter table public.doubt_messages
   add column if not exists media_path text,
-  add column if not exists media_type text check (media_type in ('image','video','audio')),
+  add column if not exists media_type text check (media_type in ('image','video','audio','document')),
   add column if not exists media_mime text,
   add column if not exists media_name text,
   add column if not exists media_size bigint check (media_size is null or media_size between 1 and 10485760),
@@ -15,7 +15,7 @@ alter table public.doubt_messages add constraint doubt_messages_body_check
 grant insert (media_path, media_type, media_mime, media_name, media_size, transcript, transcript_status)
   on public.doubt_messages to authenticated;
 update storage.buckets set allowed_mime_types = (
-  select array(select distinct unnest(allowed_mime_types || array['audio/webm','audio/x-m4a','video/quicktime'])))
+  select array(select distinct unnest(allowed_mime_types || array['audio/webm','audio/x-m4a','video/quicktime','text/csv'])))
   where id='school-files';
 drop policy if exists doubt_files_select on storage.objects;
 create policy doubt_files_select on storage.objects for select to authenticated
