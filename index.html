@@ -4022,10 +4022,10 @@ function viewCriancas(){
    var pct=Math.min(100,kidsStars()*10);
    html+='<section class="card" style="text-align:center"><div style="font-size:64px">⭐</div><h3 style="font-size:30px">Meu progresso</h3><p class="muted" style="font-weight:900">Você já tem '+kidsStars()+' estrelas. Sem prova, sem nota: só brincar e aprender.</p><div style="height:22px;background:#e5e7eb;border-radius:999px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:linear-gradient(90deg,#f59e0b,#ec4899)"></div></div><p style="font-weight:1000">'+pct+'% da missão de estrelas</p></section>';
  } else if(kidsTab==="midia"){
-  html+='<section class="card" style="margin-bottom:14px"><strong style="font-size:20px">🎧 Para assistir junto</strong><p class="muted" style="font-weight:800;line-height:1.6">Os vídeos abrem no YouTube em uma nova guia. Para crianças menores, um adulto deve acompanhar e escolher o vídeo final.</p></section>';
-  html+='<div class="kidsMediaGrid">'+d.media.map(function(m){
-   var url="https://www.youtube.com/results?search_query="+encodeURIComponent(m[3]);
-   return '<article class="kidsMedia" style="border-top:8px solid var(--accent)"><span class="emoji" aria-hidden="true">'+m[0]+"</span><h3>"+esc(m[1])+"</h3><p>"+esc(m[2])+'</p><a href="'+url+'" target="_blank" rel="noopener noreferrer" onclick="openKidsMedia()">▶ Assistir</a></article>';
+  var ownVideos=[["🎨","Música das Cores","Vídeo feito pelo SB Idiomas: cante e aponte as cores.","/sb-cores.mp4"],["🐶","Animais com a Luma","Vídeo feito pelo SB Idiomas: veja o animal, ouça e repita.","/sb-animais.mp4"],["📖","Historinha da Luma","História feita pelo SB Idiomas para aprender brincando.","/sb-historinha.mp4"],["🦉","Como aprender no site","A Luma explica como usar o Mundo da Criança.","/crianca-como-aprender.mp4"]];
+  html+='<section class="card" style="margin-bottom:14px"><strong style="font-size:20px">🎬 Vídeos do SB Idiomas</strong><p class="muted" style="font-weight:800;line-height:1.6">Historinhas, músicas e explicações feitas por nós, dentro do site. Nada de vídeo de outro site.</p></section>';
+  html+='<div class="kidsMediaGrid">'+ownVideos.map(function(m){
+   return '<article class="kidsMedia" style="border-top:8px solid var(--accent)">'+kidsImage(m[0],m[1])+'<h3>'+esc(m[1])+'</h3><p>'+esc(m[2])+'</p><video controls playsinline preload="metadata" style="width:100%;border-radius:18px;background:#000" src="'+m[3]+'"></video></article>';
   }).join("")+"</div>";
   return html;
  }
