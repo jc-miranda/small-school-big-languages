@@ -6,7 +6,7 @@ Escola online do João e da Déborah (inglês e espanhol).
 - Reserva: https://small-school-big-english.pages.dev
 - `index.html` — fonte única do site (HTML/CSS/JS). Na publicação, `deploy_pages.py` separa o script principal como `/app.js?v=<versão>` versionado.
 - `supabase-*.sql` — schema, RLS, Dúvidas (chat aluno↔professor) e Provas.
-- `supabase-schema-atual-2026-12-20.sql` — retrato completo do schema em 20/12/2026 (27 tabelas, RLS, funções/RPCs, triggers e grants; inclui as tabelas do suporte, que dividem o mesmo banco). O schema `private` não veio no recorte; a correção de `is_member`/`is_teacher` fica em `supabase-rls.sql` (ainda não aplicada no banco).
+- `supabase-schema-atual-2026-12-20.sql` — retrato do schema `public` em 20/12/2026 (27 tabelas, RLS, funções/RPCs, triggers e grants; inclui as tabelas do suporte, que dividem o mesmo banco). O schema `private` (`worker_secrets` e `check_worker_secret`) está em `supabase-schema-private-2026-12-20.sql`. A correção de `is_member`/`is_teacher` fica em `supabase-rls.sql` e foi aplicada no banco em 20/12/2026.
 - `deploy_pages.py` — publica nos dois projetos Cloudflare Pages (sem argumento: reserva; `sb-idiomas`: oficial).
 - `notify_email.py` / `backup_escola.py` — avisos por e-mail (Resend) e backup semanal fora do Supabase.
 - `pwa/` — manifest e service worker (ícones binários já estão no repositório em `icons/`).
