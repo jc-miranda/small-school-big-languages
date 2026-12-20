@@ -1267,7 +1267,41 @@ input[type=tel].valid{border-color:#2fc793;box-shadow:0 0 0 3px rgba(79,227,177,
 .doubtSendBtn{flex:0 0 auto;width:52px;height:52px;min-height:52px;border:0;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink);font-size:25px;font-weight:900;line-height:1;cursor:pointer;display:grid;place-items:center;box-shadow:0 8px 20px var(--accent-shadow)}
 .doubtSendBtn:hover{filter:brightness(1.08)}.doubtSendBtn:disabled{opacity:.55;cursor:wait}.doubtSendBtn[hidden],.doubtAttachBtn[hidden]{display:none!important}
 .doubtAttachWrap{position:relative;flex:0 0 auto;order:-1}.doubtAttachMenu{position:absolute;left:0;bottom:calc(100% + 10px);z-index:45;width:min(272px,calc(100vw - 32px));padding:8px;border:1px solid var(--item-border);border-radius:20px;background:var(--card-a);color:var(--ink);box-shadow:0 20px 44px rgba(0,0,0,.32)}.doubtAttachMenu[hidden]{display:none}.doubtAttachOption{display:flex;align-items:center;gap:12px;width:100%;border:0;border-radius:14px;background:transparent;color:var(--ink);padding:10px;font:inherit;font-weight:900;text-align:left;cursor:pointer}.doubtAttachOption:hover,.doubtAttachOption:focus-visible{background:var(--item-bg);outline:2px solid var(--accent);outline-offset:-2px}.doubtAttachOption small{display:block;color:var(--muted);font-size:12px;font-weight:700;margin-top:1px}.doubtAttachIcon{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;font-size:20px;color:#fff}.doubtAttachIcon.doc{background:#7c3aed}.doubtAttachIcon.media{background:#db2777}.doubtAttachIcon.camera{background:#dc2626}.doubtAttachIcon.audio{background:#f97316}.doubtDoc{display:inline-flex;gap:8px;align-items:center;max-width:100%;padding:10px 12px;border-radius:12px;background:rgba(127,127,180,.18);color:inherit;font-weight:900;text-decoration:none;word-break:break-all}
-.doubtMedia{margin:4px 0 6px}.doubtMedia img,.doubtMedia video{max-width:min(100%,420px);max-height:340px;border-radius:14px;display:block;background:#000}.doubtMedia audio{width:min(100%,340px);display:block}.doubtTranscript{margin-top:6px;padding:8px 10px;border-radius:12px;background:rgba(127,127,180,.16);font-size:14px;line-height:1.5}.doubtTranscript strong{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.04em;opacity:.8}.doubtMic{width:29px;height:29px;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}.doubtAttachBtn{flex:0 0 auto;width:52px;height:52px;min-height:52px;border-radius:50%;border:1px solid var(--item-border);background:var(--input-bg);color:var(--ink);font-size:21px;cursor:pointer;display:grid;place-items:center}.doubtAttachBtn:hover{border-color:var(--accent)}.doubtAttachBtn.recording{background:#ff5d7a;color:#fff;border-color:#ff5d7a;animation:doubtPulse 1.1s infinite}@keyframes doubtPulse{50%{opacity:.65}}@media(max-width:640px){.doubtComposer{gap:7px}.doubtComposer textarea{height:48px;min-height:48px;max-height:48px;padding:12px}.doubtAttachBtn{width:48px;height:48px;min-height:48px}.doubtSendBtn{width:48px;height:48px;min-height:48px;font-size:22px}}
+.doubtRecBar{display:flex;align-items:center;gap:10px;flex:1;min-width:0;height:52px;padding:0 6px;border:1px solid var(--item-border);border-radius:999px;background:var(--input-bg);color:var(--ink)}
+.doubtRecBar[hidden]{display:none!important}
+.doubtRecBtn{flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:var(--accent);cursor:pointer;display:grid;place-items:center;font-size:18px}
+.doubtRecBtn:hover{background:var(--item-bg)}
+.doubtRecTrash{color:#ff5d7a}
+.doubtRecTime{flex:0 0 auto;font-weight:900;font-variant-numeric:tabular-nums;min-width:38px;text-align:center}
+.doubtRecWave{flex:1;min-width:0;display:flex;align-items:center;gap:3px;height:32px;overflow:hidden}
+.doubtRecWave span{flex:1 1 3px;min-width:2px;max-width:5px;height:6px;border-radius:99px;background:var(--accent);opacity:.85;transition:height .08s linear}
+.doubtRecStop{width:16px;height:16px;border-radius:4px;background:#ff5d7a;display:block}
+.doubtRecSend{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:21px;font-weight:900;cursor:pointer;display:grid;place-items:center}
+.doubtComposer.recordingMode .doubtAttachWrap,.doubtComposer.recordingMode textarea,.doubtComposer.recordingMode #doubt-rec,.doubtComposer.recordingMode #doubt-send{display:none!important}
+@media(max-width:640px){.doubtRecBar{height:48px;gap:6px}.doubtRecBtn{width:36px;height:36px}.doubtRecSend{width:40px;height:40px}.doubtRecWave{gap:2px}}
+/* Animacoes uteis (menu nasce do botao, skeleton, progresso, aba deslizante, particulas) */
+@keyframes sbPop{from{opacity:0;transform:scale(.82) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.doubtAttachMenu{transform-origin:bottom left;animation:sbPop .18s ease-out}
+.profileMenu{transform-origin:top right}
+.profileMenuWrap.open .profileMenu{animation:sbPop .18s ease-out}
+.entryChoice{position:relative}
+.entryChoice::before{content:"";position:absolute;inset:0 auto 0 0;width:calc(50% - 5px);border-radius:18px;background:linear-gradient(90deg,var(--accent),var(--accent2));box-shadow:0 12px 24px var(--accent-shadow);transition:transform .28s ease}
+.entryChoice.slide-matricula::before{transform:translateX(calc(100% + 10px))}
+.entryChoiceBtn{position:relative;z-index:1;transition:color .2s ease,border-color .2s ease}
+.entryChoiceBtn.active{background:transparent;box-shadow:none}
+.kidsTabs button{transition:background .25s ease,transform .2s ease,color .2s ease}
+.kidsTabs button:active{transform:scale(.97)}
+.sbSkeleton{max-width:520px;margin:26px auto 0;display:grid;gap:12px}
+.sbSkeleton span{display:block;height:22px;border-radius:12px;background:linear-gradient(90deg,var(--item-bg) 25%,var(--secondary-bg) 50%,var(--item-bg) 75%);background-size:200% 100%;animation:sbShimmer 1.2s infinite}
+.sbSkeleton span:nth-child(2){width:78%}.sbSkeleton span:nth-child(3){width:56%}
+@keyframes sbShimmer{to{background-position:-200% 0}}
+.btnProgress{position:relative;overflow:hidden}
+.btnProgress::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:40%;border-radius:99px;background:#ffb3d9;animation:sbBtnProg 1.1s ease-in-out infinite}
+@keyframes sbBtnProg{0%{left:-40%}100%{left:100%}}
+.sbParticle{position:fixed;left:50%;top:55%;z-index:999;pointer-events:none;font-size:22px;animation:sbParticle 1.1s ease-out forwards}
+@keyframes sbParticle{to{transform:translate(var(--dx),var(--dy)) scale(.6) rotate(40deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.doubtAttachMenu,.profileMenuWrap.open .profileMenu,.sbSkeleton span,.btnProgress::after,.sbParticle{animation:none}.entryChoice::before,.kidsTabs button{transition:none}}
+.doubtMedia{margin:4px 0 6px}.doubtMedia img,.doubtMedia video{max-width:min(100%,420px);max-height:340px;border-radius:14px;display:block;background:#000}.doubtMedia audio{width:min(100%,340px);display:block}.doubtTranscript{margin-top:6px;padding:8px 10px;border-radius:12px;background:rgba(127,127,180,.16);font-size:14px;line-height:1.5}.doubtTranscript strong{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.04em;opacity:.8}.doubtMic{width:28px;height:28px;display:block;color:var(--accent)}.doubtAttachBtn.recording .doubtMic{color:#fff}.doubtAttachBtn{flex:0 0 auto;width:52px;height:52px;min-height:52px;border-radius:50%;border:1px solid var(--item-border);background:var(--input-bg);color:var(--ink);font-size:21px;cursor:pointer;display:grid;place-items:center}.doubtAttachBtn:hover{border-color:var(--accent)}.doubtAttachBtn.recording{background:#ff5d7a;color:#fff;border-color:#ff5d7a;animation:doubtPulse 1.1s infinite}@keyframes doubtPulse{50%{opacity:.65}}@media(max-width:640px){.doubtComposer{gap:7px}.doubtComposer textarea{height:48px;min-height:48px;max-height:48px;padding:12px}.doubtAttachBtn{width:48px;height:48px;min-height:48px}.doubtSendBtn{width:48px;height:48px;min-height:48px;font-size:22px}}
 .doubtSrOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(max-width:900px){
  .doubtWrap{grid-template-columns:minmax(0,1fr)}
@@ -1618,7 +1652,7 @@ function legalAcceptHTML(){
    vai para a página Matricule-se. */
 function entryChoiceHTML(active){
  var loginOn=active!=="matricula";
- return '<div class="entryChoice" role="group" aria-label="Como você quer entrar na escola">'
+ return '<div class="entryChoice slide-'+(loginOn?"login":"matricula")+'" role="group" aria-label="Como você quer entrar na escola">'
   +'<button type="button" class="entryChoiceBtn'+(loginOn?" active":"")+'" aria-pressed="'+loginOn+'" onclick="'+(me?"closeEnrollment()":"showAuth(\'login\')")+'"><strong>🎒 Já sou da escola</strong><small>Entrar na minha turma</small></button>'
   +'<button type="button" class="entryChoiceBtn'+(loginOn?"":" active")+'" aria-pressed="'+(!loginOn)+'" onclick="openEnrollment()"><strong>📝 Quero me matricular</strong><small>Aula experimental gratuita</small></button>'
   +"</div>";
@@ -3622,7 +3656,7 @@ function enrollmentHTML(){
  if(enrollSent){
   return brand+'<div class="enrollWrap"><div class="rulesTop"><button type="button" class="btn secondary small" onclick="closeEnrollment()">'+backLabel+'</button></div>'
    +'<div class="card enrollSuccess"><div class="enrollSuccessIcon" aria-hidden="true">✓</div>'
-   +"<h1>Pedido registrado! 🎉</h1>"
+   +"<h1>Pronto ✓ Pedido registrado! 🎉</h1>"
    +"<p>Obrigado, <strong>"+esc(enrollDraft.name.trim().split(/\s+/)[0]||"")+"</strong>! Falta só um passo: "
    +"<strong>enviar a mensagem pronta no WhatsApp da escola</strong> — ela já vai preenchida com seu pedido, é só tocar em enviar por lá.</p>"
    +'<p><a class="btn meet enrollWhatsBtn" href="'+esc(schoolWhatsLink())+'" target="_blank" rel="noopener noreferrer">💬 Enviar pelo WhatsApp</a></p>'
@@ -3671,7 +3705,7 @@ function enrollmentHTML(){
   +'<button type="button" class="legalInlineLink" onclick="openLegalDoc(\'privacidade\')">Política de Privacidade</button>.'
   +'<span class="legalAcceptHint">Usamos seu nome, WhatsApp e cidade só para a secretaria falar com você sobre a matrícula.</span></span></div>'
   +turnstileHTML("matricula")
-  +'<button class="btn" type="submit" style="width:100%;margin-top:20px;padding:15px;font-size:16px" '+(enrollBusy?"disabled":"")+">"
+  +'<button class="btn'+(enrollBusy?" btnProgress":"")+'" type="submit" style="width:100%;margin-top:20px;padding:15px;font-size:16px" '+(enrollBusy?"disabled aria-busy=\"true\"":"")+">"
   +(enrollBusy?"Enviando seu pedido…":"Enviar pedido de matrícula")+"</button>"
   +'<p class="muted small" style="text-align:center;margin:12px 0 0">Ao enviar, abrimos o WhatsApp da escola com a mensagem pronta — é só tocar em enviar por lá. Enviar o pedido não cria conta nem cobra nada. A matrícula só acontece depois da aula experimental, se você quiser continuar.</p>'
   +"</form></section>"
@@ -4018,7 +4052,7 @@ function kidsAgeInfo(){return KIDS_AGES[kidsAge]||KIDS_AGES["6-8"]}
 function kidsStore(key,fallback){try{var v=localStorage.getItem(key);return v===null?fallback:JSON.parse(v)}catch(e){return fallback}}
 function kidsSave(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch(e){}if(/sb-kids-(mapa|stars-|progress-)/.test(key)&&typeof kidsSyncSchedule==="function")kidsSyncSchedule()}
 function kidsStars(){return kidsStore("sb-kids-stars-"+kidsAge,0)||0}
-function addKidsStar(){kidsSave("sb-kids-stars-"+kidsAge,kidsStars()+1)}
+function addKidsStar(){kidsSave("sb-kids-stars-"+kidsAge,kidsStars()+1);try{if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;for(var i=0;i<10;i++){var el=document.createElement("span");el.className="sbParticle";el.textContent=i%3?"⭐":"💖";el.style.setProperty("--dx",(Math.random()*260-130)+"px");el.style.setProperty("--dy",(-60-Math.random()*150)+"px");document.body.appendChild(el);setTimeout(function(x){x.remove()},1150,el)}}catch(e){}}
 function kidsProgress(){return kidsStore("sb-kids-progress-"+kidsAge,{cards:0,quiz:0,memory:0,media:0,days:{}})}
 function logKidsActivity(kind){
  var p=kidsProgress();p[kind]=(p[kind]||0)+1;
@@ -6137,18 +6171,15 @@ function doubtMessagesHTML(t){
    +"<small>"+esc(when)+(mine?(m.read_at?" · ✓✓ lida":" · ✓ enviada"):"")+"</small></div>";
  }).join("");
 }
-function doubtMicIcon(){
- return '<svg class="doubtMic" viewBox="0 0 48 48" aria-hidden="true" focusable="false">'
- +'<defs><linearGradient id="dmSilver" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9aa3b8"/><stop offset=".28" stop-color="#f4f6fb"/><stop offset=".55" stop-color="#c7cedd"/><stop offset=".8" stop-color="#eef1f8"/><stop offset="1" stop-color="#8b94aa"/></linearGradient>'
- +'<linearGradient id="dmDark" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5d6579"/><stop offset=".5" stop-color="#aeb7ca"/><stop offset="1" stop-color="#525a6e"/></linearGradient></defs>'
- +'<rect x="16" y="3" width="16" height="25" rx="8" fill="url(#dmSilver)" stroke="#6b7389" stroke-width="1.6"/>'
- +'<path d="M18.5 9h11M18 13h12M18 17h12M18.5 21h11" stroke="#7d869c" stroke-width="1.7" stroke-linecap="round"/>'
- +'<path d="M21 5.5v20M27 5.5v20" stroke="#a7b0c4" stroke-width="1.3" stroke-linecap="round"/>'
- +'<rect x="15" y="24.5" width="18" height="4" rx="2" fill="url(#dmDark)" stroke="#596176" stroke-width="1.2"/>'
- +'<path d="M11 17v6a13 13 0 0 0 26 0v-6" fill="none" stroke="url(#dmDark)" stroke-width="3" stroke-linecap="round"/>'
- +'<circle cx="11" cy="23" r="2.6" fill="url(#dmSilver)" stroke="#596176"/><circle cx="37" cy="23" r="2.6" fill="url(#dmSilver)" stroke="#596176"/>'
- +'<rect x="22.4" y="35" width="3.2" height="6" rx="1.4" fill="url(#dmDark)"/>'
- +'<path d="M15 44.5h18M18 41.5h12" stroke="url(#dmDark)" stroke-width="3" stroke-linecap="round"/></svg>';
+function doubtMicIcon(recording){
+ var arc='<path d="M10 19v4a14 14 0 0 0 28 0v-4" fill="none" stroke="currentColor" stroke-width="3.4"/>';
+ var stem='<rect x="22.3" y="35.5" width="3.4" height="6.5" fill="currentColor"/>';
+ if(recording)return '<svg class="doubtMic doubtMicFilled" viewBox="0 0 48 48" aria-hidden="true" focusable="false">'
+  +'<rect x="17" y="3" width="14" height="25" rx="7" fill="currentColor"/>'+arc+stem
+  +'<rect x="15" y="42" width="18" height="3.6" rx="1.8" fill="currentColor"/></svg>';
+ return '<svg class="doubtMic doubtMicOutline" viewBox="0 0 48 48" aria-hidden="true" focusable="false">'
+  +'<rect x="17" y="3" width="14" height="25" rx="7" fill="none" stroke="currentColor" stroke-width="3.4"/>'+arc+stem
+  +'<rect x="15" y="42" width="18" height="3.4" fill="currentColor"/></svg>';
 }
 function viewDuvidas(){
  var threads=doubtThreads();
@@ -6185,6 +6216,14 @@ function viewDuvidas(){
   +'<input type="file" id="doubt-doc-file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.md,.zip,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain,text/csv,text/markdown,application/zip" hidden onchange="doubtFileChosen(this)">'
   +'<input type="file" id="doubt-file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" hidden onchange="doubtFileChosen(this)">'
   +'<input type="file" id="doubt-camera-file" accept="image/*,video/*" capture="environment" hidden onchange="doubtFileChosen(this)">'
+  +'<div class="doubtRecBar" id="doubt-recbar" hidden role="group" aria-label="Gravação de áudio">'
+  +'<button type="button" class="doubtRecBtn doubtRecTrash" title="Apagar gravação" aria-label="Apagar gravação" onclick="cancelDoubtRecord()"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button>'
+  +'<button type="button" class="doubtRecBtn" id="doubt-rec-play" title="Ouvir gravação" aria-label="Ouvir gravação" onclick="toggleDoubtPreview()" hidden>▶</button>'
+  +'<span class="doubtRecTime" id="doubt-rec-time">0:00</span>'
+  +'<span class="doubtRecWave" id="doubt-rec-wave" aria-hidden="true"></span>'
+  +'<button type="button" class="doubtRecBtn" id="doubt-rec-stop" title="Parar gravação" aria-label="Parar gravação" onclick="stopDoubtRecordPreview()"><span class="doubtRecStop"></span></button>'
+  +'<button type="button" class="doubtRecSend" title="Enviar áudio" aria-label="Enviar áudio" onclick="sendDoubtRecording()">↑</button>'
+  +'<audio id="doubt-rec-audio" hidden></audio></div>'
   +'<button type="button" class="doubtAttachBtn" id="doubt-rec" title="Gravar áudio" aria-label="Gravar áudio" onclick="toggleDoubtRecord(this)">'+doubtMicIcon()+'</button>'
   +'<input type="file" id="doubt-audio-file" accept="audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/x-m4a,audio/ogg,audio/webm" hidden onchange="doubtFileChosen(this)">'
   +'<button type="submit" class="doubtSendBtn" id="doubt-send" title="Enviar" aria-label="Enviar"'+(doubtSending?" disabled":"")+(draft.trim()||doubtSending?"":" hidden")+'>↑</button></form>'
@@ -6288,7 +6327,7 @@ async function markDoubtRead(t){
 
 /* Mídia nas Dúvidas: bucket privado, caminho da conversa; áudio ganha
    player + transcrição fiel (Worker/Workers AI) logo abaixo. */
-var doubtMediaUrls={},doubtMediaLoading={},doubtRecorder=null,doubtRecChunks=[],doubtRecTimer=null;
+var doubtMediaUrls={},doubtMediaLoading={},doubtRecorder=null,doubtRecChunks=[],doubtRecTimer=null,doubtRecMode="",doubtRecStart=0,doubtRecTick=null,doubtRecAnalyser=null,doubtRecCtx=null,doubtRecRaf=null,doubtRecFile=null,doubtRecUrl=null;
 function doubtMediaHTML(m){
  if(!m.media_path)return "";
  var url=doubtMediaUrls[m.media_path];
@@ -6381,7 +6420,7 @@ async function sendDoubtMedia(file){
  var caption=((input&&input.value)||"").trim().slice(0,2000);
  doubtSending=true;
  var btn=document.getElementById("doubt-send");
- if(btn){btn.disabled=true;btn.hidden=false;btn.title=kind==="audio"?"Transcrevendo…":"Enviando…";btn.setAttribute("aria-label",btn.title)}
+ if(btn){btn.disabled=true;btn.hidden=false;btn.classList.add("btnProgress");btn.title=kind==="audio"?"Transcrevendo…":"Enviando…";btn.setAttribute("aria-label",btn.title)}
  try{
   var transcript=null,tStatus=kind==="audio"?"pendente":"nao_aplica";
   if(kind==="audio"){
@@ -6412,33 +6451,108 @@ async function sendDoubtMedia(file){
  }finally{
   doubtSending=false;
   var b=document.getElementById("doubt-send");
-  if(b){b.disabled=false;b.title="Enviar";b.setAttribute("aria-label","Enviar")}updateDoubtSendVisibility()
+  if(b){b.disabled=false;b.classList.remove("btnProgress");b.title="Enviar";b.setAttribute("aria-label","Enviar")}updateDoubtSendVisibility()
  }
 }
+function doubtRecFmt(ms){var t=Math.floor(ms/1000);return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")}
+function doubtRecShowBar(on){
+ var form=document.querySelector(".doubtComposer"),bar=document.getElementById("doubt-recbar");
+ if(form)form.classList.toggle("recordingMode",!!on);
+ if(bar)bar.hidden=!on;
+}
+function doubtRecWaveInit(){
+ var wave=document.getElementById("doubt-rec-wave");if(!wave)return;
+ wave.innerHTML="";for(var i=0;i<28;i++){var b=document.createElement("span");wave.appendChild(b)}
+}
+function doubtRecWaveLoop(){
+ var wave=document.getElementById("doubt-rec-wave");
+ if(!wave||doubtRecMode!=="recording")return;
+ var bars=wave.children,level=0.12;
+ if(doubtRecAnalyser){
+  var data=new Uint8Array(doubtRecAnalyser.frequencyBinCount);
+  doubtRecAnalyser.getByteFrequencyData(data);
+  var sum=0;for(var j=0;j<data.length;j++)sum+=data[j];
+  level=Math.min(1,(sum/data.length)/90+0.08);
+ }
+ for(var i=0;i<bars.length;i++){
+  var h=5+Math.abs(Math.sin(Date.now()/180+i*0.7))*24*level+Math.random()*5*level;
+  bars[i].style.height=Math.max(5,Math.min(30,h))+"px";
+ }
+ doubtRecRaf=requestAnimationFrame(doubtRecWaveLoop);
+}
+function doubtRecCleanup(){
+ clearTimeout(doubtRecTimer);clearInterval(doubtRecTick);
+ if(doubtRecRaf)cancelAnimationFrame(doubtRecRaf);
+ if(doubtRecCtx){try{doubtRecCtx.close()}catch(e){}doubtRecCtx=null}
+ doubtRecAnalyser=null;
+ var b=document.getElementById("doubt-rec");
+ if(b){b.classList.remove("recording");b.innerHTML=doubtMicIcon();b.title="Gravar áudio";b.setAttribute("aria-label","Gravar áudio")}
+}
+function doubtRecReset(){
+ doubtRecCleanup();doubtRecMode="";doubtRecFile=null;
+ if(doubtRecUrl){URL.revokeObjectURL(doubtRecUrl);doubtRecUrl=null}
+ doubtRecShowBar(false);updateDoubtSendVisibility();
+}
+function cancelDoubtRecord(){
+ if(doubtRecorder&&doubtRecorder.state==="recording"){doubtRecMode="cancel";doubtRecorder.stop()}
+ else doubtRecReset();
+}
+function stopDoubtRecordPreview(){
+ if(doubtRecorder&&doubtRecorder.state==="recording"){doubtRecMode="preview";doubtRecorder.stop()}
+}
+function sendDoubtRecording(){
+ if(doubtRecorder&&doubtRecorder.state==="recording"){doubtRecMode="send";doubtRecorder.stop();return}
+ if(doubtRecFile){var f=doubtRecFile;doubtRecReset();sendDoubtMedia(f)}
+}
+function toggleDoubtPreview(){
+ var a=document.getElementById("doubt-rec-audio"),btn=document.getElementById("doubt-rec-play");
+ if(!a||!a.src)return;
+ if(a.paused){a.play();if(btn)btn.textContent="⏸"}else{a.pause();if(btn)btn.textContent="▶"}
+}
 async function toggleDoubtRecord(btn){
- if(doubtRecorder&&doubtRecorder.state==="recording"){doubtRecorder.stop();return}
- if(!navigator.mediaDevices||!window.MediaRecorder){toast("Este aparelho/navegador não grava áudio aqui. Use 🎵 para inserir um áudio.");return}
+ if(doubtRecorder&&doubtRecorder.state==="recording"){stopDoubtRecordPreview();return}
+ if(!navigator.mediaDevices||!window.MediaRecorder){toast("Este aparelho/navegador não grava áudio aqui. Use o menu ＋ para inserir um áudio.");return}
  try{
   var stream=await navigator.mediaDevices.getUserMedia({audio:true});
   var mime=MediaRecorder.isTypeSupported("audio/webm;codecs=opus")?"audio/webm;codecs=opus"
    :MediaRecorder.isTypeSupported("audio/mp4")?"audio/mp4":"";
   doubtRecorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
-  doubtRecChunks=[];
+  doubtRecChunks=[];doubtRecMode="recording";doubtRecFile=null;
   doubtRecorder.ondataavailable=function(e){if(e.data&&e.data.size)doubtRecChunks.push(e.data)};
   doubtRecorder.onstop=function(){
    stream.getTracks().forEach(function(tr){tr.stop()});
-   clearTimeout(doubtRecTimer);
+   var mode=doubtRecMode;
    var type=(doubtRecorder.mimeType||"audio/webm").split(";")[0];
    var ext=type==="audio/mp4"?"m4a":"webm";
    var blob=new Blob(doubtRecChunks,{type:type});
-   var b=document.getElementById("doubt-rec");
-   if(b){b.classList.remove("recording");b.innerHTML=doubtMicIcon();b.title="Gravar áudio"}updateDoubtSendVisibility()
-   if(blob.size)sendDoubtMedia(new File([blob],"audio-duvida."+ext,{type:type}));
+   doubtRecCleanup();
+   if(mode==="cancel"||!blob.size){doubtRecReset();return}
+   var file=new File([blob],"audio-duvida."+ext,{type:type});
+   if(mode==="send"){doubtRecReset();sendDoubtMedia(file);return}
+   doubtRecMode="preview";doubtRecFile=file;
+   if(doubtRecUrl)URL.revokeObjectURL(doubtRecUrl);
+   doubtRecUrl=URL.createObjectURL(blob);
+   var a=document.getElementById("doubt-rec-audio"),play=document.getElementById("doubt-rec-play"),stop=document.getElementById("doubt-rec-stop");
+   if(a){a.src=doubtRecUrl;a.onended=function(){if(play)play.textContent="▶"}}
+   if(play){play.hidden=false;play.textContent="▶"}
+   if(stop)stop.hidden=true;
+   doubtRecShowBar(true);
   };
+  try{
+   doubtRecCtx=new (window.AudioContext||window.webkitAudioContext)();
+   var src=doubtRecCtx.createMediaStreamSource(stream);
+   doubtRecAnalyser=doubtRecCtx.createAnalyser();doubtRecAnalyser.fftSize=256;
+   src.connect(doubtRecAnalyser);
+  }catch(e){doubtRecAnalyser=null}
   doubtRecorder.start();
-  if(btn){btn.classList.add("recording");btn.textContent="⏹️";btn.title="Parar e enviar";btn.hidden=false}updateDoubtSendVisibility()
-  toast("Gravando… toque em ⏹️ para parar e enviar (máx. 3 min).");
-  doubtRecTimer=setTimeout(function(){if(doubtRecorder&&doubtRecorder.state==="recording")doubtRecorder.stop()},180000);
+  if(btn){btn.classList.add("recording");btn.innerHTML=doubtMicIcon(true);btn.title="Parar gravação";btn.setAttribute("aria-label","Parar gravação");btn.hidden=false}
+  doubtRecShowBar(true);doubtRecWaveInit();
+  var play=document.getElementById("doubt-rec-play"),stop=document.getElementById("doubt-rec-stop"),time=document.getElementById("doubt-rec-time");
+  if(play)play.hidden=true;if(stop)stop.hidden=false;if(time)time.textContent="0:00";
+  doubtRecStart=Date.now();
+  doubtRecTick=setInterval(function(){var t=document.getElementById("doubt-rec-time");if(t)t.textContent=doubtRecFmt(Date.now()-doubtRecStart)},250);
+  doubtRecWaveLoop();
+  doubtRecTimer=setTimeout(function(){stopDoubtRecordPreview()},180000);
  }catch(e){toast("Não consegui usar o microfone. Confira a permissão do navegador.")}
 }
 async function sendDoubt(ev){
