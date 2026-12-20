@@ -3866,8 +3866,9 @@ var FILE_DROP_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 function enhanceFileInputs(){
  if(!window._fileDropGuard){window._fileDropGuard=true;
   ["dragover","drop"].forEach(function(ev){document.addEventListener(ev,function(e){e.preventDefault()})});}
- var inputs=document.querySelectorAll('input[type="file"]:not(.fileDropInput)');
+ var inputs=document.querySelectorAll('input[type="file"]:not(.fileDropInput):not([hidden])');
  Array.prototype.forEach.call(inputs,function(input){
+  if(input.hidden||(input.id&&input.id.indexOf('doubt-')===0))return;
   if(!input.id)input.id="file-"+Math.random().toString(36).slice(2,9);
   var isPhoto=(input.getAttribute("accept")||"").indexOf("image")>=0;
   var wrap=document.createElement("div");wrap.className="fileDrop";
@@ -4788,7 +4789,7 @@ function render(){
   +'<div class="topbarBar">'+classPicker
   +'<div class="topbarActions"><div class="searchBox"><span aria-hidden="true">🔎</span><input id="global-search" type="text" placeholder="'+(accessProfile()==="aluno"?"Buscar aula, atividade…":"Buscar aula, atividade, turma…")+'" oninput="doSearch()" aria-label="Buscar"></div>'
   +bellHTML()
-  +'<div class="profileMenuWrap topProfileWrap'+(profileMenuOpen==="top"?" open":"")+'" data-profile-menu="top"><button type="button" class="topProfile" aria-haspopup="menu" aria-expanded="'+(profileMenuOpen==="top")+'" aria-controls="profileMenu-top" aria-label="Perfil de '+esc(myName())+", "+esc(accessProfileLabel())+'. Opções da conta" onclick="toggleProfileMenu(\'top\')">'+avatarHTML()+'<span class="topProfileText"><span class="topProfileName">'+'SB Idiomas'+"</span>"+'<span class="topProfileRole">'+esc(accessProfileLabel())+"</span>"+"</span>"+profileChevronHTML()+'</button>'+profileMenuHTML("top")+"</div></div>"
+  +'<div class="profileMenuWrap topProfileWrap'+(profileMenuOpen==="top"?" open":"")+'" data-profile-menu="top"><button type="button" class="topProfile" aria-haspopup="menu" aria-expanded="'+(profileMenuOpen==="top")+'" aria-controls="profileMenu-top" aria-label="Perfil de '+esc(myName())+", "+esc(accessProfileLabel())+'. Opções da conta" onclick="toggleProfileMenu(\'top\')">'+avatarHTML()+'<span class="topProfileText"><span class="topProfileName">'+esc(myName())+"</span>"+'<span class="topProfileRole">'+esc(accessProfileLabel())+"</span>"+"</span>"+profileChevronHTML()+'</button>'+profileMenuHTML("top")+"</div></div>"
   +'</div></div><div id="search-results"></div>'+body
   +siteFooterHTML()+'</main></div>'
   +accountSwitcherHTML()+forgetConfirmHTML()+previewModalHTML()+helpModalHTML();
@@ -6160,14 +6161,12 @@ function viewDuvidas(){
   +'<form class="doubtComposer" onsubmit="sendDoubt(event)">'
   +'<label class="doubtSrOnly" for="doubt-input">Escrever mensagem</label>'
   +'<textarea id="doubt-input" rows="2" maxlength="2000" placeholder="'
-  +(t.role==="teacher"?"Responder para "+esc(t.title.split(" ")[0])+"…":"Escreva sua dúvida…")
+  +(t.role==="teacher"?"Escreva sua resposta…":"Escreva sua dúvida…")
   +'" oninput="doubtDraftInput(this)" onkeydown="doubtKeydown(event)">'+esc(draft)+"</textarea>"
   +'<span class="doubtAttachWrap"><button type="button" class="doubtAttachBtn" id="doubt-attach" title="Anexar" aria-label="Anexar arquivo" aria-haspopup="menu" aria-expanded="false" onclick="toggleDoubtAttachMenu(event)">＋</button>'
   +'<span class="doubtAttachMenu" id="doubt-attach-menu" role="menu" aria-label="Anexar" hidden>'
-  +'<button type="button" class="doubtAttachOption" role="menuitem" onclick="doubtPickAttach(\'doubt-doc-file\')"><span class="doubtAttachIcon doc">📄</span><span>Documento<small>PDF, Word, planilha, texto ou ZIP · até 10 MB</small></span></button>'
-  +'<button type="button" class="doubtAttachOption" role="menuitem" onclick="doubtPickAttach(\'doubt-file\')"><span class="doubtAttachIcon media">🖼️</span><span>Fotos e vídeos<small>Imagem até 5 MB · vídeo até 10 MB</small></span></button>'
-  +'<button type="button" class="doubtAttachOption" role="menuitem" onclick="doubtPickAttach(\'doubt-camera-file\')"><span class="doubtAttachIcon camera">📷</span><span>Câmera<small>Tirar foto ou gravar vídeo</small></span></button>'
-  +'<button type="button" class="doubtAttachOption" role="menuitem" onclick="doubtPickAttach(\'doubt-audio-file\')"><span class="doubtAttachIcon audio">🎵</span><span>Áudio<small>Arquivo de áudio até 10 MB, com transcrição</small></span></button>'
+  +'<button type="button" class="doubtAttachOption" role="menuitem" onclick="doubtPickAttach(\'doubt-doc-file\')"><span class="doubtAttachIcon doc">📄</span><span>Documento<small>PDF, Word, planilha, texto ou ZIP</small></span></button>'
+  +'<button type="button" class="doubtAttachOption" role="menuitem" onclick="doubtPickAttach(\'doubt-file\')"><span class="doubtAttachIcon media">🖼️</span><span>Fotos e vídeos<small>Imagem ou vídeo da galeria</small></span></button>'
   +'</span></span>'
   +'<input type="file" id="doubt-doc-file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.md,.zip,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain,text/csv,text/markdown,application/zip" hidden onchange="doubtFileChosen(this)">'
   +'<input type="file" id="doubt-file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" hidden onchange="doubtFileChosen(this)">'
