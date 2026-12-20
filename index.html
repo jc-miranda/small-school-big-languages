@@ -3965,7 +3965,7 @@ function siteFooterHTML(){
    memória) e 9–12 anos (frases, desafios e autonomia).
    Inclui cartões com som, músicas/vídeos externos selecionados por tema,
    joguinho de tradução, jogo da memória e acompanhamento para os pais.
-   Estrelas, progresso e anotações ficam só neste aparelho nesta versão. */
+   Estrelas e progresso ficam na conta do aluno e neste aparelho como reserva; anotações ficam neste aparelho. */
 var kidsAge="6-8";
 try{kidsAge=localStorage.getItem("sb-kids-age")||kidsAge}catch(e){}
 var kidsTab="inicio",kidsEntered=false;
@@ -4014,7 +4014,7 @@ var KIDS_DATA={
 function kidsSubject(){var subj=classSubject();return KIDS_DATA[subj.key]||KIDS_DATA.en}
 function kidsAgeInfo(){return KIDS_AGES[kidsAge]||KIDS_AGES["6-8"]}
 function kidsStore(key,fallback){try{var v=localStorage.getItem(key);return v===null?fallback:JSON.parse(v)}catch(e){return fallback}}
-function kidsSave(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch(e){}}
+function kidsSave(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch(e){}if(/sb-kids-(mapa|stars-|progress-)/.test(key)&&typeof kidsSyncSchedule==="function")kidsSyncSchedule()}
 function kidsStars(){return kidsStore("sb-kids-stars-"+kidsAge,0)||0}
 function addKidsStar(){kidsSave("sb-kids-stars-"+kidsAge,kidsStars()+1)}
 function kidsProgress(){return kidsStore("sb-kids-progress-"+kidsAge,{cards:0,quiz:0,memory:0,media:0,days:{}})}
@@ -4188,12 +4188,12 @@ function viewPais(){
   +'</div><h3>📝 Anotação dos pais</h3><textarea class="kidsNote" placeholder="Ex.: hoje ela adorou os animais e repetiu dog, cat e rabbit sozinha." oninput="saveKidsParentNote(this.value)">'+esc(kidsStore("sb-kids-parent-note-"+kidsAge,""))+'</textarea>'
   +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button type="button" class="btn" onclick="copyKidsParentSummary()">📋 Copiar resumo</button><button type="button" class="btn secondary" onclick="lockKidsParents()">🔒 Bloquear área dos pais</button></div>'
   
-  +'<p class="muted" style="font-weight:800;line-height:1.6">Nesta versão, progresso, anotações e PINs ficam salvos neste aparelho.</p></section>';
+  +'<p class="muted" style="font-weight:800;line-height:1.6">Progresso fica na conta do aluno e neste aparelho como reserva; anotações e PINs ficam neste aparelho.</p></section>';
  return html;
 }
 /* ---------- SB Kids: Mapa da Zuri (MVP aprovado) ----------
    Trilha infantil de inglês Pré-A1 -> A1 dentro da SB Idiomas.
-   Progresso do mapa fica neste aparelho nesta versão (localStorage),
+   Progresso do mapa fica na conta do aluno (Supabase) e neste aparelho como reserva,
    junto das estrelas que a área já usava. */
 var KIDS_WORLDS=[
  {n:1,emoji:"👋",title:"Hello, Zuri!",goal:"Dizer oi, seu nome, idade e cores favoritas.",reward:"Figurinha Hello da Zuri",offline:"Cumprimente 3 pessoas da casa em inglês e mostre sua cor favorita.",chant:["Hello, hello!","My name is Zuri!","I am happy!","Red, blue, yellow!","Hello, hello!"],vocab:[["👋","hello","olá"],["😊","happy","feliz"],["🔴","red","vermelho"],["🔵","blue","azul"],["🟡","yellow","amarelo"],["⭐","star","estrela"]]},
@@ -4209,6 +4209,70 @@ var KIDS_STOPS=[["ouvir","🎵","Ouvir"],["descobrir","🃏","Descobrir"],["joga
 var kidsWorld=1,kidsStop="ouvir",kidsMapaQuiz=null,kidsRec=null,kidsRecUrl="",kidsRecMsg="",kidsPainelGame="",kidsPainel=null;
 function kidsMapaState(){return kidsStore("sb-kids-mapa-v1",{done:{},sons:{}})}
 function kidsMapaSave(s){kidsSave("sb-kids-mapa-v1",s)}
+/* SB Kids: progresso na conta (Supabase) + reserva neste aparelho.
+   Mescla sem regredir: união de paradas/dias e maior número vence. */
+var kidsSyncUser="",kidsSyncTimer=null,kidsSyncApplying=false;
+function kidsCollectProgress(){
+ var data={v:1,age:kidsAge,mapa:kidsMapaState(),stars:{},progress:{}};
+ ["3-5","6-8","9-12"].forEach(function(a){
+  data.stars[a]=kidsStore("sb-kids-stars-"+a,0)||0;
+  data.progress[a]=kidsStore("sb-kids-progress-"+a,{cards:0,quiz:0,memory:0,media:0,days:{}});
+ });
+ return data;
+}
+function kidsMergeProgress(remote){
+ if(!remote||typeof remote!=="object")return kidsCollectProgress();
+ var local=kidsCollectProgress(),out=local;
+ var rm=remote.mapa||{},lm=local.mapa||{done:{},sons:{}};
+ lm.done=lm.done||{};lm.sons=lm.sons||{};
+ Object.keys(rm.done||{}).forEach(function(w){
+  lm.done[w]=lm.done[w]||[];
+  (rm.done[w]||[]).forEach(function(s){if(lm.done[w].indexOf(s)<0)lm.done[w].push(s)});
+ });
+ Object.keys(rm.sons||{}).forEach(function(k){if(rm.sons[k])lm.sons[k]=true});
+ out.mapa=lm;
+ ["3-5","6-8","9-12"].forEach(function(a){
+  out.stars[a]=Math.max(local.stars[a]||0,(remote.stars||{})[a]||0);
+  var lp=local.progress[a]||{},rp=(remote.progress||{})[a]||{};
+  ["cards","quiz","memory","media"].forEach(function(k){lp[k]=Math.max(lp[k]||0,rp[k]||0)});
+  lp.days=lp.days||{};Object.keys(rp.days||{}).forEach(function(d){lp.days[d]=true});
+  out.progress[a]=lp;
+ });
+ return out;
+}
+function kidsApplyProgress(data){
+ kidsSyncApplying=true;
+ try{
+  kidsSave("sb-kids-mapa-v1",data.mapa||{done:{},sons:{}});
+  ["3-5","6-8","9-12"].forEach(function(a){
+   kidsSave("sb-kids-stars-"+a,(data.stars||{})[a]||0);
+   kidsSave("sb-kids-progress-"+a,(data.progress||{})[a]||{cards:0,quiz:0,memory:0,media:0,days:{}});
+  });
+ }finally{kidsSyncApplying=false}
+}
+function kidsSyncPush(){
+ if(kidsSyncApplying||typeof me==="undefined"||!me||typeof sb==="undefined"||!sb)return;
+ var data=kidsCollectProgress();
+ sb.from("kids_progress").upsert({user_id:me.id,data:data,updated_at:new Date().toISOString()},{onConflict:"user_id"})
+  .then(function(r){if(r.error&&window.console)console.warn("kids_progress",r.error.message)})
+  .catch(function(){});
+}
+function kidsSyncSchedule(){
+ if(kidsSyncApplying)return;
+ clearTimeout(kidsSyncTimer);kidsSyncTimer=setTimeout(kidsSyncPush,800);
+}
+function kidsSyncPull(){
+ if(typeof me==="undefined"||!me||typeof sb==="undefined"||!sb)return;
+ sb.from("kids_progress").select("data").eq("user_id",me.id).maybeSingle()
+  .then(function(r){
+   if(r.error){if(window.console)console.warn("kids_progress",r.error.message);return}
+   var merged=kidsMergeProgress(r.data?r.data.data:null);
+   kidsApplyProgress(merged);
+   kidsSyncPush();
+   if(view==="criancas"||view==="pais")render();
+  }).catch(function(){});
+}
+
 function kidsWorldDone(n){var s=kidsMapaState();return (s.done[n]||[]).length>=5}
 function kidsWorldUnlocked(n){return n===1||kidsWorldDone(n-1)}
 function kidsStopDone(n,stop){var s=kidsMapaState();return (s.done[n]||[]).indexOf(stop)>=0}
@@ -4497,6 +4561,7 @@ function kidsChildProfileFormHTML(){
 }
 function openKidsSubject(name,level){window.kidsSubjectName=name;window.kidsSubjectLevel=level||kidsTab;kidsTab='assunto';render()}
 function viewCriancas(){
+ if(typeof me!=="undefined"&&me&&kidsSyncUser!==me.id){kidsSyncUser=me.id;kidsSyncPull()}
  if(!window.kidsEntered)return '<section class="kidsGate" style="background:#171233;border:2px solid #4c3a8f;border-radius:28px;padding:26px;color:#fff">'
  +'<h3 class="kidsGateTitle" style="text-align:center;margin:4px 0 6px">QUEM VAI ACESSAR HOJE?</h3><p class="kidsGateSub" style="text-align:center;color:#ddd6fe;font-weight:800;margin:0 0 20px">Escolha sua área para começar!</p>'
  +'<div class="kidsGateGrid">'
