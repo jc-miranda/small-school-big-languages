@@ -4,8 +4,8 @@ sys.path.insert(0, "/home/hatch/workspace/small-school-big-english/pypkg")
 from blake3 import blake3
 try:
     import brotli
-    gzip_compress = lambda data: brotli.compress(data, quality=11)
-    FMT = "brotli"
+    gzip_compress = lambda data: gzip.compress(data, 6)
+    FMT = "gzip"
 except Exception:
     try:
         from zopfli.gzip import compress as gzip_compress
@@ -26,28 +26,55 @@ _end = _html.find("</script>", _start)  # primeiro fechamento: o idle-lock vem d
 assert _start > 0 and _end > _start, "script principal não encontrado"
 _app_js = _html[_start + len("<script>"):_end].encode("utf-8")
 _version = blake3(_app_js).hexdigest()[:12]
+# app.js passou do limite de um argumento de envio: publica em 3 partes
+# sequenciais (mesma ordem de execucao), cortando entre funcoes.
+_text = _app_js.decode("utf-8")
+_cuts = []
+for _frac in (1/3, 2/3):
+    _pos = _text.find("\nfunction ", int(len(_text) * _frac))
+    assert _pos > 0
+    _cuts.append(_pos + 1)
+_parts = [_text[:_cuts[0]], _text[_cuts[0]:_cuts[1]], _text[_cuts[1]:]]
+assert "".join(_parts) == _text
+_scripts = "".join(f'<script src="/app{i+1}.js?v={_version}"></script>' for i in range(3))
 _index_html = (
-    _html[:_start]
-    + f'<script src="/app.js?v={_version}"></script>'
-    + _html[_end + len("</script>"):]
+    _html[:_start] + _scripts + _html[_end + len("</script>"):]
 ).encode("utf-8")
 print(f"index publicado: {len(_index_html)} bytes; app.js: {len(_app_js)} bytes (v={_version})")
 
 ASSETS = [
     ("/index.html", _index_html, "text/html; charset=utf-8"),
-    ("/app.js", _app_js, "application/javascript; charset=utf-8"),
+    ("/app1.js", _parts[0].encode("utf-8"), "application/javascript; charset=utf-8"),
+    ("/app2.js", _parts[1].encode("utf-8"), "application/javascript; charset=utf-8"),
+    ("/app3.js", _parts[2].encode("utf-8"), "application/javascript; charset=utf-8"),
     ("/manifest.json", (ROOT/"pwa/manifest.json").read_bytes(), "application/manifest+json"),
     ("/sw.js", (ROOT/"pwa/sw.js").read_bytes(), "application/javascript"),
     ("/icon-192.png", (ROOT/"pwa/icon-192.png").read_bytes(), "image/png"),
     ("/icon-512.png", (ROOT/"pwa/icon-512.png").read_bytes(), "image/png"),
+    ("/icon-maskable-512.png", (ROOT/"pwa/icon-maskable-512.png").read_bytes(), "image/png"),
     ("/avatar-professor.webp", (ROOT/"pwa/avatar-professor.webp").read_bytes(), "image/webp"),
     ("/avatar-aluno.webp", (ROOT/"pwa/avatar-aluno.webp").read_bytes(), "image/webp"),
+    ("/abertura-crianca.jpg", (ROOT/"kids-assets/abertura-crianca.jpg").read_bytes(), "image/jpeg"),
+    ("/abertura-pais.jpg", (ROOT/"kids-assets/abertura-pais.jpg").read_bytes(), "image/jpeg"),
+    ("/nivel-iniciante.jpg", (ROOT/"kids-assets/nivel-iniciante.jpg").read_bytes(), "image/jpeg"),
+    ("/nivel-intermediario.jpg", (ROOT/"kids-assets/nivel-intermediario.jpg").read_bytes(), "image/jpeg"),
+    ("/nivel-avancado.jpg", (ROOT/"kids-assets/nivel-avancado.jpg").read_bytes(), "image/jpeg"),
+    ("/logo-hiena.svg", (ROOT/"kids-assets/logo-hiena.svg").read_bytes(), "image/svg+xml"),
+    ("/sb-zuri.mp4", (ROOT/"kids-assets/sb-zuri.mp4").read_bytes(), "video/mp4"),
+    ("/sb-cores.mp4", (ROOT/"kids-assets/sb-cores.mp4").read_bytes(), "video/mp4"),
+    ("/sb-animais.mp4", (ROOT/"kids-assets/sb-animais.mp4").read_bytes(), "video/mp4"),
+    ("/sb-historinha.mp4", (ROOT/"kids-assets/sb-historinha.mp4").read_bytes(), "video/mp4"),
 ]
+FETCH = {}
 items = []
 for path, data, ctype in ASSETS:
     b64 = base64.b64encode(data).decode()
     ext = path.rsplit(".", 1)[-1]
-    h = blake3((b64 + ext).encode()).hexdigest()[:32]
+    # icon-512 e videos kids: hash antigo ficou com JSON de erro no asset store; usar sal fix2
+    _salt = "fix2" if path in ("/icon-512.png", "/sb-zuri.mp4", "/sb-cores.mp4") else ""
+    h = blake3((b64 + ext + _salt).encode()).hexdigest()[:32]
+    if path in FETCH:
+        items.append({"path":path,"hash":h,"fetch":FETCH[path],"contentType":ctype}); continue
     ALPH=''.join(chr(c) for c in range(32,127) if chr(c) not in '"\\')
     gz=gzip_compress(data); parts=[]
     for i in range(0,len(gz),256):
@@ -59,14 +86,22 @@ for path, data, ctype in ASSETS:
     items.append(it)
 
 import os
-# app.js vai sozinho (é o arquivo grande); o restante cabe junto.
-for group in [[it] for it in items]:
-    c1 = """async()=>{const I=__ITEMS__;let A="";for(let c=32;c<127;c++){let h=String.fromCharCode(c);if(h!='"'&&h!="\\\\")A+=h}let M={};for(let q=0;q<93;q++)M[A[q]]=q;function D(s,t){let out=new Uint8Array(t),o=0;for(let q=0;q<s.length;){let n=Math.min(256,t-o),w=Math.ceil(n*8/Math.log2(93)),v=0n;for(let j=0;j<w;j++)v=v*93n+BigInt(M[s[q+j]]);q+=w;for(let j=n-1;j>=0;j--){out[o+j]=Number(v&255n);v>>=8n}o+=n}return out}const tok=await cloudflare.request({method:"GET",path:`/accounts/${accountId}/pages/projects/__PROJECT__/upload-token`});const H={Authorization:`Bearer ${tok.result.jwt}`,"Content-Type":"application/json"},B="https://api.cloudflare.com/client/v4/pages/assets",hashes=I.map(i=>i.hash);let r=await fetch(B+"/check-missing",{method:"POST",headers:H,body:JSON.stringify({hashes})}),j=await r.json();if(!j.success)return j;const miss=new Set(j.result),up=[];for(const i of I){if(!miss.has(i.hash))continue;const buf=await new Response(new Blob([D(i.g,i.l)]).stream().pipeThrough(new DecompressionStream(i.f))).arrayBuffer();const u=new Uint8Array(buf);let x="";for(let k=0;k<u.length;k+=32768)x+=String.fromCharCode.apply(null,u.subarray(k,k+32768));up.push({key:i.hash,value:btoa(x),metadata:{contentType:i.contentType},base64:true})}if(up.length){r=await fetch(B+"/upload",{method:"POST",headers:H,body:JSON.stringify(up)});j=await r.json();if(!j.success)return j}r=await fetch(B+"/upsert-hashes",{method:"POST",headers:H,body:JSON.stringify({hashes})});j=await r.json();return j.success}""".replace("__ITEMS__", json.dumps(group)).replace("__PROJECT__", PROJECT)
+# check-missing-all: so envia o que ainda nao esta no Cloudflare
+_code_check = """async()=>{const hashes=__HASHES__;const tok=await cloudflare.request({method:"GET",path:`/accounts/${accountId}/pages/projects/__PROJECT__/upload-token`});const H={Authorization:`Bearer ${tok.result.jwt}`,"Content-Type":"application/json"};let r=await fetch("https://api.cloudflare.com/client/v4/pages/assets/check-missing",{method:"POST",headers:H,body:JSON.stringify({hashes})});let j=await r.json();return j.result}""".replace("__HASHES__", json.dumps([i["hash"] for i in items])).replace("__PROJECT__", PROJECT)
+_o = subprocess.run(["/opt/hatch/bin/cloudflare", "execute", "--arguments-json", json.dumps({"code": _code_check})], capture_output=True, text=True, timeout=300)
+print("check-missing:", _o.stdout[-2000:], flush=True)
+try:
+    _missing = set(json.loads(json.loads(_o.stdout)["content"][0]["text"]))
+except Exception:
+    _missing = set(i["hash"] for i in items)
+print("faltando:", [i["path"] for i in items if i["hash"] in _missing], flush=True)
+for group in [[it] for it in items if it["hash"] in _missing]:
+    c1 = """async()=>{const I=__ITEMS__;let A="";for(let c=32;c<127;c++){let h=String.fromCharCode(c);if(h!='"'&&h!="\\\\")A+=h}let M={};for(let q=0;q<93;q++)M[A[q]]=q;function D(s,t){let out=new Uint8Array(t),o=0;for(let q=0;q<s.length;){let n=Math.min(256,t-o),w=Math.ceil(n*8/Math.log2(93)),v=0n;for(let j=0;j<w;j++)v=v*93n+BigInt(M[s[q+j]]);q+=w;for(let j=n-1;j>=0;j--){out[o+j]=Number(v&255n);v>>=8n}o+=n}return out}const tok=await cloudflare.request({method:"GET",path:`/accounts/${accountId}/pages/projects/__PROJECT__/upload-token`});const H={Authorization:`Bearer ${tok.result.jwt}`,"Content-Type":"application/json"},B="https://api.cloudflare.com/client/v4/pages/assets",hashes=I.map(i=>i.hash);let r=await fetch(B+"/check-missing",{method:"POST",headers:H,body:JSON.stringify({hashes})}),j=await r.json();if(!j.success)return j;const miss=new Set(j.result),up=[];for(const i of I){if(!miss.has(i.hash))continue;const buf=i.fetch?await (await fetch(i.fetch)).arrayBuffer():await new Response(new Blob([D(i.g,i.l)]).stream().pipeThrough(new DecompressionStream(i.f))).arrayBuffer();const u=new Uint8Array(buf);let x="";for(let k=0;k<u.length;k+=32768)x+=String.fromCharCode.apply(null,u.subarray(k,k+32768));up.push({key:i.hash,value:btoa(x),metadata:{contentType:i.contentType},base64:true})}if(up.length){r=await fetch(B+"/upload",{method:"POST",headers:H,body:JSON.stringify(up)});j=await r.json();if(!j.success)return j}r=await fetch(B+"/upsert-hashes",{method:"POST",headers:H,body:JSON.stringify({hashes})});j=await r.json();return j.success}""".replace("__ITEMS__", json.dumps(group)).replace("__PROJECT__", PROJECT)
     o = subprocess.run(["/opt/hatch/bin/cloudflare", "execute", "--arguments-json", json.dumps({"code": c1})],
                        capture_output=True, text=True, timeout=300)
     print([i["path"] for i in group], o.stdout[-300:])
-for it in items: it.pop("g",None);it.pop("l",None);it.pop("f",None)
-code = """async()=>{const items=__ITEMS__;const manifest={};for(const i of items)manifest[i.path]=i.hash;const form=new FormData();form.append("manifest",JSON.stringify(manifest));form.append("_headers",new Blob([__HEADERS__],{type:"text/plain"}),"_headers");form.append("branch","main");form.append("commit_message","Small School, Big Languages");const dep=await cloudflare.request({method:"POST",path:`/accounts/${accountId}/pages/projects/__PROJECT__/deployments`,body:form});return{id:dep.result.id,url:dep.result.url,environment:dep.result.environment,stage:dep.result.latest_stage}}""".replace("__ITEMS__", json.dumps(items)).replace("__PROJECT__", PROJECT).replace("__HEADERS__", json.dumps((ROOT/"_headers").read_text()))
+for it in items: it.pop("g",None);it.pop("l",None);it.pop("f",None);it.pop("fetch",None)
+code = """async()=>{const items=__ITEMS__;const manifest={};for(const i of items)manifest[i.path]=i.hash;const form=new FormData();form.append("manifest",JSON.stringify(manifest));form.append("_headers",new Blob([__HEADERS__],{type:"text/plain"}),"_headers");form.append("branch","main");form.append("commit_message","SB Idiomas MVP SB Kids Mapa da Zuri");const dep=await cloudflare.request({method:"POST",path:`/accounts/${accountId}/pages/projects/__PROJECT__/deployments`,body:form});return{id:dep.result.id,url:dep.result.url,environment:dep.result.environment,stage:dep.result.latest_stage}}""".replace("__ITEMS__", json.dumps(items)).replace("__PROJECT__", PROJECT).replace("__HEADERS__", json.dumps((ROOT/"_headers").read_text()))
 out = subprocess.run(["/opt/hatch/bin/cloudflare", "execute", "--arguments-json", json.dumps({"code": code})],
                      capture_output=True, text=True, timeout=300)
 print(out.stdout[-4000:])
