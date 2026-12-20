@@ -6172,7 +6172,7 @@ function viewDuvidas(){
   +'<input type="file" id="doubt-doc-file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.md,.zip,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain,text/csv,text/markdown,application/zip" hidden onchange="doubtFileChosen(this)">'
   +'<input type="file" id="doubt-file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" hidden onchange="doubtFileChosen(this)">'
   +'<input type="file" id="doubt-camera-file" accept="image/*,video/*" capture="environment" hidden onchange="doubtFileChosen(this)">'
-  +'<button type="button" class="doubtAttachBtn" id="doubt-rec" title="Gravar áudio" aria-label="Gravar áudio" onclick="toggleDoubtRecord(this)"'+(draft.trim()?" hidden":"")+'>🎙️</button>'
+  +'<button type="button" class="doubtAttachBtn" id="doubt-rec" title="Gravar áudio" aria-label="Gravar áudio" onclick="toggleDoubtRecord(this)">🎙️</button>'
   +'<input type="file" id="doubt-audio-file" accept="audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/x-m4a,audio/ogg,audio/webm" hidden onchange="doubtFileChosen(this)">'
   +'<button type="submit" class="doubtSendBtn" id="doubt-send" title="Enviar" aria-label="Enviar"'+(doubtSending?" disabled":"")+(draft.trim()||doubtSending?"":" hidden")+'>↑</button></form>'
   +'<p class="muted small" style="margin:8px 2px 0">Enter envia · Shift+Enter pula de linha. Toque em ＋ para documento, foto, vídeo, câmera ou áudio. '
@@ -6194,7 +6194,7 @@ function updateDoubtSendVisibility(){
  if(!send)return;
  var hasText=!!(input&&input.value.trim()),recording=!!(rec&&rec.classList.contains("recording"));
  send.hidden=!(hasText||doubtSending);
- if(rec)rec.hidden=!recording&&(hasText||doubtSending);
+ if(rec)rec.hidden=false;
 }
 function doubtDraftInput(el){if(doubtSelKey)doubtDrafts[doubtSelKey]=el.value;updateDoubtSendVisibility()}
 function doubtKeydown(ev){
