@@ -10,13 +10,21 @@ create table if not exists public.audit_log (
 alter table public.audit_log enable row level security;
 
 create or replace function public.is_member(cid uuid) returns boolean
-language sql security definer stable as $$
+language sql security definer stable
+set search_path = public
+as $$
   select exists(select 1 from public.class_members where class_id=cid and user_id=auth.uid())
 $$;
 create or replace function public.is_teacher(cid uuid) returns boolean
-language sql security definer stable as $$
+language sql security definer stable
+set search_path = public
+as $$
   select exists(select 1 from public.class_members where class_id=cid and user_id=auth.uid() and role='teacher')
 $$;
+revoke all on function public.is_member(uuid) from public, anon;
+revoke all on function public.is_teacher(uuid) from public, anon;
+grant execute on function public.is_member(uuid) to authenticated;
+grant execute on function public.is_teacher(uuid) to authenticated;
 
 -- perfis: cada um vê o próprio e o de quem divide turma
 create policy profiles_select on public.profiles for select using (

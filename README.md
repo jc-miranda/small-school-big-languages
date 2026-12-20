@@ -11,6 +11,12 @@ Escola online do João e da Déborah (inglês e espanhol).
 - `pwa/` — manifest e service worker (ícones binários já estão no repositório em `icons/`).
 - `docs/` — estado, checklist de segurança e plano original (podem estar atrás da versão atual).
 
+## Rodar deploy e rotinas (variáveis de ambiente)
+- `deploy_pages.py` usa a pasta do próprio repositório; o CLI Cloudflare é lido de `CLOUDFLARE_BIN` (ou `cloudflare` no PATH).
+- `notify_email.py` exige `SB_NOTIFY_EMAIL` (e-mail que recebe os avisos); `SB_VAPID_PRIVATE_KEY` aponta a chave push (padrão: `vapid_private.pem` na raiz, fora do Git).
+- `backup_escola.py` grava em `SB_BACKUP_DIR` (padrão: `backups/` no repositório, fora do Git).
+- Conectores e pacotes extras podem ser apontados por `SB_SUPABASE_API`, `SB_RESEND_API` e `SB_EXTRA_PKGS` (caminhos separados por `:`).
+
 Versão atual inclui: login institucional, turmas por idioma (1A–4B), aulas PPP, atividades/missões da apostila com QR, Provas, Dúvidas, reunião Jitsi, pronúncia, boletim, matrícula pública e botão flutuante de WhatsApp nas telas públicas.
 
 Senhas, chaves privadas e tokens NÃO ficam neste repositório (cofre/segredos dos serviços). A chave do `supabase-config.json` é a publishable (pública).

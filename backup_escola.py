@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Backup semanal da Small School: exporta todas as tabelas para JSON fora do Supabase.
-import json, subprocess, sys, pathlib, datetime
-SB = "/home/hatch/workspace/custom-connectors/custom.supabase/bin/supabase_api.py"
+import json, os, subprocess, sys, pathlib, datetime
+SB = os.environ.get("SB_SUPABASE_API") or str(pathlib.Path.home()/"workspace/custom-connectors/custom.supabase/bin/supabase_api.py")
 REF = "mfwekcqnntgdhrmlrvna"
 TABLES = ["profiles","classes","class_members","lessons","assignments","submissions",
           "class_diary","oral_tests","wall_posts","attachments","lesson_attendance","notifications","audit_log"]
@@ -13,7 +13,7 @@ out = {"gerado_em": datetime.datetime.now(datetime.timezone.utc).isoformat(), "t
 for t in TABLES:
     try: out["tabelas"][t] = sql(f"select * from {t};")
     except Exception as e: out["tabelas"][t] = {"erro": str(e)}
-dest = pathlib.Path.home()/"workspace/small-school-big-english/backups"
+dest = pathlib.Path(os.environ.get("SB_BACKUP_DIR") or (pathlib.Path(__file__).resolve().parent/"backups"))
 dest.mkdir(exist_ok=True)
 name = "backup-" + datetime.date.today().isoformat() + ".json"
 (dest/name).write_text(json.dumps(out, ensure_ascii=False, indent=1, default=str))

@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 # Envia por e-mail (Resend) as notificações da escola ainda não enviadas.
-import json, subprocess, sys, html
-SB = "/home/hatch/workspace/custom-connectors/custom.supabase/bin/supabase_api.py"
-RS = "/home/hatch/workspace/custom-connectors/custom.resend/bin/resend_api.py"
+import json, os, subprocess, sys, html, pathlib
+SB = os.environ.get("SB_SUPABASE_API") or str(pathlib.Path.home()/"workspace/custom-connectors/custom.supabase/bin/supabase_api.py")
+RS = os.environ.get("SB_RESEND_API") or str(pathlib.Path.home()/"workspace/custom-connectors/custom.resend/bin/resend_api.py")
 REF = "mfwekcqnntgdhrmlrvna"
+NOTIFY_EMAIL = os.environ.get("SB_NOTIFY_EMAIL", "").strip()
+if not NOTIFY_EMAIL:
+    sys.exit("Defina SB_NOTIFY_EMAIL com o e-mail que recebe os avisos da escola.")
 
 def sql(q):
     p = subprocess.run([sys.executable, SB, "POST", f"/v1/projects/{REF}/database/query", "-"],
@@ -38,10 +41,11 @@ Você recebeu este aviso porque faz parte da Small School, Big English.<br>Escol
 </table></td></tr></table></body></html>"""
 
 sql("alter table notifications add column if not exists emailed_at timestamptz;")
-rows = sql("""
+_email_sql = NOTIFY_EMAIL.replace("'", "''")
+rows = sql(f"""
 select n.id, n.title, n.body, p.personal_email
 from notifications n join profiles p on p.id = n.user_id
-where n.emailed_at is null and p.personal_email = 'jc.miranda.contato@gmail.com'
+where n.emailed_at is null and p.personal_email = '{_email_sql}'
 order by n.created_at limit 20;
 """)
 sent = 0
@@ -82,17 +86,19 @@ try:
     where n.pushed_at is null order by n.created_at limit 20;
     """)
     if pend:
-        import sys as _s
-        _s.path.insert(0, "/home/hatch/workspace/small-school-big-english/pypkg")
+        for _p in [*os.environ.get("SB_EXTRA_PKGS", "").split(os.pathsep),
+                   str(pathlib.Path(__file__).resolve().parent / "pypkg")]:
+            if _p and pathlib.Path(_p).is_dir() and _p not in sys.path:
+                sys.path.insert(0, _p)
         from pywebpush import webpush, WebPushException
-        priv = open("/home/hatch/workspace/small-school-big-english/vapid_private.pem").read()
+        priv = pathlib.Path(os.environ.get("SB_VAPID_PRIVATE_KEY") or (pathlib.Path(__file__).resolve().parent / "vapid_private.pem")).read_text()
         for n in pend:
             try:
                 webpush(subscription_info=n["subscription"],
                         data=json.dumps({"title": n["title"] or "Small School, Big English",
                                          "body": n["body"] or "", "url": "/"}),
                         vapid_private_key=priv,
-                        vapid_claims={"sub": "mailto:jc.miranda.contato@gmail.com"})
+                        vapid_claims={"sub": "mailto:" + NOTIFY_EMAIL})
             except Exception:
                 pass
             sql(f"update notifications set pushed_at=now() where id='{n['id']}';")
