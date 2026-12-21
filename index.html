@@ -6002,7 +6002,7 @@ function nextActionHTML(){
    text:teach?"Nenhuma entrega esperando correção. Turma em dia! 🎉":"Nenhuma atividade pendente. Que tal treinar a pronúncia um pouquinho? 🎙️",
    btn:teach?"Ver aulas":"Treinar pronúncia 🎙️",onclick:teach?"go('aulas')":"go('oral')"};
  return '<div class="card span12 nextAction"><div class="nextActionIcon" aria-hidden="true">'+action.icon+"</div>"
-  +'<div class="nextActionMain"><p class="nextActionLabel">Próxima ação</p><h2>'+esc(action.title)+"</h2>"
+  +'<div class="nextActionMain"><p class="nextActionLabel">'+(teach?"Fila de atenção · próximo passo":"Seu próximo passo")+'</p><h2>'+esc(action.title)+"</h2>"
   +'<p class="muted">'+esc(action.text)+"</p></div>"
   +'<button type="button" class="btn" onclick="'+action.onclick+'">'+esc(action.btn)+"</button></div>";
 }
@@ -6760,6 +6760,26 @@ function freqPct(){
  if(!total)return 100;
  return Math.round((score/total)*100);
 }
+
+function dashboardFocusHTML(pending,toGrade){
+ var teach=isTeacher(selClass);
+ if(teach){
+  var examGrade=selItems(state.exams||[]).reduce(function(n,e){return n+(isTeacher(e.classId)?e.submissions.filter(function(x){return x.grade==null}).length:0)},0);
+  var doubts=0;try{doubts=doubtUnreadTotal()}catch(e){}
+  var today=new Date().toDateString();
+  var todayLessons=visibleLessons(selItems(state.lessons)).filter(function(l){return l.scheduledAt&&new Date(l.scheduledAt).toDateString()===today}).length;
+  return '<div class="card span12"><h2>Fila de atenção</h2><p class="muted">Quem precisa de você agora, sem caçar em cada aba.</p><div class="attentionGrid">'
+   +'<button type="button" class="attentionItem" onclick="go(\'atividades\')"><b>'+toGrade+'</b><span>entregas para corrigir</span></button>'
+   +'<button type="button" class="attentionItem" onclick="go(\'provas\')"><b>'+examGrade+'</b><span>provas para corrigir</span></button>'
+   +'<button type="button" class="attentionItem" onclick="go(\'duvidas\')"><b>'+doubts+'</b><span>dúvidas não lidas</span></button>'
+   +'<button type="button" class="attentionItem" onclick="go(\'aulas\')"><b>'+todayLessons+'</b><span>aulas de hoje</span></button>'
+   +'</div></div>';
+ }
+ return '<div class="card span12"><h2>SB Kids e Área dos Pais</h2><p class="muted">A criança entra pelo acesso dela; os responsáveis acompanham pelo deles. Não fica escondido no professor.</p><div class="kidsAccessGrid">'
+  +'<div class="kidsAccessCard"><strong>Para a criança</strong><p class="muted">Mapa da Zuri, jogos e missões até o A1, sem menu de adulto.</p><button type="button" class="btn" onclick="go(\'criancas\')">Entrar no SB Kids</button></div>'
+  +'<div class="kidsAccessCard"><strong>Para os responsáveis</strong><p class="muted">Progresso, estrelas e acompanhamento com senha dos pais.</p><button type="button" class="btn secondary" onclick="go(\'pais\')">Área dos Pais</button></div>'
+  +'</div></div>';
+}
 function viewDashboard(){
  var pending=selItems(state.activities).filter(function(a){return !isTeacher(a.classId)&&!mySubmission(a)});
  var toGrade=selItems(state.activities).reduce(function(n,a){return n+(isTeacher(a.classId)?a.submissions.filter(function(s){return s.grade==null}).length:0)},0);
@@ -6769,6 +6789,7 @@ function viewDashboard(){
  var upcoming=visibleLessons(selItems(state.lessons)).filter(function(l){return l.scheduledAt&&new Date(l.scheduledAt)>new Date(Date.now()-2*3600*1000)}).slice(0,4);
  return '<div class="grid">'
   +nextActionHTML()
+  +dashboardFocusHTML(pending,toGrade)
   +'<div class="card span8"><h2>Olá, '+esc(myName().split(" ")[0])+" — "+esc(className(selClass))+"</h2>"
   +'<p class="muted">'+(isTeacher(selClass)
     ?"Turma em que você dá aula: <strong>"+esc(className(selClass))+"</strong>."
@@ -6777,10 +6798,10 @@ function viewDashboard(){
   +'<div class="kpis"><div class="kpi"><b>'+visibleLessons(selItems(state.lessons)).length+'</b><span class="muted small">aulas</span></div>'
   +'<div class="kpi"><b>'+(isTeacher(selClass)?toGrade:pending.length)+'</b><span class="muted small">'+(isTeacher(selClass)?"entregas p/ corrigir":"atividades pendentes")+"</span></div>"
   +'<div class="kpi"><b>'+(avg==null?"—":avg.toFixed(1).replace(".",","))+'</b><span class="muted small">média (0–10)</span></div>'
-  +'<div class="kpi"><b>'+freqPct()+'%</b><span class="muted small">frequência</span></div></div>'
-  +'<div class="row" style="margin-top:16px"><button type="button" class="btn" onclick="go(\'aulas\')">Ver aulas</button><button type="button" class="btn secondary" onclick="go(\'atividades\')">Atividades</button>'+(isTeacher(selClass)?'<button type="button" class="btn secondary" onclick="goNewExam()">📝 Criar / aplicar prova</button>':'<button type="button" class="btn secondary" onclick="go(\'oral\')">Treinar pronúncia 🎙️</button>')+'</div></div>'
+  +'<div class="kpi"><b>'+(selItems(state.diary).length?freqPct()+'%':'—')+'</b><span class="muted small">frequência</span></div></div>'
+  +'<div class="row" style="margin-top:16px"><button type="button" class="btn" onclick="go(\'aulas\')">Ver aulas</button><button type="button" class="btn secondary" onclick="go(\'atividades\')">Atividades</button>'+(isTeacher(selClass)?'<button type="button" class="btn secondary" onclick="goNewExam()">Criar / aplicar prova</button>':'<button type="button" class="btn secondary" onclick="go(\'oral\')">Treinar pronúncia</button>')+'</div></div>'
   +meetingCard()
-  +'<div class="card span6"><h2>🗓️ Próximas aulas</h2><div class="stack">'
+  +'<div class="card span6"><h2>Próximas aulas</h2><div class="stack">'
   +(upcoming.map(function(l){return '<div class="item"><strong>'+esc(l.title)+'</strong> '+lessonSealHTML(l)+'<br><span class="muted small">'+esc(className(l.classId))+" · "+fmtDT(l.scheduledAt)+"</span></div>"}).join("")||'<p class="muted">Nenhuma aula agendada.</p>')
   +'</div></div>'
   +'<div class="card span6"><h2>Mural recente</h2><div class="stack">'
@@ -9342,5 +9363,50 @@ html.a11y-motion .faqItem summary,html.a11y-motion .enrollCard,html.a11y-motion 
  new MutationObserver(function(){if(pending)return;pending=true;requestAnimationFrame(function(){pending=false;scan(document)})}).observe(document.body,{childList:true,subtree:true});
 }catch(e){document.documentElement.classList.remove("sbMotionReady")}})();
 </script>
+<style id="padrao-adulto-20261221">
+/* Padrão visual adulto único: roxo/lavanda/branco, calmo, sem enfeite.
+   SB Kids mantém a brincadeira própria. */
+.shell .card{border-radius:14px;box-shadow:0 1px 3px rgba(76,29,149,.07)}
+.shell .btn{border-radius:10px;min-height:44px}
+.shell .btn:not(.secondary):not(.danger){background:#6d28d9;background-image:none;color:#fff}
+.shell input,.shell select,.shell textarea{border-radius:10px;min-height:44px}
+.shell h2{letter-spacing:-.01em}
+.attentionGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px}
+.attentionItem{background:var(--input-bg,#f5f0ff);border:1px solid var(--border,#e9e2ff);border-radius:12px;padding:14px;text-align:left;cursor:pointer;color:inherit;font:inherit}
+.attentionItem b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+.attentionItem span{font-size:13px;font-weight:700;opacity:.82}
+.kidsAccessGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.kidsAccessCard{border:1px solid var(--border,#e9e2ff);border-radius:12px;padding:16px;background:var(--input-bg,#f5f0ff)}
+@media(max-width:720px){.attentionGrid{grid-template-columns:1fr 1fr}.kidsAccessGrid{grid-template-columns:1fr}}
+/* Ícones do menu com microanimação própria (tipo Muse), leve em CSS. */
+.sideNav button .ic,.moreSheet button .ic{display:inline-block;transition:transform .28s cubic-bezier(.34,1.56,.64,1)}
+.sideNav button:active .ic,.moreSheet button:active .ic{transform:scale(.88)}
+@media(hover:hover){
+ .sideNav button:hover .ic,.moreSheet button:hover .ic{transform:translateY(-2px) scale(1.08)}
+ .sideNav button[data-view="dashboard"]:hover .ic,.moreSheet button[data-sheet-view="dashboard"]:hover .ic{transform:rotate(-6deg) scale(1.08)}
+ .sideNav button[data-view="aulas"]:hover .ic,.moreSheet button[data-sheet-view="aulas"]:hover .ic{transform:perspective(120px) rotateY(-18deg) translateY(-1px)}
+ .sideNav button[data-view="atividades"]:hover .ic,.moreSheet button[data-sheet-view="atividades"]:hover .ic{transform:rotate(14deg) translate(1px,-2px)}
+ .sideNav button[data-view="provas"]:hover .ic,.moreSheet button[data-sheet-view="provas"]:hover .ic{transform:translateY(-3px) rotate(-3deg)}
+ .sideNav button[data-view="reuniao"]:hover .ic,.moreSheet button[data-sheet-view="reuniao"]:hover .ic{transform:scale(1.12)}
+ .sideNav button[data-view="duvidas"]:hover .ic,.moreSheet button[data-sheet-view="duvidas"]:hover .ic{animation:sbChatV .55s ease}
+ .sideNav button[data-view="oral"]:hover .ic,.moreSheet button[data-sheet-view="oral"]:hover .ic{animation:sbMicPulse .6s ease}
+ .sideNav button[data-view="criancas"]:hover .ic,.moreSheet button[data-sheet-view="criancas"]:hover .ic{animation:sbKidsBounce .6s ease}
+ .sideNav button[data-view="boletim"]:hover .ic,.moreSheet button[data-sheet-view="boletim"]:hover .ic{transform:rotate(10deg) scale(1.1)}
+ .sideNav button[data-view="turmas"]:hover .ic,.moreSheet button[data-sheet-view="turmas"]:hover .ic{transform:translateY(-2px) scale(1.07)}
+ .sideNav button[data-view="calendario"]:hover .ic,.moreSheet button[data-sheet-view="calendario"]:hover .ic{transform:perspective(120px) rotateX(16deg)}
+ .sideNav button[data-view="diario"]:hover .ic,.moreSheet button[data-sheet-view="diario"]:hover .ic{transform:rotate(-5deg) translateY(-2px)}
+ .sideNav button[data-view="ajuda"]:hover .ic,.moreSheet button[data-sheet-view="ajuda"]:hover .ic{animation:sbHelpWiggle .55s ease}
+ .sideNav button[data-view="sync"]:hover .ic,.moreSheet button[data-sheet-view="sync"]:hover .ic{transform:rotate(28deg)}
+ .sideNav .navMoreBtn:hover .ic{transform:rotate(90deg) scale(1.05)}
+ .searchBox span{display:inline-block;transition:transform .35s ease}.searchBox:hover span,.searchBox:focus-within span{transform:rotate(24deg) scale(1.15)}
+}
+@keyframes sbChatV{0%{transform:none}30%{transform:translateY(2px) rotate(-7deg)}60%{transform:translateY(-3px) rotate(6deg)}100%{transform:none}}
+@keyframes sbMicPulse{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+@keyframes sbKidsBounce{0%{transform:none}40%{transform:translateY(-5px) rotate(-4deg)}70%{transform:translateY(1px)}100%{transform:none}}
+@keyframes sbHelpWiggle{0%,100%{transform:none}25%{transform:rotate(-8deg)}55%{transform:rotate(8deg)}80%{transform:rotate(-4deg)}}
+@media(prefers-reduced-motion:reduce){.sideNav button .ic,.moreSheet button .ic{transition:none!important;animation:none!important;transform:none!important}}
+html.a11y-motion .sideNav button .ic,html.a11y-motion .moreSheet button .ic{transition:none!important;animation:none!important;transform:none!important}
+
+</style>
 </body>
 </html>
