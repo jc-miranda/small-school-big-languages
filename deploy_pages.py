@@ -64,6 +64,7 @@ ASSETS = [
     ("/icon-maskable-512.png", (ROOT/"pwa/icon-maskable-512.png").read_bytes(), "image/png"),
     ("/avatar-professor.webp", (ROOT/"pwa/avatar-professor.webp").read_bytes(), "image/webp"),
     ("/avatar-aluno.webp", (ROOT/"pwa/avatar-aluno.webp").read_bytes(), "image/webp"),
+    ("/og-capa.jpg", (ROOT/"pwa/og-capa.jpg").read_bytes(), "image/jpeg"),  # só para compartilhar link
     ("/zuri-boas-vindas.webp", (ROOT/"pwa/zuri-boas-vindas.webp").read_bytes(), "image/webp"),
     ("/zuri-hero-nova.webp", (ROOT/"pwa/zuri-hero-nova.webp").read_bytes(), "image/webp"),
     ("/zuri-livro.webp", (ROOT/"pwa/zuri-livro.webp").read_bytes(), "image/webp"),
