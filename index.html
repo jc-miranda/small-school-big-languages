@@ -3059,7 +3059,7 @@ function closeProfileMenus(refocus){
    barra de baixo mostra as principais + "Mais", e a folhinha traz o
    restante. */
 function navHTML(){
- var items=[["dashboard",sbIcon('dashboard'),"Dashboard"],["aulas",sbIcon('aulas'),"Aulas"],["atividades",sbIcon('atividades'),"Atividades"],["provas",sbIcon('provas'),"Provas"],["reuniao",sbIcon('reuniao'),"Reunião"],["duvidas",sbIcon('duvidas'),"Dúvidas"],["oral","🎙️","Pronúncia"],["criancas",sbIcon('kids'),"SB Kids"],["boletim",sbIcon('boletim'),"Boletim"],["turmas",sbIcon('turmas'),"Turmas"],["calendario",sbIcon('calendario'),"Calendário"],["diario",sbIcon('diario'),"Diário"],["ajuda",sbIcon('ajuda'),"Ajuda"],["sync",sbIcon('ajustes'),"Ajustes"]].filter(function(i){return i[0]!=="oral"||!isTeacher(selClass)});
+ var items=[["dashboard",sbIcon('dashboard'),"Dashboard"],["aulas",sbIcon('aulas'),"Aulas"],["atividades",sbIcon('atividades'),"Atividades"],["provas",sbIcon('provas'),"Provas"],["reuniao",sbIcon('reuniao'),"Reunião ao vivo"],["duvidas",sbIcon('duvidas'),"Dúvidas"],["oral",sbIcon('duvidas'),"Pronúncia"],["criancas",sbIcon('kids'),"SB Kids"],["boletim",sbIcon('boletim'),"Boletim"],["turmas",sbIcon('turmas'),"Turmas"],["calendario",sbIcon('calendario'),"Calendário"],["diario",sbIcon('diario'),"Diário"],["ajuda",sbIcon('ajuda'),"Ajuda"],["sync",sbIcon('ajustes'),"Ajustes"]].filter(function(i){return i[0]!=="oral"||!isTeacher(selClass)});
  var profile=accessProfile();
  var primary={dashboard:1,aulas:1,atividades:1,provas:1,reuniao:1};
  var student=profile==="aluno";
@@ -3082,8 +3082,10 @@ function navHTML(){
  }
 
  var byView={};items.forEach(function(i){byView[i[0]]=i});
- var sideList=student?studentOrder.filter(function(v){return byView[v]}).map(function(v){return byView[v]}):items;
- var sideButtons=sideList.map(navBtn).join("");
+ var teacherOrder=["dashboard","turmas","calendario","reuniao","aulas","atividades","provas","criancas","diario","boletim","duvidas","ajuda","sync"];
+ var sideList=(student?studentOrder:teacherOrder).filter(function(v){return byView[v]}).map(function(v){return byView[v]});
+ var groups=[["Principal",["dashboard","turmas","calendario","reuniao"]],["Pedagógico",["aulas","atividades","provas","oral","criancas"]],["Gestão",["diario","boletim","duvidas"]],["",["ajuda","sync"]]];
+ var sideButtons=groups.map(function(g){var btns=g[1].filter(function(v){return byView[v]&&sideList.indexOf(byView[v])>=0}).map(function(v){return navBtn(byView[v])}).join("");return btns?((g[0]?'<div class="navGroup" aria-hidden="true">'+g[0]+"</div>":"")+btns):""}).join("");
  var sheetList=sideList;
  var sheetGrid=sheetList.map(sheetBtn).join("");
  return '<div class="sideLabel">'+(student?"Sua escola":"Menu principal")+'</div><nav class="sideNav" aria-label="Módulos">'
@@ -3107,7 +3109,7 @@ function fitBottomNav(){
  var btns=[].slice.call(nav.querySelectorAll("button[data-view]"));
  var more=nav.querySelector(".navMoreBtn");
  if(window.innerWidth>900){btns.forEach(function(b){b.classList.remove("navHidden","navShown")});return}
- var priority=["dashboard","aulas","atividades","provas","reuniao","criancas","duvidas","oral","boletim","turmas","calendario","diario","ajuda","sync"];
+ var priority=["dashboard","turmas","calendario","reuniao","aulas","atividades","provas","criancas","diario","boletim","duvidas","oral","ajuda","sync"];
  var avail=nav.clientWidth-12;
  var slots=Math.max(4,Math.min(10,Math.floor(avail/54)));
  var showCount=Math.max(3,slots-1);
@@ -3878,7 +3880,7 @@ function authHTML(){
  if(authScreen==="termos"||authScreen==="privacidade")return legalAuthHTML(authScreen);
  var form="";
  if(authScreen==="accounts"&&rememberedAccounts().length){
-  form=entryChoiceHTML("login")+missionLoginNoticeHTML()+'<h2 style="font-size:24px;margin-bottom:4px">Que bom te ver de novo</h2><p class="muted" style="margin-top:0">Toque no seu nome para entrar na sua turma — sem digitar e-mail e senha.</p><div class="errorBox authError" id="auth-error" role="alert" aria-live="polite"></div>'
+  form=entryChoiceHTML("login")+missionLoginNoticeHTML()+'<h2 style="font-size:24px;margin-bottom:4px">Acesse sua conta</h2><p class="muted" style="margin-top:0">Toque no seu nome para entrar na sua turma — sem digitar e-mail e senha.</p><div class="errorBox authError" id="auth-error" role="alert" aria-live="polite"></div>'
    +legalAcceptHTML()
    +'<div class="accountList">'+accountRowsHTML()+"</div>"
    +'<button type="button" class="btn secondary" style="width:100%;margin-top:16px;padding:14px" onclick="showAuth(\'other\')">Entrar com outra conta</button>'
@@ -3902,23 +3904,23 @@ function authHTML(){
    +'<p style="text-align:center;margin:10px 0 0"><button type="button" class="linkBtn" onclick="showAuth(\'forgot\')">Esqueci minha senha</button></p>'
    +'<p style="text-align:center;margin:2px 0 0"><button type="button" class="linkBtn" onclick="cancelReauth()">← Voltar</button></p></form>';
  }else if(authScreen==="forgot"){
-  form='<form onsubmit="doForgot(event)" novalidate><h2 style="font-size:24px;margin-bottom:4px">Esqueceu a senha? Sem problema 💌</h2><p class="muted" style="margin-top:0">Digite o e-mail da sua conta que a gente te manda um link para criar uma senha nova.</p><div class="errorBox authError" id="auth-error" role="alert" aria-live="polite"></div>'
+  form='<form onsubmit="doForgot(event)" novalidate><h2 style="font-size:24px;margin-bottom:4px">Esqueceu a senha? Sem problema </h2><p class="muted" style="margin-top:0">Digite o e-mail da sua conta que a gente te manda um link para criar uma senha nova.</p><div class="errorBox authError" id="auth-error" role="alert" aria-live="polite"></div>'
    +'<label for="forgot-email">E-mail</label><input type="email" id="forgot-email" autocomplete="email" placeholder="nome.usuario@sbidiomas.edu.br" required>'
    +turnstileHTML("forgot")
    +'<button class="btn" type="submit" style="width:100%;margin-top:20px;padding:14px" '+(busy?"disabled":"")+">"+(busy?"Enviando…":"Enviar link de recuperação")+"</button>"
    +'<p style="text-align:center"><button type="button" class="linkBtn" onclick="showAuth(\'login\')">← Voltar para entrar</button></p></form>';
  }else if(authScreen==="mfa"){
-  form='<form onsubmit="doMfaVerify(event)" novalidate><h2 style="font-size:24px;margin-bottom:4px">Só mais um passinho 🔐</h2><p class="muted" style="margin-top:0">Digite o código de 6 números do seu aplicativo autenticador para entrar.</p><div class="errorBox authError" id="auth-error" role="alert" aria-live="polite"></div>'
+  form='<form onsubmit="doMfaVerify(event)" novalidate><h2 style="font-size:24px;margin-bottom:4px">Só mais um passinho </h2><p class="muted" style="margin-top:0">Digite o código de 6 números do seu aplicativo autenticador para entrar.</p><div class="errorBox authError" id="auth-error" role="alert" aria-live="polite"></div>'
    +'<label for="mfa-code">Código</label><input type="text" id="mfa-code" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" maxlength="7" required>'
    +'<button class="btn" type="submit" style="width:100%;margin-top:20px;padding:14px" '+(busy?"disabled":"")+">"+(busy?"Conferindo…":"Confirmar e entrar")+"</button>"
    +'<p style="text-align:center"><button type="button" class="linkBtn" onclick="logout()">Cancelar e sair</button></p></form>';
  }else if(authScreen==="setpassword"){
-  form='<form onsubmit="doSetPassword(event)" novalidate><h2 style="font-size:24px;margin-bottom:4px">Quase lá! Crie sua senha 🎒</h2><p class="muted" style="margin-top:0">Você chegou pelo link do e-mail. Crie a senha que vai usar para entrar na escola e bora estudar.</p><div class="errorBox authError" id="auth-error" role="alert" aria-live="polite"></div>'
+  form='<form onsubmit="doSetPassword(event)" novalidate><h2 style="font-size:24px;margin-bottom:4px">Quase lá! Crie sua senha </h2><p class="muted" style="margin-top:0">Você chegou pelo link do e-mail. Crie a senha que vai usar para entrar na escola e bora estudar.</p><div class="errorBox authError" id="auth-error" role="alert" aria-live="polite"></div>'
    +pwField("new-password","Nova senha","new-password","Pelo menos 10 caracteres")
    +pwField("new-password2","Repita a nova senha","new-password","A mesma senha de novo")
    +'<button class="btn" type="submit" style="width:100%;margin-top:20px;padding:14px" '+(busy?"disabled":"")+">"+(busy?"Salvando…":"Salvar senha e entrar")+"</button></form>";
  }else{
-  form=entryChoiceHTML("login")+missionLoginNoticeHTML()+'<form onsubmit="doLogin(event)" novalidate><h2 style="font-size:24px;margin-bottom:4px">'+(rememberedAccounts().length?"Entrar com outra conta":"Bem-vindo(a) de volta! 👋")+'</h2><p class="muted" style="margin-top:0">Use o e-mail e a senha que a escola te passou.</p><div class="errorBox authError" id="auth-error" role="alert" aria-live="polite"></div>'
+  form=entryChoiceHTML("login")+missionLoginNoticeHTML()+'<form onsubmit="doLogin(event)" novalidate><h2 style="font-size:24px;margin-bottom:4px">'+(rememberedAccounts().length?"Entrar com outra conta":"Bem-vindo(a) de volta! ")+'</h2><p class="muted" style="margin-top:0">Use o e-mail e a senha que a escola te passou.</p><div class="errorBox authError" id="auth-error" role="alert" aria-live="polite"></div>'
    +'<label for="login-email">E-mail</label><input type="email" id="login-email" autocomplete="email" placeholder="nome.usuario@sbidiomas.edu.br" value="'+esc(loginDraftEmail)+'" required>'
    +pwField("login-password","Senha","current-password","Sua senha")
    +'<label class="rememberRow"><input type="checkbox" id="login-remember" '+(((loginDraftRemember!==null)?loginDraftRemember:rememberPref)?"checked":"")+'><span>Lembrar minhas contas neste aparelho<small>Entrar e trocar de conta (professor/aluno) com um toque, sem digitar e-mail e senha de novo. Não ligue em aparelho de outra pessoa.</small></span></label>'
@@ -3931,7 +3933,7 @@ function authHTML(){
  }
  return '<div class="authWrap"><div class="authCard"><div class="authSide">'
   +'<div class="sideBrand"><div class="logo">'+SCHOOL_ICON+'</div><div><strong>Small School,<br>Big Languages</strong><small>SB Idiomas · Escola online</small></div></div>'
-  +'<h1 class="authTitle">Que bom te ver<br>por aqui! 👋</h1>'
+  +'<h1 class="authTitle">Acesse sua conta</h1>'
   +'<p class="authIntro">Sua turma, suas aulas e suas atividades — tudo num lugar só, com acesso privado para quem faz parte da escola.</p>'
   +'<div class="authFeatures">'
   +'<div class="authFeature"><span class="authFeatureIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="m15 10 7-3.5v11L15 14"/></svg></span><div class="authFeatureText"><strong>Aulas ao vivo com seu professor</strong><small>De onde você estiver</small></div></div>'
@@ -3957,7 +3959,7 @@ function classCodeGuideHTML(){
 }
 function emptyClassHTML(){
  return '<div class="grid"><div class="card span12" style="text-align:center;padding:44px 24px">'
-  +'<div style="font-size:52px">🎒</div><h2 style="font-size:24px;margin:10px 0">Quase lá, '+esc(myName().split(" ")[0])+'!</h2>'
+  +'<div style="font-size:52px"></div><h2 style="font-size:24px;margin:10px 0">Quase lá, '+esc(myName().split(" ")[0])+'!</h2>'
   +'<p class="muted" style="max-width:520px;margin:0 auto;line-height:1.6">Você já entrou na escola — só falta a sua turma ser liberada. Assim que isso acontecer, suas aulas, atividades e o mural aparecem aqui. Se demorar, chama a secretaria no WhatsApp. 💬</p>'
   +'<div class="formbox" style="max-width:520px;margin:22px auto 0;text-align:left"><h3>Você é professor(a)?</h3><p class="muted small">Crie sua primeira turma agora e depois convide seus alunos.</p>'
   +classCodeGuideHTML()
@@ -4166,7 +4168,7 @@ function kidsPop(t,color,level){
  d.onclick=function(e){if(e.target===d)d.remove()};
  d.innerHTML='<div role="dialog" aria-label="'+t+'" style="background:#fff;color:#123;border:5px solid '+(color||"#65a30d")+';border-radius:28px;padding:26px;max-width:460px;width:100%;box-shadow:0 24px 60px rgba(0,0,0,.35);text-align:center;position:relative">'
  +'<button type="button" aria-label="Fechar" onclick="document.getElementById(\'sbKidsPop\').remove()" style="position:absolute;right:12px;top:10px;border:0;background:#fee2e2;color:#991b1b;border-radius:999px;width:38px;height:38px;font-size:20px;font-weight:900;cursor:pointer">×</button>'
- +'<div style="font-size:54px">🦊</div><h2 style="margin:6px 0;font-size:30px">'+t+'</h2>'
+ +'<div style="font-size:54px"></div><h2 style="margin:6px 0;font-size:30px">'+t+'</h2>'
  +'<p style="font-weight:900;color:#475569">Vamos aprender! / Let\'s learn!</p>'
  +'<div style="background:#f0f9ff;border-radius:18px;padding:16px;margin:14px 0"><strong style="font-size:26px">'+ex[0]+'</strong><br><span style="font-weight:800;color:#475569">'+ex[1]+'</span><br><span>⭐ 0/3</span></div>'
  +'<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">'
@@ -4279,18 +4281,18 @@ function loginKidsChild(){
 function logoutKidsChild(){window.__sbChildSession=false;view="dashboard";render()}
 function viewKidsChildLogin(){
  var profile=kidsChildProfile();
- if(!profile)return '<section class="card parentGate"><span class="pill">🌈 Login da criança</span><h3 style="font-size:30px;margin:14px 0 8px">Um adulto cria o acesso primeiro</h3><p class="muted" style="font-weight:800;line-height:1.6">Na Área dos Pais, o responsável cria o nome, o desenho e o PIN da criança. Depois ela entra só no SB Kids.</p><button type="button" class="btn" onclick="go(\'pais\')">🔒 Ir para a Área dos Pais</button></section>';
- return '<section class="card parentGate"><span class="pill">🌈 Login da criança</span><div style="margin:18px auto 6px">'+kidsImage(profile.avatar,profile.name)+'</div><h3 style="font-size:32px;margin:8px 0">Oi, '+esc(profile.name)+'!</h3><p class="muted" style="font-weight:800">Digite seu PIN secreto para brincar e aprender.</p><input id="kidsChildPin" class="input parentPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN da criança" placeholder="Senha"><div><button type="button" class="btn" onclick="loginKidsChild()">▶ Entrar</button></div></section>';
+ if(!profile)return '<section class="card parentGate"><span class="pill">Login da criança</span><h3 style="font-size:30px;margin:14px 0 8px">Um adulto cria o acesso primeiro</h3><p class="muted" style="font-weight:800;line-height:1.6">Na Área dos Pais, o responsável cria o nome, o desenho e o PIN da criança. Depois ela entra só no SB Kids.</p><button type="button" class="btn" onclick="go(\'pais\')">Ir para a Área dos Pais</button></section>';
+ return '<section class="card parentGate"><span class="pill">Login da criança</span><div style="margin:18px auto 6px">'+kidsImage(profile.avatar,profile.name)+'</div><h3 style="font-size:32px;margin:8px 0">Oi, '+esc(profile.name)+'!</h3><p class="muted" style="font-weight:800">Digite seu PIN secreto para brincar e aprender.</p><input id="kidsChildPin" class="input parentPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN da criança" placeholder="Senha"><div><button type="button" class="btn" onclick="loginKidsChild()">▶ Entrar</button></div></section>';
 }
 function viewPais(){
  var d=kidsSubject(),info=kidsAgeInfo(),p=kidsProgress();
  var hasPin=!!kidsStore("sb-kids-parent-pin","");
  if(!kidsParentUnlocked){
-  return '<section class="card parentGate"><span class="pill">🔒 Área dos Pais</span><h3 style="font-size:30px;margin:14px 0 8px">Só para os responsáveis</h3><p class="muted" style="font-weight:800;line-height:1.6">'+(hasPin?"Digite seu e-mail e sua senha para acessar o boletim e as mensagens.":"Digite seu e-mail e crie sua senha para acessar o boletim e as mensagens.")+'</p><input id="kidsParentEmail" class="input" type="email" autocomplete="email" aria-label="E-mail dos responsáveis" placeholder="E-mail" style="max-width:340px;margin:10px auto;display:block"><input id="kidsParentPin" class="input" type="password" autocomplete="current-password" aria-label="Senha dos responsáveis" placeholder="Senha" style="max-width:340px;margin:10px auto;display:block"><div><button type="button" class="btn" onclick="unlockKidsParents()">'+(hasPin?"Entrar":"Criar acesso e entrar")+'</button></div><p class="muted" style="font-weight:800">As crianças usam o SB Kids, sem provas e sem acesso a esta página.</p></section>';
+  return '<section class="card parentGate"><span class="pill">Área dos Pais</span><h3 style="font-size:30px;margin:14px 0 8px">Só para os responsáveis</h3><p class="muted" style="font-weight:800;line-height:1.6">'+(hasPin?"Digite seu e-mail e sua senha para acessar o boletim e as mensagens.":"Digite seu e-mail e crie sua senha para acessar o boletim e as mensagens.")+'</p><input id="kidsParentEmail" class="input" type="email" autocomplete="email" aria-label="E-mail dos responsáveis" placeholder="E-mail" style="max-width:340px;margin:10px auto;display:block"><input id="kidsParentPin" class="input" type="password" autocomplete="current-password" aria-label="Senha dos responsáveis" placeholder="Senha" style="max-width:340px;margin:10px auto;display:block"><div><button type="button" class="btn" onclick="unlockKidsParents()">'+(hasPin?"Entrar":"Criar acesso e entrar")+'</button></div><p class="muted" style="font-weight:800">As crianças usam o SB Kids, sem provas e sem acesso a esta página.</p></section>';
  }
  var checks=kidsParentChecks();
  var checklist=[["ouviu","Ouviu e repetiu palavras em voz alta"],["musica","Cantou ou assistiu a um vídeo junto com um adulto"],["jogo","Brincou com imagens e memória sem pressa"],["rotina","Praticou hoje"],["elogio","Recebeu elogio pelo esforço"]];
- var html='<section class="kidsHero"><h2>🔒 Área dos Pais</h2><p>Acompanhamento reservado aos responsáveis · '+esc(d.label)+'</p><span class="kidsStars">⭐ '+kidsStars()+' estrelas</span></section>';
+ var html='<section class="kidsHero"><h2>Área dos Pais</h2><p>Acompanhamento reservado aos responsáveis · '+esc(d.label)+'</p><span class="kidsStars">⭐ '+kidsStars()+' estrelas</span></section>';
  html+='<h3 style="margin:20px 0 4px">Acesso rápido</h3><p class="muted" style="font-weight:800;margin:0">Tudo do responsável em cartões organizados.</p><div class="parentQuick">'
   +[['⭐','Progresso','Estrelas e evolução sem provas'],['🎬','Vídeos do SB','Historinhas e músicas próprias'],['✅','Checklist','Rotina da família'],['📝','Anotações','O que ela aprendeu hoje'],['👩‍🏫','Professora','Acompanhamento da turma']].map(function(q){return '<button type="button" class="parentQuickCard"><span class="qIcon">'+q[0]+'</span><strong>'+q[1]+'</strong><small>'+q[2]+'</small></button>'}).join("")
   +'</div>';
@@ -4300,10 +4302,10 @@ function viewPais(){
   +'<section class="card"><div class="parentStat">🎵 '+(p.media||0)+'</div><p class="muted" style="font-weight:900">Músicas/vídeos abertos</p></section>'
   +'<section class="card"><div class="parentStat">📅 '+Object.keys(p.days||{}).length+'</div><p class="muted" style="font-weight:900">Dias praticados</p></section></div>';
  html+=kidsParentMapaHTML()+kidsParentPanelHTML()+kidsChildProfileFormHTML();
- html+='<section class="card" style="margin-top:14px"><h3 style="margin-top:0">✅ Checklist da família</h3><div class="stack">'
+ html+='<section class="card" style="margin-top:14px"><h3 style="margin-top:0">Checklist da família</h3><div class="stack">'
   +checklist.map(function(item){return '<label class="parentCheck"><input type="checkbox" '+(checks[item[0]]?"checked":"")+' onchange="toggleKidsParentCheck(\''+item[0]+'\')"><span>'+esc(item[1])+'</span></label>'}).join("")
-  +'</div><h3>📝 Anotação dos pais</h3><textarea class="kidsNote" placeholder="Ex.: hoje ela adorou os animais e repetiu dog, cat e rabbit sozinha." oninput="saveKidsParentNote(this.value)">'+esc(kidsStore("sb-kids-parent-note-"+kidsAge,""))+'</textarea>'
-  +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button type="button" class="btn" onclick="copyKidsParentSummary()">📋 Copiar resumo</button><button type="button" class="btn secondary" onclick="lockKidsParents()">🔒 Bloquear área dos pais</button></div>'
+  +'</div><h3>Anotação dos pais</h3><textarea class="kidsNote" placeholder="Ex.: hoje ela adorou os animais e repetiu dog, cat e rabbit sozinha." oninput="saveKidsParentNote(this.value)">'+esc(kidsStore("sb-kids-parent-note-"+kidsAge,""))+'</textarea>'
+  +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button type="button" class="btn" onclick="copyKidsParentSummary()">Copiar resumo</button><button type="button" class="btn secondary" onclick="lockKidsParents()">Bloquear área dos pais</button></div>'
   
   +'<p class="muted" style="font-weight:800;line-height:1.6">Progresso fica na conta do aluno e neste aparelho como reserva; anotações e PINs ficam neste aparelho.</p></section>';
  return html;
@@ -4419,7 +4421,7 @@ function viewKidsMapa(){
  var s=kidsMapaState();
  var totalDone=Object.keys(s.done).reduce(function(a,k){return a+(s.done[k]||[]).length},0);
  var inner='<div style="background:linear-gradient(135deg,#7c3aed,#db2777);border-radius:24px;padding:22px;text-align:center;margin-bottom:18px">'
-  +'<div style="font-size:54px">🦊</div><h3 style="font-size:34px;margin:4px 0">Mapa da Zuri</h3>'
+  +'<div style="font-size:54px"></div><h3 style="font-size:34px;margin:4px 0">Mapa da Zuri</h3>'
   +'<p style="font-weight:900;color:#ede9fe;margin:0">Sua trilha de inglês até o A1 · '+totalDone+' de 40 paradas concluídas</p></div>'
   +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:16px">'
   +KIDS_WORLDS.map(function(w){
@@ -4534,7 +4536,7 @@ function viewKidsSons(){
  var s=kidsMapaState(),sons=s.sons||{};
  var lessons=[["1","cat","c-a-t"],["2","dog","d-o-g"],["3","sun","s-u-n"],["4","pig","p-i-g"],["5","bed","b-e-d"],["6","fish","f-i-sh"]];
  var steps=[["revisar","1 · Revisar sons","Ouça: c, a, t"],["novo","2 · Som novo","Junte devagar e depois rápido"],["escrever","3 · Escrever a palavra","Digite a palavra do gatinho"],["checagem","4 · Checagem rápida","Qual palavra você ouviu?"],["ler","5 · Ler palavras","cat · cap · can"],["livrinho","6 · Livrinho","The cat is happy."]];
- var inner='<div style="text-align:center"><div style="font-size:56px">🔤</div><h3 style="font-size:32px;margin:6px 0">Trilha de Sons da Zuri</h3>'
+ var inner='<div style="text-align:center"><div style="font-size:56px"></div><h3 style="font-size:32px;margin:6px 0">Trilha de Sons da Zuri</h3>'
   +'<p style="color:#ddd6fe;font-weight:900">Opcional, para crianças de 6 anos ou mais. Primeiro falar e entender; depois descobrir como a palavra soa e se escreve.</p></div>'
   +'<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:14px 0">'
   +lessons.map(function(l){return '<span style="background:'+(l[0]==="1"?"#7c3aed":"#2a2356")+';border-radius:999px;padding:9px 15px;font-weight:1000">Lição '+l[0]+" · "+l[1]+(l[0]==="1"?" ▶":" 🔒")+'</span>'}).join("")+'</div>'
@@ -4595,7 +4597,7 @@ function viewKidsPainel(){
  var p=kidsProgress(),s=kidsMapaState();
  var totalDone=Object.keys(s.done).reduce(function(a,k){return a+(s.done[k]||[]).length},0);
  var raw=(kidsPainel&&kidsPainel.raw)||KIDS_WORLDS[kidsWorld-1].vocab.map(function(v){return v[1]}).join(", ");
- var inner='<div style="text-align:center"><div style="font-size:52px">👩‍🏫</div><h3 style="font-size:32px;margin:6px 0">Painel da professora</h3>'
+ var inner='<div style="text-align:center"><div style="font-size:52px">‍</div><h3 style="font-size:32px;margin:6px 0">Painel da professora</h3>'
   +'<p style="color:#ddd6fe;font-weight:900">Escolha as palavras do mundo uma vez e gere minijogos dentro da SB. Progresso abaixo é deste aparelho (MVP local).</p></div>'
   +'<label style="font-weight:1000">Palavras do conjunto (separadas por vírgula)</label>'
   +'<textarea id="kidsPainelWords" rows="1" style="width:100%;box-sizing:border-box;border:3px solid #a78bfa;border-radius:16px;padding:13px;font-size:18px;font-weight:800;margin:8px 0 14px">'+esc(raw)+'</textarea>'
@@ -4640,7 +4642,7 @@ function kidsParentMapaHTML(){
  var totalDone=Object.keys(s.done).reduce(function(a,k){return a+(s.done[k]||[]).length},0);
  var next=KIDS_WORLDS.filter(function(w){return !kidsWorldDone(w.n)})[0];
  var pct=Math.round(totalDone/40*100);
- return '<section class="card" style="margin-top:14px"><h3 style="margin-top:0">🗺️ Mapa da Zuri · SB Kids</h3>'
+ return '<section class="card" style="margin-top:14px"><h3 style="margin-top:0">Mapa da Zuri · SB Kids</h3>'
   +'<p class="muted" style="font-weight:900">Trilha de inglês até o A1: '+totalDone+' de 40 paradas ('+pct+'%).</p>'
   +'<div style="height:18px;background:#ede9fe;border-radius:999px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:#7c3aed"></div></div>'
   +'<p style="font-weight:900">'+(next?"Próximo objetivo: Mundo "+next.n+" · "+esc(next.title)+" — "+esc(next.goal):"🎉 Trilha A1 completa!")+'</p>'
@@ -4668,7 +4670,7 @@ function kidsParentPanelHTML(){
 }
 function kidsChildProfileFormHTML(){
  var profile=kidsChildProfile();
- return '<section class="card" style="margin-top:14px"><h3 style="margin-top:0">🌈 Login da criança</h3>'
+ return '<section class="card" style="margin-top:14px"><h3 style="margin-top:0">Login da criança</h3>'
   +(profile?'<p style="font-weight:900">Acesso criado para '+esc(profile.name)+' '+esc(profile.avatar)+'. A criança entra com o PIN dela e fica só no SB Kids.</p>'
            :'<p class="muted" style="font-weight:900">Crie o nome, o desenho e o PIN da criança. Depois ela entra só no SB Kids.</p>')
   +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">'+["🐶","🐱","🦊","🐰","🦁","🐦"].map(function(a){return '<button type="button" onclick="setKidsChildAvatar(\''+a+'\')" aria-label="Escolher desenho '+a+'" style="border:3px solid '+(kidsChildAvatar===a?"#7c3aed":"transparent")+';border-radius:16px;background:#ede9fe;font-size:30px;padding:8px 12px;cursor:pointer">'+a+'</button>'}).join("")+'</div>'
@@ -4683,7 +4685,7 @@ function viewCriancas(){
  +'<h3 class="kidsGateTitle" style="text-align:center;margin:4px 0 6px">QUEM VAI ACESSAR HOJE?</h3><p class="kidsGateSub" style="text-align:center;color:#ddd6fe;font-weight:800;margin:0 0 20px">Escolha sua área para começar!</p>'
  +'<div class="kidsGateGrid">'
  +'<div class="kidsGateCard" style="background:#2a2356;border:3px solid #a78bfa;border-radius:28px;padding:20px;text-align:center"><h3 style="font-size:28px;margin:0 0 14px">SB KIDS</h3><img class="kidsGateImg" src="/abertura-crianca.jpg" alt="Zuri com as crianças" style="border-radius:20px"><p style="color:#ddd6fe;font-weight:800">Aprenda idiomas brincando com a Zuri!</p><button type="button" class="kidsGateBtn" onclick="window.kidsEntered=true;kidsTab=\'mapa\';render()" style="border:0;border-radius:999px;padding:16px 30px;background:#7c3aed;color:#fff;font-size:20px;font-weight:1000;cursor:pointer">ENTRAR E BRINCAR! ▶</button></div>'
- +'<div class="kidsGateCard" style="background:#2a2356;border:3px solid #a78bfa;border-radius:28px;padding:20px;text-align:center"><h3 style="font-size:28px;margin:0 0 14px">ÁREA DOS PAIS</h3><img class="kidsGateImg" src="/abertura-pais.jpg" alt="Zuri dos responsáveis" style="border-radius:20px"><p style="color:#ddd6fe;font-weight:800">Pais / Responsáveis</p><button type="button" class="kidsGateBtn" onclick="go(\'pais\')" style="border:0;border-radius:999px;padding:16px 30px;background:#7c3aed;color:#fff;font-size:20px;font-weight:1000;cursor:pointer">ACESSAR PAINEL 🔒</button></div>'
+ +'<div class="kidsGateCard" style="background:#2a2356;border:3px solid #a78bfa;border-radius:28px;padding:20px;text-align:center"><h3 style="font-size:28px;margin:0 0 14px">ÁREA DOS PAIS</h3><img class="kidsGateImg" src="/abertura-pais.jpg" alt="Zuri dos responsáveis" style="border-radius:20px"><p style="color:#ddd6fe;font-weight:800">Pais / Responsáveis</p><button type="button" class="kidsGateBtn" onclick="go(\'pais\')" style="border:0;border-radius:999px;padding:16px 30px;background:#7c3aed;color:#fff;font-size:20px;font-weight:1000;cursor:pointer">ACESSAR PAINEL </button></div>'
  +'</div><div class="kidsGateVideoWrap" style="margin:24px auto 4px;text-align:center"><video class="kidsGateVideo" controls playsinline preload="metadata" style="border-radius:24px;background:#000;border:3px solid #a78bfa" src="/sb-zuri.mp4"></video><div style="text-align:center;margin-top:16px"><button type="button" class="kidsBackBtn" onclick="go(\'dashboard\')" style="border:0;border-radius:999px;padding:14px 28px;background:#fff;color:#2b1055;font-size:18px;font-weight:1000;cursor:pointer">← Voltar</button></div></div></section>';
  if(kidsTab==="mapa")return viewKidsMapa();
  if(kidsTab==="mundo")return viewKidsMundo();
@@ -4739,7 +4741,7 @@ function viewCriancas(){
  }
  if(kidsTab==="historinha"){
   var paginas=[["🌳","Once upon a time...","Era uma vez, na floresta da Zuri..."],["🐶","Buddy is lost!","Buddy se perdeu e chamou os amigos."],["⭐","Follow the star!","Siga a estrela brilhante!"],["🏠","We are home!","Chegamos em casa!"],["💖","The end","Fim da historinha."]];
-  return '<section style="background:#171233;border:2px solid #4c3a8f;border-radius:28px;padding:24px;color:#fff"><h3 style="text-align:center;font-size:36px;margin:4px 0 20px">📖 Historinha da Zuri</h3><div class="kidsGrid3">'
+  return '<section style="background:#171233;border:2px solid #4c3a8f;border-radius:28px;padding:24px;color:#fff"><h3 style="text-align:center;font-size:36px;margin:4px 0 20px">Historinha da Zuri</h3><div class="kidsGrid3">'
   +paginas.map(function(pg){return '<button type="button" onclick="tapKidsCard(\''+pg[1].replace(/'/g,"")+'\')" style="border:3px solid #a78bfa;border-radius:28px;padding:22px;background:#2a2356;color:#fff;cursor:pointer;text-align:center"><span style="display:block;font-size:72px">'+pg[0]+'</span><strong style="display:block;font-size:24px;margin:10px 0">'+pg[1]+'</strong><span style="color:#ddd6fe;font-weight:800">'+pg[2]+'</span><span style="display:block;margin-top:14px;background:#fff;color:#2b1055;border-radius:999px;padding:8px;font-weight:1000">🔊 Ouvir</span></button>'}).join("")
   +'</div><div style="text-align:center;margin-top:18px"><button type="button" onclick="setKidsTab(\'inicio\')" style="border:0;border-radius:999px;padding:14px 28px;background:#fff;color:#2b1055;font-size:18px;font-weight:1000;cursor:pointer">← Voltar</button></div></section>';
  }
@@ -4749,13 +4751,13 @@ function viewCriancas(){
  if(kidsTab==="iniciante"||kidsTab==="intermediario"||kidsTab==="avancado"){
   var nivel=kidsTab==="iniciante"?"Iniciante":kidsTab==="intermediario"?"Intermediário":"Avançado";
   var assuntos=kidsTab==="iniciante"?[["💬","Primeiras Palavras"],["🎨","Cores e Animais"],["🔢","Números e Formas"],["👋","Saudações Básicas"]]:kidsTab==="intermediario"?[["⏰","Minha Rotina"],["💬","Conversando com Amigos"],["📖","Pequenas Histórias"],["🎸","Hobbies e Jogos"]]:[["📖","Contar Grandes Histórias"],["🎤","Debates Divertidos"],["🌍","Cultura e Curiosidades"],["🏆","Desafios de Mestre"]];
-  html='<button type="button" class="btn secondary" style="margin-bottom:14px" onclick="setKidsTab(\'inicio\')">← Voltar para os Níveis</button><section class="card"><h3 style="font-size:32px;margin-top:0">'+nivel+'</h3><div class="kidsGrid">'+assuntos.map(function(a){return '<button type="button" class="kidsCard" onclick="openKidsSubject(\''+a[1]+'\',\''+kidsTab+'\')"><span class="kidsEmoji">'+a[0]+'</span><strong>'+a[1]+'</strong><span>▶ Abrir assunto</span></button>'}).join("")+'</div><div class="kidsGrid" style="margin-top:14px"><button type="button" class="kidsCard" onclick="setKidsTab(\'midia\')"><span class="kidsEmoji">🎬</span><strong>Vídeos do SB</strong></button><button type="button" class="kidsCard" onclick="setKidsTab(\'memoria\')"><span class="kidsEmoji">🧩</span><strong>Joguinho educativo</strong></button><button type="button" class="kidsCard" onclick="setKidsTab(\'historinha\')"><span class="kidsEmoji">📖</span><strong>Historinha do SB</strong></button></div><p class="muted" style="font-weight:900">Vídeos e historinhas feitos 100% pelo SB Idiomas, dentro do site.</p><div style="text-align:center;margin-top:18px"><button type="button" onclick="setKidsTab(\'inicio\')" style="border:0;border-radius:999px;padding:14px 28px;background:#fff;color:#2b1055;font-size:18px;font-weight:1000;cursor:pointer">← Voltar</button></div></section>';
+  html='<button type="button" class="btn secondary" style="margin-bottom:14px" onclick="setKidsTab(\'inicio\')">← Voltar para os Níveis</button><section class="card"><h3 style="font-size:32px;margin-top:0">'+nivel+'</h3><div class="kidsGrid">'+assuntos.map(function(a){return '<button type="button" class="kidsCard" onclick="openKidsSubject(\''+a[1]+'\',\''+kidsTab+'\')"><span class="kidsEmoji">'+a[0]+'</span><strong>'+a[1]+'</strong><span>▶ Abrir assunto</span></button>'}).join("")+'</div><div class="kidsGrid" style="margin-top:14px"><button type="button" class="kidsCard" onclick="setKidsTab(\'midia\')"><span class="kidsEmoji"></span><strong>Vídeos do SB</strong></button><button type="button" class="kidsCard" onclick="setKidsTab(\'memoria\')"><span class="kidsEmoji"></span><strong>Joguinho educativo</strong></button><button type="button" class="kidsCard" onclick="setKidsTab(\'historinha\')"><span class="kidsEmoji"></span><strong>Historinha do SB</strong></button></div><p class="muted" style="font-weight:900">Vídeos e historinhas feitos 100% pelo SB Idiomas, dentro do site.</p><div style="text-align:center;margin-top:18px"><button type="button" onclick="setKidsTab(\'inicio\')" style="border:0;border-radius:999px;padding:14px 28px;background:#fff;color:#2b1055;font-size:18px;font-weight:1000;cursor:pointer">← Voltar</button></div></section>';
   return html;
  }
  if(kidsTab==="inicio"){ return html; }
  if(kidsTab==="inicio2"){
    var profile=kidsChildProfile();
-   html+='<section class="card" style="text-align:center"><div style="font-size:76px">🦉</div><h3 style="font-size:30px;margin:8px 0">Oi! Eu sou a Zuri</h3><p class="muted" style="font-weight:900;line-height:1.6">Vamos aprender '+esc(d.label)+' brincando? Escolha uma missão:</p><div class="kidsGrid">'
+   html+='<section class="card" style="text-align:center"><div style="font-size:76px"></div><h3 style="font-size:30px;margin:8px 0">Oi! Eu sou a Zuri</h3><p class="muted" style="font-weight:900;line-height:1.6">Vamos aprender '+esc(d.label)+' brincando? Escolha uma missão:</p><div class="kidsGrid">'
    +'<button type="button" class="kidsCard" onclick="setKidsTab(\'aprender\')"><span class="kidsEmoji">🎨</span><strong>Cores e animais</strong><span>ver, ouvir e repetir</span></button>'
    +'<button type="button" class="kidsCard" onclick="setKidsTab(\'midia\')"><span class="kidsEmoji">🎵</span><strong>Músicas e histórias</strong><span>cantar junto</span></button>'
    +'<button type="button" class="kidsCard" onclick="setKidsTab(\'memoria\')"><span class="kidsEmoji">🧩</span><strong>Jogo da memória</strong><span>ganhar estrelas</span></button></div></section>';
@@ -4774,12 +4776,12 @@ function viewCriancas(){
  if(kidsTab==="memoria"){
   if(!kidsMemory)newKidsMemory();
   var m=kidsMemory,done=Object.keys(m.matched).length===info.pairs;
-  html+='<section class="card" style="text-align:center"><span class="pill">🧩 Jogo da memória</span><h3 style="font-size:26px;margin:12px 0 6px">Ache o desenho e a palavra</h3><p class="muted" style="font-weight:900">Pares encontrados: '+Object.keys(m.matched).length+" de "+info.pairs+" · Tentativas: "+m.moves+'</p><div class="memoryGrid">'
+  html+='<section class="card" style="text-align:center"><span class="pill">Jogo da memória</span><h3 style="font-size:26px;margin:12px 0 6px">Ache o desenho e a palavra</h3><p class="muted" style="font-weight:900">Pares encontrados: '+Object.keys(m.matched).length+" de "+info.pairs+" · Tentativas: "+m.moves+'</p><div class="memoryGrid">'
    +m.cards.map(function(c,i){
       var open=m.open.indexOf(i)>=0,matched=!!m.matched[c.id];
       return '<button type="button" class="memoryCard'+(matched?" matched":open?" open":"")+'" onclick="tapKidsMemory('+i+')" aria-label="'+(open||matched?esc(c.label):"Carta fechada")+'">'+(open||matched?(c.sub?esc(c.label)+"<small>"+esc(c.sub)+"</small>":kidsImage(c.label,c.word)):"⭐")+"</button>";
     }).join("")
-   +'</div><div class="kidsFeedback" aria-live="polite">'+(done?"🎉 Você completou o jogo da memória!":"")+'</div><button type="button" class="btn secondary" onclick="restartKidsMemory()">↻ Jogar de novo</button><div style="text-align:center;margin-top:18px"><button type="button" onclick="setKidsTab(\'inicio\')" style="border:0;border-radius:999px;padding:14px 28px;background:#fff;color:#2b1055;font-size:18px;font-weight:1000;cursor:pointer">← Voltar</button></div></section>';
+   +'</div><div class="kidsFeedback" aria-live="polite">'+(done?"Você completou o jogo da memória!":"")+'</div><button type="button" class="btn secondary" onclick="restartKidsMemory()">↻ Jogar de novo</button><div style="text-align:center;margin-top:18px"><button type="button" onclick="setKidsTab(\'inicio\')" style="border:0;border-radius:999px;padding:14px 28px;background:#fff;color:#2b1055;font-size:18px;font-weight:1000;cursor:pointer">← Voltar</button></div></section>';
   return html;
  }
 
@@ -4793,7 +4795,7 @@ function viewCriancas(){
     }).join("")
    +'</div><div class="kidsFeedback" aria-live="polite">'
    +(q.picked?(q.picked===q.answer[1]?"🎉 Muito bem! Você ganhou uma estrela!":"💪 Quase! A resposta certa é "+esc(q.answer[1])+"."):"")
-   +'</div>'+(q.picked?'<button type="button" class="btn" onclick="nextKidsQuiz()">Próxima pergunta ➜</button>':"")
+   +'</div>'+(q.picked?'<button type="button" class="btn" onclick="nextKidsQuiz()">Próxima pergunta </button>':"")
    +"</section>";
   return html;
  }
@@ -4807,7 +4809,7 @@ function viewCriancas(){
    ["rotina","Praticou hoje"],
    ["elogio","Recebeu elogio pelo esforço, não só pelo acerto"]
   ];
-  html+='<section class="card" style="margin-bottom:14px"><span class="pill">👨‍👩‍👧 Acompanhamento dos pais</span><h3 style="font-size:26px;margin:12px 0 6px">Progresso</h3><p class="muted" style="font-weight:800;line-height:1.6">Nesta versão, o progresso fica salvo neste aparelho. Use o resumo copiável para compartilhar com a família ou com a professora.</p></section>';
+  html+='<section class="card" style="margin-bottom:14px"><span class="pill">‍‍Acompanhamento dos pais</span><h3 style="font-size:26px;margin:12px 0 6px">Progresso</h3><p class="muted" style="font-weight:800;line-height:1.6">Nesta versão, o progresso fica salvo neste aparelho. Use o resumo copiável para compartilhar com a família ou com a professora.</p></section>';
   html+='<h3 style="margin:20px 0 4px">Acesso rápido</h3><p class="muted" style="font-weight:800;margin:0">Tudo do responsável em cartões organizados.</p><div class="parentQuick">'
   +[['⭐','Progresso','Estrelas e evolução sem provas'],['🎬','Vídeos do SB','Historinhas e músicas próprias'],['✅','Checklist','Rotina da família'],['📝','Anotações','O que ela aprendeu hoje'],['👩‍🏫','Professora','Acompanhamento da turma']].map(function(q){return '<button type="button" class="parentQuickCard"><span class="qIcon">'+q[0]+'</span><strong>'+q[1]+'</strong><small>'+q[2]+'</small></button>'}).join("")
   +'</div>';
@@ -4819,10 +4821,10 @@ function viewCriancas(){
    +'<section class="card"><div class="parentStat">🎵 '+(p.media||0)+'</div><p class="muted" style="font-weight:900">Músicas/vídeos abertos</p></section>'
    +'<section class="card"><div class="parentStat">📅 '+Object.keys(p.days||{}).length+'</div><p class="muted" style="font-weight:900">Dias praticados</p></section>'
    +"</div>";
-  html+='<section class="card" style="margin-top:14px"><h3 style="margin-top:0">✅ Checklist da família</h3><div class="stack">'
+  html+='<section class="card" style="margin-top:14px"><h3 style="margin-top:0">Checklist da família</h3><div class="stack">'
    +checklist.map(function(item){return '<label class="parentCheck"><input type="checkbox" '+(checks[item[0]]?"checked":"")+' onchange="toggleKidsParentCheck(\''+item[0]+'\')"><span>'+esc(item[1])+"</span></label>"}).join("")
-   +'</div><h3>📝 Anotação dos pais</h3><textarea class="kidsNote" placeholder="Ex.: hoje ela adorou a música das cores e repetiu red, blue e yellow sozinha." oninput="saveKidsParentNote(this.value)">'+esc(kidsStore("sb-kids-parent-note-"+kidsAge,""))+'</textarea>'
-   +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button type="button" class="btn" onclick="copyKidsParentSummary()">📋 Copiar resumo para os pais</button></div></section>';
+   +'</div><h3>Anotação dos pais</h3><textarea class="kidsNote" placeholder="Ex.: hoje ela adorou a música das cores e repetiu red, blue e yellow sozinha." oninput="saveKidsParentNote(this.value)">'+esc(kidsStore("sb-kids-parent-note-"+kidsAge,""))+'</textarea>'
+   +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button type="button" class="btn" onclick="copyKidsParentSummary()">Copiar resumo para os pais</button></div></section>';
   return html;
  }
 
@@ -4998,7 +5000,7 @@ function lessonMeetingItemHTML(l){
   +'<div class="row" style="margin-top:12px">'
   +'<button type="button" class="btn meet" onclick="startMeeting(\''+l.id+'\')">Entrar na reunião</button>'
   +'<button type="button" class="btn secondary" onclick="copyLessonLink(\''+l.id+'\')">Copiar link</button>'
-  +(teach?'<button type="button" class="btn dangerGhost" onclick="openDeleteMeeting(\''+l.id+'\')">🗑️ Excluir reunião</button>':"")
+  +(teach?'<button type="button" class="btn dangerGhost" onclick="openDeleteMeeting(\''+l.id+'\')">Excluir reunião</button>':"")
   +"</div></div></div></div>";
 }
 function newRoomSecret(){
@@ -5155,7 +5157,7 @@ function renderShareMenu(){
     +(activeMeeting&&l.id===activeMeeting.lessonId?" · slide desta aula":"")
     +'</span></span><span class="pill mint">Apresentar</span></button>';
   }).join("");
-  body='<div class="modalHead"><div><h2 id="share-menu-title">📊 Slides da escola</h2>'
+  body='<div class="modalHead"><div><h2 id="share-menu-title">Slides da escola</h2>'
    +'<p class="muted">Escolha um slide cadastrado em <strong>Aulas → Slides das aulas</strong> para apresentar aqui dentro da sala.</p></div>'
    +'<button type="button" class="modalClose" onclick="closeShareMenu()" aria-label="Fechar">✕</button></div>'
    +(slides.length
@@ -5173,7 +5175,7 @@ function renderShareMenu(){
     +'<span class="shareOptionMain"><span class="shareOptionTitle">'+title+"</span>"
     +'<span class="shareOptionDesc">'+desc+"</span></span></button>";
   }
-  body='<div class="modalHead"><div><h2 id="share-menu-title">🖥️ O que você quer compartilhar?</h2>'
+  body='<div class="modalHead"><div><h2 id="share-menu-title">O que você quer compartilhar?</h2>'
    +'<p class="muted">Escolha uma opção — a aluna vê na hora, dentro da reunião.</p></div>'
    +'<button type="button" class="modalClose" onclick="closeShareMenu()" aria-label="Fechar">✕</button></div>'
    +(presentingSlide?'<div class="notice" style="margin-top:14px">📊 Você está apresentando <strong>'+esc(presentingSlide.title)+'</strong> na sala. Compartilhe a tela ou a guia abaixo para a aluna acompanhar, ou pare a apresentação na barra do slide.</div>':"")
@@ -5326,7 +5328,7 @@ function buildMeetingOverlay(l,teach){
   +esc(className(l.classId))+" · Professor(a): "+esc(teacherNameOf(l.classId))+" · "+esc(fmtDT(l.scheduledAt))
   +' &nbsp;<span class="pill '+(teach?"mint":"sky")+'">você: '+(teach?"professor(a)":"aluno(a)")+"</span></p></div>"
   +'<button type="button" class="btn secondary" onclick="copyLessonLink(\''+l.id+'\')">Copiar link</button>'
-  +(teach?'<button type="button" class="btn dangerGhost" onclick="openDeleteMeeting(\''+l.id+'\')">🗑️ Excluir reunião</button>':"")
+  +(teach?'<button type="button" class="btn dangerGhost" onclick="openDeleteMeeting(\''+l.id+'\')">Excluir reunião</button>':"")
   +'<button type="button" class="meetCtl leave" onclick="leaveMeeting()">📞 Sair da reunião</button></div>'
   +'<div class="meetLayout"><div class="meetMain">'
   +'<div class="handBanner" id="meet-hand-banner" role="alert"></div>'
@@ -5345,7 +5347,7 @@ function buildMeetingOverlay(l,teach){
   +'<button type="button" class="meetCtl leave" onclick="leaveMeeting()">📞 Sair</button>'
   +"</div></div>"
   +'<aside class="meetSide"><h3>Regras rápidas da sala</h3>'+meetingRulesHTML()
-  +(l.objective?'<h3 style="margin-top:18px">Objetivo da aula</h3><p class="muted" style="line-height:1.6">🎯 '+esc(l.objective)+"</p>":"")
+  +(l.objective?'<h3 style="margin-top:18px">Objetivo da aula</h3><p class="muted" style="line-height:1.6">'+esc(l.objective)+"</p>":"")
   +(safeUrl(l.presentationLink)?'<div class="attach" style="margin-top:14px">🖥️ <a href="'+esc(safeUrl(l.presentationLink))+'" target="_blank" rel="noopener">Abrir presentation da aula</a></div>':"")
   +attachHTML(l.attachments)
   +'<p class="muted small" style="margin-top:16px;line-height:1.6">Sala só para vocês duas: quem não está logado na escola e na turma não entra por este link. A chamada não tem limite de tempo e não é gravada.</p>'
@@ -5555,7 +5557,7 @@ function openDeleteMeeting(id){
  wrap.id="delete-meeting-modal";wrap.className="modalBackdrop shareBackdrop";
  wrap.onclick=function(ev){if(ev.target===wrap)closeDeleteMeeting()};
  wrap.innerHTML='<div class="modalCard" role="alertdialog" aria-modal="true" aria-labelledby="delete-meeting-title" aria-describedby="delete-meeting-desc" style="width:min(520px,100%)">'
-  +'<div class="modalHead"><div><h2 id="delete-meeting-title">🗑️ Excluir reunião?</h2>'
+  +'<div class="modalHead"><div><h2 id="delete-meeting-title">Excluir reunião?</h2>'
   +'<p class="muted" id="delete-meeting-desc">Você vai excluir a reunião/aula <strong>“'+esc(l.title)+'”</strong> da turma '
   +esc(className(l.classId))+(l.scheduledAt?" ("+esc(fmtDT(l.scheduledAt))+")":"")
   +'. A reunião, a aula e o link dela serão apagados e o link para de funcionar para a aluna.'
@@ -5836,12 +5838,12 @@ function wizardHTML(){
   +(w.step>1?'<button type="button" class="btn secondary" onclick="wizardGoStep('+(w.step-1)+')" '+(w.saving?"disabled":"")+">← Voltar</button>":"")
   +(w.editingId?'<button type="button" class="btn secondary" onclick="cancelWizard()" '+(w.saving?"disabled":"")+">Cancelar edição</button>":"")
   +'<span class="spacer"></span>'
-  +'<button type="button" class="btn secondary" onclick="saveWizard(false)" '+(w.saving?"disabled":"")+">"+(w.saving?"Salvando…":"📝 Salvar rascunho")+"</button>"
+  +'<button type="button" class="btn secondary" onclick="saveWizard(false)" '+(w.saving?"disabled":"")+">"+(w.saving?"Salvando…":"Salvar rascunho")+"</button>"
   +(w.step<4
     ?'<button type="button" class="btn" onclick="wizardGoStep('+(w.step+1)+')" '+(w.saving?"disabled":"")+">Continuar →</button>"
-    :'<button type="button" class="btn" onclick="saveWizard(true)" '+(w.saving?"disabled":"")+">"+(w.saving?"Publicando…":"🚀 Publicar aula")+"</button>")
+    :'<button type="button" class="btn" onclick="saveWizard(true)" '+(w.saving?"disabled":"")+">"+(w.saving?"Publicando…":"Publicar aula")+"</button>")
   +"</div>";
- return '<div class="formbox wizard" id="lesson-wizard"><h3>'+(w.editingId?"✏️ Continuando o rascunho":"➕ Nova aula guiada")+" — "+esc(className(selClass))+"</h3>"
+ return '<div class="formbox wizard" id="lesson-wizard"><h3>'+(w.editingId?"Continuando o rascunho":"Nova aula guiada")+" — "+esc(className(selClass))+"</h3>"
   +'<p class="muted small" style="margin:2px 0 0">Etapa '+w.step+" de 4 · "+esc(WIZARD_STEPS[w.step-1])+". Pode salvar como rascunho em qualquer etapa e continuar depois.</p>"
   +steps
   +'<div class="wzProgress" role="progressbar" aria-label="Progresso da criação da aula" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><i style="width:'+pct+'%"></i></div>'
@@ -6091,7 +6093,7 @@ function viewAjuda(){
   +'<p class="muted" style="line-height:1.65">Vídeos curtos e passo a passo mostrando cada parte da plataforma, para aluno, professor ou pai/responsável. Toque num tópico para abrir em tela grande, com os passos escritos logo abaixo.</p>'
   +'<div class="helpGrid" style="margin-top:16px">'+cards+"</div>"
   +'<div class="notice" style="margin-top:18px">🔐 Também vale ler as <button type="button" class="linkBtn" onclick="go(\'regras\')">Regras de Uso e Segurança</button> — senhas, perfis, links de aula e privacidade.</div>'
-  +(accessProfile()==="professor"?'<div class="notice" style="margin-top:18px">🆘 <strong>Suporte da escola (só equipe):</strong> professor, gestão, diretor e coordenação podem chamar o suporte pelo WhatsApp. <a class="btn meet" style="display:inline-block;margin-top:10px" href="'+esc(supportWhatsLink())+'" target="_blank" rel="noopener noreferrer">💬 Chamar suporte no WhatsApp</a></div>':"")
+  +(accessProfile()==="professor"?'<div class="notice" style="margin-top:18px">🆘 <strong>Suporte da escola (só equipe):</strong> professor, gestão, diretor e coordenação podem chamar o suporte pelo WhatsApp. <a class="btn meet" style="display:inline-block;margin-top:10px" href="'+esc(supportWhatsLink())+'" target="_blank" rel="noopener noreferrer">Chamar suporte no WhatsApp</a></div>':"")
   +"</div></div>";
 }
 function helpModalHTML(){
@@ -6265,7 +6267,7 @@ function doubtMicIcon(recording){
 function viewDuvidas(){
  var threads=doubtThreads();
  if(!threads.length)
-  return '<div class="card"><h2>💬 Dúvidas</h2>'
+  return '<div class="card"><h2>Dúvidas</h2>'
    +'<p class="muted">Neste idioma você ainda não tem turma com professor ou alunos para conversar. '
    +'Quando entrar numa turma, a conversa privada com o professor aparece aqui.</p></div>';
  var t=currentDoubtThread(threads);
@@ -6273,7 +6275,7 @@ function viewDuvidas(){
  var draft=doubtDrafts[t.key]||"";
  return '<div class="doubtWrap'+(threads.length===1?" single":"")+'">'
   +'<section class="card doubtListCard" aria-label="Conversas de dúvidas">'
-  +"<h2>💬 Conversas</h2>"
+  +"<h2>Conversas</h2>"
   +'<p class="muted small" style="margin:0 0 12px">Uma conversa privada por aluno, em '
   +esc(subj.flag+" "+subj.label)+". Ninguém mais da turma lê.</p>"
   +'<div class="doubtThreadList" id="doubt-thread-list">'+doubtThreadListHTML(threads,t)+"</div></section>"
@@ -6769,22 +6771,22 @@ function viewDashboard(){
  var upcoming=visibleLessons(selItems(state.lessons)).filter(function(l){return l.scheduledAt&&new Date(l.scheduledAt)>new Date(Date.now()-2*3600*1000)}).slice(0,4);
  return '<div class="grid">'
   +nextActionHTML()
-  +'<div class="card span8"><h2>Que bom te ver, '+esc(myName().split(" ")[0])+"! 👋</h2>"
+  +'<div class="card span8"><h2>Olá, '+esc(myName().split(" ")[0])+" — Turma "+esc(className(selClass))+"</h2>"
   +'<p class="muted">'+(isTeacher(selClass)
-    ?"Você está dando aula em <strong>"+esc(className(selClass))+"</strong>. Bora cuidar da sua turma?"
-    :"Você está na turma <strong>"+esc(className(selClass))+"</strong>. Bora estudar um pouquinho hoje?")
+    ?"Acompanhe aulas, atividades, provas e avisos desta turma."
+    :"Acompanhe suas aulas, atividades e avisos.")
   +(subjectGroups().length>1?" Para trocar de turma, use o seletor aqui em cima.":"")+"</p>"
   +'<div class="kpis"><div class="kpi"><b>'+visibleLessons(selItems(state.lessons)).length+'</b><span class="muted small">aulas</span></div>'
   +'<div class="kpi"><b>'+(isTeacher(selClass)?toGrade:pending.length)+'</b><span class="muted small">'+(isTeacher(selClass)?"entregas p/ corrigir":"atividades pendentes")+"</span></div>"
   +'<div class="kpi"><b>'+(avg==null?"—":avg.toFixed(1).replace(".",","))+'</b><span class="muted small">média (0–10)</span></div>'
   +'<div class="kpi"><b>'+freqPct()+'%</b><span class="muted small">frequência</span></div></div>'
-  +'<div class="row" style="margin-top:16px"><button type="button" class="btn" onclick="go(\'aulas\')">Ver aulas</button><button type="button" class="btn secondary" onclick="go(\'atividades\')">Atividades</button>'+(isTeacher(selClass)?'<button type="button" class="btn secondary" onclick="goNewExam()">📝 Criar / aplicar prova</button>':'<button type="button" class="btn secondary" onclick="go(\'oral\')">Treinar pronúncia 🎙️</button>')+'</div></div>'
+  +'<div class="row" style="margin-top:16px"><button type="button" class="btn" onclick="go(\'aulas\')">Ver aulas</button><button type="button" class="btn secondary" onclick="go(\'atividades\')">Atividades</button>'+(isTeacher(selClass)?'<button type="button" class="btn secondary" onclick="goNewExam()">Criar / aplicar prova</button>':'<button type="button" class="btn secondary" onclick="go(\'oral\')">Treinar pronúncia </button>')+'</div></div>'
   +meetingCard()
-  +'<div class="card span6"><h2>🗓️ Próximas aulas</h2><div class="stack">'
-  +(upcoming.map(function(l){return '<div class="item"><strong>'+esc(l.title)+'</strong> '+lessonSealHTML(l)+'<br><span class="muted small">'+esc(className(l.classId))+" · "+fmtDT(l.scheduledAt)+"</span></div>"}).join("")||'<p class="muted">Nenhuma aula marcada por enquanto — quando a próxima for agendada, ela aparece aqui. 🗓️</p>')
+  +'<div class="card span6"><h2>Próximas aulas</h2><div class="stack">'
+  +(upcoming.map(function(l){return '<div class="item"><strong>'+esc(l.title)+'</strong> '+lessonSealHTML(l)+'<br><span class="muted small">'+esc(className(l.classId))+" · "+fmtDT(l.scheduledAt)+"</span></div>"}).join("")||'<p class="muted">Nenhuma aula agendada.</p>')
   +'</div></div>'
-  +'<div class="card span6"><h2>📌 Mural recente</h2><div class="stack">'
-  +(recentPosts.map(function(p){return '<div class="item"><strong>'+esc(nameOf(p.authorId))+'</strong> <span class="muted small">'+esc(className(p.classId))+" · "+fmtDate(p.createdAt)+'</span><p style="margin:6px 0 0">'+esc(p.text)+"</p></div>"}).join("")||'<p class="muted">O mural está quietinho por enquanto. Avisos novos da turma aparecem aqui. 📌</p>')
+  +'<div class="card span6"><h2>Mural recente</h2><div class="stack">'
+  +(recentPosts.map(function(p){return '<div class="item"><strong>'+esc(nameOf(p.authorId))+'</strong> <span class="muted small">'+esc(className(p.classId))+" · "+fmtDate(p.createdAt)+'</span><p style="margin:6px 0 0">'+esc(p.text)+"</p></div>"}).join("")||'<p class="muted">Nenhum aviso publicado para esta turma.</p>')
   +"</div>"+(accessProfile()==="aluno"?"":'<p><button type="button" class="btn secondary" onclick="go(\'turmas\')">Abrir mural</button></p>')+"</div>"
   +"</div>";
 }
@@ -6815,20 +6817,20 @@ function viewTurmas(){
   return '<div class="card span6"><div class="row between"><h2>'+c.emoji+" "+esc(c.name)+'</h2><span class="row" style="gap:6px"><span class="pill peach">'+esc(classSubject(c.id).label)+'</span><span class="pill '+(c.role==="teacher"?"mint":"sky")+'">você: '+(c.role==="teacher"?"professor(a)":"aluno(a)")+"</span></span></div>"
    +(c.desc?'<p class="muted">'+esc(c.desc)+"</p>":"")
    +'<div class="stack">'+mem.map(function(m){return '<div class="row"><span class="pill '+(m.role==="teacher"?"mint":"gray")+'">'+(m.role==="teacher"?"professor(a)":"aluno(a)")+'</span><strong>'+esc(nameOf(m.user_id))+"</strong>"+(m.user_id===me.id?' <span class="muted small">(você)</span>':"")+"</div>"}).join("")+"</div>"
-   +'<p style="margin-top:14px"><button type="button" class="btn '+(classSubjectKey(c.id)===selSubjectKey()?"secondary":"")+'" onclick="setSelClass(\''+c.id+'\')">'+(classSubjectKey(c.id)===selSubjectKey()?"Turma atual ✓":"Trocar para "+classSubject(c.id).label)+"</button></p></div>";
+   +'<p style="margin-top:14px"><button type="button" class="btn '+(classSubjectKey(c.id)===selSubjectKey()?"secondary":"")+'" onclick="setSelClass(\''+c.id+'\')">'+(classSubjectKey(c.id)===selSubjectKey()?"Turma atual ":"Trocar para "+classSubject(c.id).label)+"</button></p></div>";
  }).join("");
  var posts=selItems(state.posts).filter(function(p){return !p.replyTo});
  var replies=selItems(state.posts).filter(function(p){return p.replyTo});
- var mural='<div class="card span12"><h2>📌 Mural — '+esc(className(selClass))+'</h2><div class="stack">'
+ var mural='<div class="card span12"><h2>Mural — '+esc(className(selClass))+'</h2><div class="stack">'
   +(posts.map(function(p){
     var com=replies.filter(function(r){return r.replyTo===p.id}).slice().reverse();
     return '<div class="item"><strong>'+esc(nameOf(p.authorId))+'</strong> <span class="muted small">'+fmtDT(p.createdAt)+'</span><p style="margin:6px 0;white-space:pre-wrap">'+esc(p.text)+"</p>"
      +com.map(function(r){return '<div class="attach" style="align-items:flex-start">💬 <span><strong>'+esc(nameOf(r.authorId))+":</strong> "+esc(r.text)+"</span></div>"}).join("")
      +'<div class="row" style="margin-top:10px"><input type="text" id="comment-'+p.id+'" placeholder="Comentar…" style="flex:1;min-width:180px" aria-label="Seu comentário"><button type="button" class="btn secondary small" onclick="addComment(\''+p.id+'\')">Comentar</button></div></div>';
-   }).join("")||'<p class="muted">O mural desta turma ainda está quietinho. O primeiro aviso aparece aqui. 📌</p>')
+   }).join("")||'<p class="muted">Nenhum aviso publicado para esta turma.</p>')
   +'</div><div class="formbox"><h3>Novo aviso</h3><label for="post-text">Mensagem para a turma</label><textarea id="post-text" placeholder="Escreva o aviso…"></textarea>'
   +'<p><button type="button" class="btn" onclick="createPost()">Publicar no mural</button></p></div></div>';
- var newClass='<div class="card span12"><h2>➕ Nova turma</h2><p class="muted">Crie uma turma onde você é o(a) professor(a). Alunos entram por convite da escola.</p>'
+ var newClass='<div class="card span12"><h2>Nova turma</h2><p class="muted">Crie uma turma onde você é o(a) professor(a). Alunos entram por convite da escola.</p>'
   +classCodeGuideHTML()
   +'<div class="grid" style="gap:0 16px"><div class="span6"><label for="nc-name">Nome da turma</label><input type="text" id="nc-name" placeholder="Ex.: Inglês 1A"></div>'
   +'<div class="span6"><label for="nc-desc">Descrição</label><input type="text" id="nc-desc" placeholder="Ex.: Seg · Qua · Sex às 20h40"></div></div>'
@@ -6950,7 +6952,7 @@ function previewModalHTML(){
   :'<button type="button" class="btn secondary" onclick="openAttachment(\''+encArg(p.path)+'\')">Abrir / baixar</button>';
  return '<div class="modalBackdrop previewBackdrop" onclick="if(event.target===this)closeFilePreview()">'
   +'<div class="modalCard previewCard" role="dialog" aria-modal="true" aria-labelledby="preview-title">'
-  +'<div class="modalHead"><div><h2 id="preview-title">👁️ Prévia</h2><p class="muted small" style="word-break:break-word">'+esc(p.name)+"</p></div>"
+  +'<div class="modalHead"><div><h2 id="preview-title">Prévia</h2><p class="muted small" style="word-break:break-word">'+esc(p.name)+"</p></div>"
   +'<button type="button" class="modalClose" id="preview-close-btn" onclick="closeFilePreview()" aria-label="Fechar prévia">✕</button></div>'
   +'<div class="previewBody">'+body+"</div>"
   +'<div class="modalActions">'+openBtn+'<button type="button" class="btn" onclick="closeFilePreview()">Fechar</button></div>'
@@ -6980,7 +6982,7 @@ function viewAulas(){
      ?'<div class="notice" style="margin-top:12px">📝 Rascunho — só você vê. A aluna só enxerga depois que publicar.</div>'
       +(deletingDraftId===l.id
         ?'<div class="row" style="margin-top:12px"><span style="font-weight:900">Excluir este rascunho?</span><button type="button" class="btn danger small" onclick="deleteDraft(\''+l.id+'\')">Excluir</button><button type="button" class="btn secondary small" onclick="cancelDeleteDraft()">Cancelar</button></div>'
-        :'<div class="row" style="margin-top:12px"><button type="button" class="btn small" onclick="continueDraft(\''+l.id+'\')">✏️ Continuar rascunho</button><button type="button" class="btn dangerGhost small" onclick="openDeleteDraft(\''+l.id+'\')">🗑️ Excluir rascunho</button></div>')
+        :'<div class="row" style="margin-top:12px"><button type="button" class="btn small" onclick="continueDraft(\''+l.id+'\')">Continuar rascunho</button><button type="button" class="btn dangerGhost small" onclick="openDeleteDraft(\''+l.id+'\')">Excluir rascunho</button></div>')
      :'<div class="row" style="margin-top:12px"><button type="button" class="btn meet small" onclick="startMeeting(\''+l.id+'\')">Entrar na reunião</button><button type="button" class="btn secondary small" onclick="copyLessonLink(\''+l.id+'\')">Copiar link</button><button type="button" class="btn secondary small" onclick="exportLessonFlashcards(\''+l.id+'\')" title="Baixar o vocabulário e as frases desta aula em Markdown (frente/verso), para importar nos flashcards">🃏 Flashcards (.md)</button>'
       +(teach&&l.status!=="realizada"?'<button type="button" class="btn secondary small" onclick="markLessonDone(\''+l.id+'\')">Marcar como realizada</button>':"")
       +(teach?'<button type="button" class="btn secondary small" onclick="diaryFromLesson(\''+l.id+'\')">Registrar no diário</button>':"")
@@ -6990,7 +6992,7 @@ function viewAulas(){
  var form=isTeacher(selClass)
   ?wizardHTML()
   :'<div class="notice" style="margin-top:14px">Você é aluno(a) nesta turma — as aulas de '+esc(classSubject().label)+' aparecem aqui quando o(a) professor(a) publicar.</div>';
- return '<div class="grid"><div class="card span12"><h2>📚 Aulas — '+esc(classSubject().flag+" "+className(selClass))+'</h2><div class="stack">'
+ return '<div class="grid"><div class="card span12"><h2>Aulas — '+esc(classSubject().flag+" "+className(selClass))+'</h2><div class="stack">'
   +(items||'<p class="muted">Ainda não tem aula de '+esc(classSubject().label)+' por aqui. Quando a primeira for marcada, ela aparece neste cantinho. 📚</p>')+"</div>"+form+"</div>"+slidesCardHTML()+"</div>";
 }
 async function markLessonDone(id){
@@ -7182,7 +7184,7 @@ function missionsCardHTML(){
    if(teach){
     pill='<span class="pill">'+(a.submissions.length?a.submissions.length+" entrega(s)":"publicada · sem entregas")+"</span>";
     btns='<button type="button" class="btn secondary small" onclick="openMissionActivity(\''+esc(a.id)+'\')">Ver entregas</button>'
-     +'<button type="button" class="btn secondary small" onclick="copyMissionLink('+m.n+')">🔗 Link do QR</button>';
+     +'<button type="button" class="btn secondary small" onclick="copyMissionLink('+m.n+')">Link do QR</button>';
    }else{
     var s=mySubmission(a),st=activityStatus(a);
     if(s)done++;
@@ -7193,7 +7195,7 @@ function missionsCardHTML(){
   }else{
    pill='<span class="pill">'+(teach?"não publicada":"ainda não liberada")+"</span>";
    if(teach)btns='<button type="button" class="btn small"'+(missionPublishing?" disabled":"")+' onclick="publishMission('+m.n+')">'+(missionPublishing?"Publicando…":"Publicar missão")+"</button>"
-    +'<button type="button" class="btn secondary small" onclick="copyMissionLink('+m.n+')">🔗 Link do QR</button>';
+    +'<button type="button" class="btn secondary small" onclick="copyMissionLink('+m.n+')">Link do QR</button>';
   }
   return '<div class="missionRow"><div class="missionNum'+(numDone?" done":"")+'" aria-hidden="true">'+(numDone?"✓":m.n)+"</div>"
    +'<div class="missionMain"><strong>Unidade '+m.n+" — "+esc(m.unit)+'</strong><small>'+esc(m.pt)+" · vale 10 pontos</small></div>"
@@ -7201,7 +7203,7 @@ function missionsCardHTML(){
  }).join("");
  var missing=8-published;
  return '<div class="card span12" style="margin-bottom:16px">'
-  +'<div class="actHead"><div><h2>📖 Missões da apostila — Ano 1 de Inglês</h2>'
+  +'<div class="actHead"><div><h2>Missões da apostila — Ano 1 de Inglês</h2>'
   +'<p class="muted" style="margin:4px 0 0">'
   +(teach
     ?"Uma missão por unidade, pronta para o QR code da apostila. Publique a missão quando pedir para o aluno fazer — a entrega aparece aqui embaixo, junto das outras atividades, para corrigir. "+published+" de 8 publicadas nesta turma."
@@ -7220,8 +7222,8 @@ function viewAtividades(){
   var teach=isTeacher(a.classId),mine=mySubmission(a);
   var actions=teach
    ?'<div class="activityActions">'+statusPill(activityStatus(a))
-    +'<button type="button" class="btn secondary small" onclick="openEditActivity(\''+esc(a.id)+'\')">✏️ Editar</button>'
-    +'<button type="button" class="btn dangerGhost small" onclick="openDeleteActivity(\''+esc(a.id)+'\')">🗑️ Excluir</button></div>'
+    +'<button type="button" class="btn secondary small" onclick="openEditActivity(\''+esc(a.id)+'\')">Editar</button>'
+    +'<button type="button" class="btn dangerGhost small" onclick="openDeleteActivity(\''+esc(a.id)+'\')">Excluir</button></div>'
    :statusPill(activityStatus(a));
   var head='<div class="row between"><h3>'+esc(a.title)+'</h3>'+actions+"</div>"
    +'<p class="muted small" style="margin:2px 0">'+esc(className(a.classId))+(a.dueAt?" · prazo: "+fmtDT(a.dueAt):"")+" · vale "+a.points+" pontos</p>"
@@ -7256,7 +7258,7 @@ function viewAtividades(){
   :'<p class="muted">Nenhuma atividade para entregar por enquanto. Aproveita para treinar a pronúncia um pouquinho? 🎙️</p>';
  return '<div class="grid">'+missionsCardHTML()+'<div class="card span12">'
   +missionPreviewHTML()
-  +'<div class="actHead"><h2>✏️ Atividades — '+esc(classSubject().flag+" "+className(selClass))+'</h2>'
+  +'<div class="actHead"><h2>Atividades — '+esc(classSubject().flag+" "+className(selClass))+'</h2>'
   +(canCreate?'<button type="button" class="btn newActivityBtn" id="new-activity-btn" onclick="openNewActivity()">+ Nova atividade</button>':"")
   +'</div><div class="stack">'
   +(items||empty)+"</div></div></div>"
@@ -7287,7 +7289,7 @@ function activityModalHTML(){
  var time=editing&&editing.dueAt?fmtTime(editing.dueAt):"23:59";
  return '<div class="modalBackdrop" onclick="if(event.target===this)closeActivityModal()">'
   +'<div class="modalCard" role="dialog" aria-modal="true" aria-labelledby="activity-modal-title">'
-  +'<div class="modalHead"><div><h2 id="activity-modal-title">'+(editing?"✏️ Editar atividade":"➕ Nova atividade")+"</h2>"
+  +'<div class="modalHead"><div><h2 id="activity-modal-title">'+(editing?"Editar atividade":"Nova atividade")+"</h2>"
   +'<p class="muted small">'+(editing?"Altere o que precisar e salve. As entregas já feitas continuam aqui.":"Preencha e publique para a turma.")+"</p></div>"
   +'<button type="button" class="modalClose" id="activity-close-btn" onclick="closeActivityModal()" aria-label="Fechar">✕</button></div>'
   +'<form onsubmit="saveActivity(event)">'
@@ -7319,7 +7321,7 @@ function deleteActivityModalHTML(){
  if(!a||!isTeacher(a.classId))return "";
  return '<div class="modalBackdrop" onclick="if(event.target===this)closeDeleteActivity()">'
   +'<div class="modalCard" role="alertdialog" aria-modal="true" aria-labelledby="delete-activity-title" aria-describedby="delete-activity-desc">'
-  +'<div class="modalHead"><div><h2 id="delete-activity-title">🗑️ Excluir atividade?</h2>'
+  +'<div class="modalHead"><div><h2 id="delete-activity-title">Excluir atividade?</h2>'
   +'<p class="muted" id="delete-activity-desc">Você vai excluir <strong>“'+esc(a.title)+'”</strong> da turma '+esc(className(a.classId))+'. As entregas e correções desta atividade também serão apagadas. Não dá para desfazer.</p></div>'
   +'<button type="button" class="modalClose" onclick="closeDeleteActivity()" aria-label="Fechar">✕</button></div>'
   +'<div class="modalActions"><button type="button" class="btn secondary" id="delete-cancel-btn" onclick="closeDeleteActivity()">Cancelar</button>'
@@ -7443,7 +7445,7 @@ function viewDiario(){
  }).join("");
  var lessonOpts='<option value="">— sem aula ligada —</option>'+selItems(state.lessons).filter(function(l){return isTeacher(l.classId)&&!isDraftLesson(l)}).map(function(l){return '<option value="'+l.id+'">'+esc(l.title)+" ("+esc(className(l.classId))+")</option>"}).join("");
  var form=isTeacher(selClass)
-  ?'<div class="formbox"><h3>➕ Registrar aula no diário — '+esc(className(selClass))+'</h3>'
+  ?'<div class="formbox"><h3>Registrar aula no diário — '+esc(className(selClass))+'</h3>'
    +'<label for="nd-class">Turma</label><select id="nd-class">'+classOptions(selClass,true)+"</select>"
    +'<label for="nd-lesson">Aula (opcional)</label><select id="nd-lesson">'+lessonOpts+"</select>"
    +'<div class="grid" style="gap:0 16px"><div class="span6"><label for="nd-date">Data</label><input type="date" id="nd-date" value="'+todayISO()+'"></div>'
@@ -7458,7 +7460,7 @@ function viewDiario(){
   :'<div class="notice" style="margin-top:14px">O diário é preenchido pelo(a) professor(a) depois de cada aula — você acompanha aqui.</div>';
  var autoAtt=(state.attendance||[]).filter(inSelClass)
   .slice().sort(function(a,b){return String(b.joinedAt||"").localeCompare(String(a.joinedAt||""))}).slice(0,10);
- var autoBlock='<h3 style="margin:4px 0 10px">✓ Presença automática nas reuniões</h3>'
+ var autoBlock='<h3 style="margin:4px 0 10px">Presença automática nas reuniões</h3>'
   +(autoAtt.length
    ?'<div class="stack" style="margin-bottom:18px">'+autoAtt.map(function(a){
       var l=lessonById(a.lessonId);
@@ -7466,7 +7468,7 @@ function viewDiario(){
        +'<p class="muted small" style="margin:4px 0 0">Entrou na reunião'+(l?' da aula “'+esc(l.title)+'”':"")+" em "+esc(fmtDT(a.joinedAt))+".</p></div>";
      }).join("")+"</div>"
    :'<p class="muted" style="margin-bottom:18px">Ninguém entrou numa reunião desta turma ainda. Ao entrar na sala da aula, a presença é marcada aqui automaticamente, com o horário.</p>');
- return '<div class="grid"><div class="card span12"><h2>📓 Diário de classe — '+esc(classSubject().flag+" "+className(selClass))+'</h2>'
+ return '<div class="grid"><div class="card span12"><h2>Diário de classe — '+esc(classSubject().flag+" "+className(selClass))+'</h2>'
   +'<p class="muted">Frequência em '+esc(className(selClass))+": <strong>"+freqPct()+"%</strong> "
   +'<span class="small">(conta o diário e a presença automática de quem entrou na reunião)</span></p>'
   +'<div class="progress" style="margin-bottom:16px"><i style="width:'+freqPct()+'%"></i></div>'
@@ -7516,7 +7518,7 @@ function viewOral(){
  var phrase=phrases[oralSel.phraseIdx];
  var sc=oralSel.score;
  var myTests=selItems(state.oralTests).filter(function(o){return o.studentId===me.id});
- var listHTML='<div class="card span12"><h2>🎯 Meus testes — '+esc(subj.flag+" "+className(selClass))+'</h2><div class="stack">'
+ var listHTML='<div class="card span12"><h2>Meus testes — '+esc(subj.flag+" "+className(selClass))+'</h2><div class="stack">'
    +(myTests.map(function(o){
      return '<div class="item"><div class="row between"><h3>'+esc(o.title)+'</h3>'
       +(o.grade!=null?'<span class="pill mint">nota '+o.grade+" / 10</span>":o.score!=null?'<span class="pill sky">acerto '+Math.round(o.score)+"%</span>":'<span class="pill peach">pendente</span>')+"</div>"
@@ -7526,13 +7528,13 @@ function viewOral(){
     }).join("")||'<p class="muted">Nenhum teste de pronúncia para você ainda — enquanto isso, treine com as frases de prática em '+esc(subj.label)+' aqui embaixo. 🎙️👇</p>')
    +"</div></div>";
  var doneCount=Object.keys(oralSel.results).length;
- var practice='<div class="card span12"><h2>🎙️ '+(currentOralTest()?esc(currentOralTest().title):"Prática de pronúncia")+" — "+esc(subj.flag+" "+subj.label)+"</h2>"
+ var practice='<div class="card span12"><h2>'+(currentOralTest()?esc(currentOralTest().title):"Prática de pronúncia")+" — "+esc(subj.flag+" "+subj.label)+"</h2>"
   +'<p class="muted">Frase '+(oralSel.phraseIdx+1)+" de "+phrases.length+(doneCount?" · "+doneCount+" frase(s) feita(s)":"")+" — ouça, repita no microfone e veja seu acerto. O reconhecimento de voz está em <strong>"+esc(subj.label)+" ("+subj.lang+")</strong>, a matéria da turma selecionada.</p>"
   +'<div class="bigPhrase" lang="'+subj.lang+'">'+esc(phrase)+"</div>"
-  +'<div class="row" style="margin:14px 0"><button type="button" class="btn secondary" onclick="speakPhrase()">🔊 Ouvir a frase</button>'
+  +'<div class="row" style="margin:14px 0"><button type="button" class="btn secondary" onclick="speakPhrase()">Ouvir a frase</button>'
   +(oralSel.listening
-    ?'<button type="button" class="btn" onclick="stopOral()">⏹️ Parar</button><span class="pill rose">ouvindo… fale agora</span>'
-    :'<button type="button" class="btn" onclick="startOral()">🎙️ Falar no microfone</button>')
+    ?'<button type="button" class="btn" onclick="stopOral()">⏹Parar</button><span class="pill rose">ouvindo… fale agora</span>'
+    :'<button type="button" class="btn" onclick="startOral()">Falar no microfone</button>')
   +'<button type="button" class="btn secondary" onclick="oralPrev()">← Anterior</button>'
   +'<button type="button" class="btn secondary" onclick="oralNext()">Próxima →</button></div>'
   +(oralSel.error?micErrorHTML(oralSel.error):"")
@@ -7541,7 +7543,7 @@ function viewOral(){
   +'<div class="formbox"><label for="oral-typed">Sem microfone? Digite o que você falou</label>'
   +'<div class="row"><input type="text" id="oral-typed" lang="'+subj.lang+'" placeholder="Digite a frase…" style="flex:1;min-width:200px"><button type="button" class="btn secondary" onclick="validateTyped()">Conferir</button></div></div>'
   +(currentOralTest()&&doneCount>=phrases.length
-    ?'<p style="margin-top:16px"><button type="button" class="btn" onclick="finishOralTest()">Enviar teste ✓</button></p>'
+    ?'<p style="margin-top:16px"><button type="button" class="btn" onclick="finishOralTest()">Enviar teste </button></p>'
     :currentOralTest()?'<p class="muted small" style="margin-top:12px">Faça todas as frases para enviar o teste.</p>'
     :doneCount?'<p style="margin-top:16px"><button type="button" class="btn secondary" onclick="savePractice()">Salvar esta prática</button></p>':"")
   +"</div>";
@@ -7807,7 +7809,7 @@ function viewProvas(){
    +' <button type="button" class="btn small secondary" onclick="loadExams()">Tentar de novo</button></div></div>';
  if(teachClasses.length){
   var teacherExams=selExams().filter(function(e){return isTeacher(e.classId)});
-  html+='<div class="card span12"><div class="actHead"><h2>📝 Provas — '
+  html+='<div class="card span12"><div class="actHead"><h2>Provas — '
    +esc(classSubject().flag+" "+className(selClass))+"</h2>"
    +'<button type="button" class="btn newActivityBtn" onclick="toggleExamForm()">'
    +(examFormOpen?"Fechar":"➕ Criar / aplicar prova")+"</button></div>"
@@ -7821,7 +7823,7 @@ function viewProvas(){
   var studentExams=selExams().filter(function(e){
    return e.status==="published"&&studentClasses.some(function(c){return c.id===e.classId});
   });
-  html+='<div class="card span12"><h2>📝 Suas provas — '
+  html+='<div class="card span12"><h2>Suas provas — '
    +esc(classSubject().flag+" "+className(selClass))+"</h2>"
    +'<div class="stack">'
    +(studentExams.map(examStudentCardHTML).join("")
@@ -7829,12 +7831,12 @@ function viewProvas(){
    +"</div></div>";
  }
  if(!teachClasses.length&&!studentClasses.length)
-  html+='<div class="card span12"><h2>📝 Provas</h2><p class="muted">Neste idioma você ainda não tem turma para aplicar ou fazer prova.</p></div>';
+  html+='<div class="card span12"><h2>Provas</h2><p class="muted">Neste idioma você ainda não tem turma para aplicar ou fazer prova.</p></div>';
  return html+"</div>";
 }
 function examTeacherCardHTML(e){
  var graded=e.submissions.filter(function(s){return s.grade!=null}).length;
- var head='<div class="row between"><h3>📝 '+esc(e.title)+"</h3>"
+ var head='<div class="row between"><h3>'+esc(e.title)+"</h3>"
   +'<span class="row" style="gap:6px">'+examStatusPill(e,null)
   +(e.status==="published"
     ?'<span class="pill sky">'+e.submissions.length+" entrega(s) · "+graded+" corrigida(s)</span>":"")
@@ -7846,8 +7848,8 @@ function examTeacherCardHTML(e){
     +'<button type="button" class="btn danger small" onclick="deleteExam(\''+e.id+'\')">Excluir</button>'
     +'<button type="button" class="btn secondary small" onclick="examDeletingId=null;render()">Cancelar</button></div>'
    :'<div class="row" style="margin-top:10px">'
-    +'<button type="button" class="btn small" onclick="publishExam(\''+e.id+'\')">📣 Publicar para a turma</button>'
-    +'<button type="button" class="btn dangerGhost small" onclick="examDeletingId=\''+e.id+'\';render()">🗑️ Excluir rascunho</button></div>';
+    +'<button type="button" class="btn small" onclick="publishExam(\''+e.id+'\')">Publicar para a turma</button>'
+    +'<button type="button" class="btn dangerGhost small" onclick="examDeletingId=\''+e.id+'\';render()">Excluir rascunho</button></div>';
  }else if(e.status==="published"){
   actions=examDeletingId===e.id
    ?'<div class="notice" style="margin-top:10px">⚠️ <strong>Apagar esta prova publicada?</strong><br>'
@@ -7857,7 +7859,7 @@ function examTeacherCardHTML(e){
     +'<button type="button" class="btn danger small" onclick="deleteExam(\''+e.id+'\')">Sim, apagar tudo</button>'
     +'<button type="button" class="btn secondary small" onclick="examDeletingId=null;render()">Cancelar</button></div>'
    :'<div class="row" style="margin-top:10px">'
-    +'<button type="button" class="btn dangerGhost small" onclick="examDeletingId=\''+e.id+'\';render()">🗑️ Apagar prova</button></div>';
+    +'<button type="button" class="btn dangerGhost small" onclick="examDeletingId=\''+e.id+'\';render()">Apagar prova</button></div>';
  }
  var questions='<details style="margin-top:10px"><summary>Ver questões ('+e.questions.length+")</summary>"
   +e.questions.map(function(q,i){
@@ -7937,7 +7939,7 @@ function examGradingHTML(e,s){
 }
 function examStudentCardHTML(e){
  var mine=myExamSubmission(e);
- var head='<div class="row between"><h3>📝 '+esc(e.title)+"</h3>"+examStatusPill(e,mine)+"</div>"
+ var head='<div class="row between"><h3>'+esc(e.title)+"</h3>"+examStatusPill(e,mine)+"</div>"
   +examMetaHTML(e);
  var body="";
  if(mine){
@@ -8057,7 +8059,7 @@ function removeExamQuestion(i){
 function examFormHTML(){
  var d=examDraft||newExamDraft();examDraft=d;
  var letters=["A","B","C","D"];
- return '<div class="formbox" style="margin-bottom:16px"><h3>➕ Criar / aplicar prova — '+esc(className(selClass))+"</h3>"
+ return '<div class="formbox" style="margin-bottom:16px"><h3>Criar / aplicar prova — '+esc(className(selClass))+"</h3>"
   +'<label for="ex-title">Título</label><input type="text" id="ex-title" placeholder="Ex.: Prova da Unidade 1 — About me" value="'+esc(d.title)+'">'
   +'<label for="ex-instructions">Instruções (opcional)</label><textarea id="ex-instructions" placeholder="Ex.: Responda com calma, sem consultar a apostila.">'+esc(d.instructions)+"</textarea>"
   +'<div class="grid" style="gap:0 16px"><div class="span4"><label for="ex-due">Prazo (opcional)</label><input type="date" id="ex-due" value="'+esc(d.due)+'"></div>'
@@ -8065,7 +8067,7 @@ function examFormHTML(){
   +'<div class="span4"><label for="ex-points">Nota máxima</label><input type="number" id="ex-points" min="1" max="100" step="0.5" value="'+esc(d.points)+'" oninput="updateExamPointsHint()"></div></div>'
   +d.questions.map(function(q,i){
    return '<div class="item" style="margin-top:14px"><div class="row between"><strong>Questão '+(i+1)+"</strong>"
-    +'<button type="button" class="btn dangerGhost small" onclick="removeExamQuestion('+i+')">🗑️ Remover</button></div>'
+    +'<button type="button" class="btn dangerGhost small" onclick="removeExamQuestion('+i+')">Remover</button></div>'
     +'<div class="grid" style="gap:0 16px"><div class="span8"><label for="exq-kind-'+i+'">Tipo</label>'
     +'<select id="exq-kind-'+i+'" onchange="syncExamDraft();render()">'
     +'<option value="multiple"'+(q.kind==="multiple"?" selected":"")+">Múltipla escolha</option>"
@@ -8088,8 +8090,8 @@ function examFormHTML(){
     +"</div>";
   }).join("")
   +'<div class="row" style="margin-top:14px">'
-  +'<button type="button" class="btn secondary small" onclick="addExamQuestion(\'multiple\')">➕ Múltipla escolha</button>'
-  +'<button type="button" class="btn secondary small" onclick="addExamQuestion(\'text\')">➕ Dissertativa</button></div>'
+  +'<button type="button" class="btn secondary small" onclick="addExamQuestion(\'multiple\')">Múltipla escolha</button>'
+  +'<button type="button" class="btn secondary small" onclick="addExamQuestion(\'text\')">Dissertativa</button></div>'
   +'<p class="muted small" id="ex-points-hint" style="margin:14px 0 0"></p>'
   +'<div class="row" style="margin-top:10px">'
   +'<button type="button" class="btn" onclick="saveExam(true)"'+(examSaving?" disabled":"")+">"
@@ -8275,7 +8277,7 @@ async function gradeExamSubmission(examId,subId){
 function slidesCardHTML(){
  var withSlides=visibleLessons(selItems(state.lessons)).filter(function(l){return safeUrl(l.presentationLink)});
  var items=withSlides.map(function(l){
-  return '<div class="item"><h3>🖥️ '+esc(l.title)+'</h3><p class="muted small">'+esc(className(l.classId))+(l.scheduledAt?" · "+fmtDT(l.scheduledAt):"")+"</p>"
+  return '<div class="item"><h3>'+esc(l.title)+'</h3><p class="muted small">'+esc(className(l.classId))+(l.scheduledAt?" · "+fmtDT(l.scheduledAt):"")+"</p>"
    +'<div class="row"><a class="btn small" href="'+esc(safeUrl(l.presentationLink))+'" target="_blank" rel="noopener">Abrir slides</a></div></div>';
  }).join("");
  var form=isTeacher(selClass)
@@ -8286,7 +8288,7 @@ function slidesCardHTML(){
    +'<p><button type="button" class="btn" onclick="createPresentation()">Salvar slides</button></p>'
    +'<p class="muted small">Os slides ficam ligados a uma aula com o mesmo título — você também pode colar o link direto no formulário de nova aula. Na reunião, eles aparecem em <strong>Compartilhar → Slides da escola</strong>.</p></div></details>'
   :"";
- return '<div class="card span12"><h2>🖥️ Slides das aulas — '+esc(classSubject().flag+" "+className(selClass))+'</h2><div class="stack">'
+ return '<div class="card span12"><h2>Slides das aulas — '+esc(classSubject().flag+" "+className(selClass))+'</h2><div class="stack">'
   +(items||'<p class="muted">Nenhum slide guardado ainda. Os slides das aulas ficam aqui para rever quando quiser. 🖥️</p>')+"</div>"+form+"</div>";
 }
 async function createPresentation(){
@@ -8318,7 +8320,7 @@ function viewBoletim(){
  }).join("");
  return '<div class="grid">'
   +(examError?'<div class="card span12"><div class="errorBox">'+esc(examError)+' <button type="button" class="btn small secondary" onclick="loadExams()">Tentar de novo</button></div></div>':"")
-  +'<div class="card span8"><h2>🏅 Boletim — '+esc(classSubject().flag+" "+className(selClass))+'</h2>'
+  +'<div class="card span8"><h2>Boletim — '+esc(classSubject().flag+" "+className(selClass))+'</h2>'
   +(grades.length
     ?'<table><thead><tr><th>Avaliação</th><th>Nota</th><th>Data</th></tr></thead><tbody>'+rows+"</tbody></table>"
      +'<div class="chartBars">'+bars+"</div>"
@@ -8360,7 +8362,7 @@ function viewCalendario(){
     +(e.lessonId?'<button type="button" class="btn meet" onclick="startMeeting(\''+e.lessonId+'\')">Entrar na reunião</button><button type="button" class="btn secondary" onclick="copyLessonLink(\''+e.lessonId+'\')">Copiar link</button>':"")+"</div>"}).join("")||'<p class="muted">Nada neste dia.</p>')
   +"</div>"
   +(isTeacher(selClass)
-    ?'<div class="formbox"><h3>➕ Agendar aula / reunião — '+esc(className(selClass))+'</h3>'
+    ?'<div class="formbox"><h3>Agendar aula / reunião — '+esc(className(selClass))+'</h3>'
      +'<label for="nm-class">Turma</label><select id="nm-class">'+classOptions(selClass,true)+"</select>"
      +'<label for="nm-title">Título</label><input type="text" id="nm-title" placeholder="Ex.: Mini-aula da turma">'
      +'<label for="nm-date">Data</label><input type="date" id="nm-date" value="'+calSel+'">'
@@ -8368,7 +8370,7 @@ function viewCalendario(){
      +'<p><button type="button" class="btn" onclick="createMeeting()">Agendar</button></p></div>'
     :"")
   +"</div>";
- return '<div class="calLayout"><div class="card"><div class="row between"><h2 style="text-transform:capitalize">🗓️ '+esc(monthName)+'</h2>'
+ return '<div class="calLayout"><div class="card"><div class="row between"><h2 style="text-transform:capitalize">'+esc(monthName)+'</h2>'
   +'<div class="row"><button type="button" class="btn secondary small" onclick="calMove(-1)">← Mês anterior</button>'
   +'<button type="button" class="btn secondary small" onclick="calMove(1)">Próximo mês →</button></div></div>'
   +'<div class="calWeek"><span>dom</span><span>seg</span><span>ter</span><span>qua</span><span>qui</span><span>sex</span><span>sáb</span></div>'
@@ -8470,7 +8472,7 @@ function viewSync(){
    +'<button type="button" class="btn" onclick="startMfaEnroll()">Ativar verificação em duas etapas</button>';
  }
  return '<div class="grid">'
-  +'<div class="card span6 profileCard"><h2>👤 Meu perfil</h2>'
+  +'<div class="card span6 profileCard"><h2>Meu perfil</h2>'
   +(photoError?'<div class="errorBox" style="margin-bottom:12px">'+esc(photoError)+"</div>":"")
   +photoBlock
   +'<label for="profile-name">Nome</label><input type="text" id="profile-name" value="'+esc(myName())+'">'
@@ -8479,7 +8481,7 @@ function viewSync(){
   +'<h3 style="margin-top:22px">Trocar senha</h3>'
   +pwField("change-password","Nova senha","new-password","Pelo menos 10 caracteres")
   +'<p><button type="button" class="btn secondary" onclick="changePassword()">Trocar senha</button></p></div>'
-  +'<div class="card span6"><h2>🔐 Segurança</h2>'+mfaBlock
+  +'<div class="card span6"><h2>Segurança</h2>'+mfaBlock
   +'<h3 style="margin-top:22px">Contas neste aparelho</h3>'
   +'<p class="muted small">'+(rememberPref?"Suas contas ficam lembradas só neste aparelho: toque em “Trocar de conta” para mudar de professor(a) para aluno(a) sem digitar a senha. Em aparelho de outra pessoa, esqueça sua conta no seletor (×) ao terminar.":"“Lembrar minhas contas” está desligado: ao fechar a aba, será preciso entrar de novo.")+"</p>"
   +'<div class="stack"><button type="button" class="btn" onclick="openAccountSwitcher()">⇄ Trocar de conta</button>'
@@ -8489,7 +8491,7 @@ function viewSync(){
   +themeCardHTML()
   +installCardHTML()
   +pushCardHTML()
-  +'<div class="card span12"><h2>💾 Backup dos dados visíveis</h2>'
+  +'<div class="card span12"><h2>Backup dos dados visíveis</h2>'
   +'<p class="muted">Baixe um arquivo JSON com tudo o que você vê na escola: turmas, aulas, atividades, provas, dúvidas, entregas, diário, mural e testes orais. Guarde fora da plataforma (drive, pen drive) — recomendamos uma vez por semana.</p>'
   +'<div class="row"><button type="button" class="btn" onclick="exportJSON()">Exportar backup (JSON)</button>'
   +'<button type="button" class="btn secondary" onclick="refresh()">Atualizar dados agora</button></div>'
@@ -8498,7 +8500,7 @@ function viewSync(){
 }
 function installCardHTML(){
  var installed=isStandaloneApp();
- return '<div class="card span12" id="ajustes-instalar"><h2>📱 Instalar a escola no celular</h2>'
+ return '<div class="card span12" id="ajustes-instalar"><h2>Instalar a escola no celular</h2>'
   +'<p class="muted">Deixe a escola como um app de verdade: ícone da hieninha na tela inicial e abertura em tela cheia, sem precisar procurar o link no navegador.</p>'
   +(installed?'<p><span class="pill mint">✓ já instalada neste aparelho</span></p>':"")
   +(!installed&&deferredInstallPrompt?'<p><button type="button" class="btn" onclick="installSchoolApp()">Instalar agora</button></p>':"")
@@ -8645,9 +8647,9 @@ function pushCardHTML(){
   statusHTML='<p class="muted">Verificando o estado neste aparelho…</p>';
  }else{
   statusHTML='<p><span class="pill peach">desativadas neste aparelho</span></p>';
-  actionHTML='<button type="button" class="btn" '+(busy?"disabled":"")+' onclick="enablePush()">'+(busy?"Ativando…":"🔔 Ativar notificações neste aparelho")+"</button>";
+  actionHTML='<button type="button" class="btn" '+(busy?"disabled":"")+' onclick="enablePush()">'+(busy?"Ativando…":"Ativar notificações neste aparelho")+"</button>";
  }
- return '<div class="card span12" id="ajustes-notificacoes"><h2>🔔 Notificações no celular</h2>'
+ return '<div class="card span12" id="ajustes-notificacoes"><h2>Notificações no celular</h2>'
   +'<p class="muted">Receba os avisos da escola (aula marcada, atividade corrigida, recado no mural) direto na tela do celular, mesmo com o app fechado — além do sininho e do e-mail. Vale só para este aparelho e para a conta que está aberta; se quiser nas duas contas, ative em cada uma.</p>'
   +statusHTML
   +(pushState.error?'<div class="errorBox" style="margin:12px 0">'+esc(pushState.error)+"</div>":"")
@@ -8692,7 +8694,7 @@ function monthReportHTML(){
  var presText=totalPres
   ?"Presença no mês: "+(present+autoCount)+" presente(s)"+(autoCount?" ("+autoCount+" pela entrada na reunião)":"")+" · "+absent+" falta(s) · "+justified+" justificada(s), em "+totalPres+" registro(s)."
   :"Sem registro de presença neste mês ainda — ele aparece quando o diário for preenchido ou a aluna entrar na reunião.";
- return '<div class="card span12"><h2>📅 Relatório de '+esc(monthLabel)+" — "+esc(classSubject().flag+" "+className(selClass))+"</h2>"
+ return '<div class="card span12"><h2>Relatório de '+esc(monthLabel)+" — "+esc(classSubject().flag+" "+className(selClass))+"</h2>"
   +'<p class="muted">Como foi o mês até agora nesta turma: aulas dadas, presença e notas.</p>'
   +'<div class="kpis">'
   +'<div class="kpi"><b>'+given.length+'</b><span class="muted small">aulas dadas no mês</span></div>'
@@ -8771,7 +8773,7 @@ function exportLessonFlashcards(id){
  toast(cards.length+" flashcard(s) exportado(s) em Markdown! 🃏 Importe o arquivo nos seus flashcards.");
 }
 function themeCardHTML(){
- return '<div class="card span12"><h2>🎨 Tema da escola</h2>'
+ return '<div class="card span12"><h2>Tema da escola</h2>'
   +'<p class="muted">Escolha as cores do sistema do seu jeito, professor(a) ou aluno(a). A escolha fica salva na sua conta e vale em qualquer aparelho — ao entrar, a escola já abre no seu tema.</p>'
   +'<div class="themeGrid" role="group" aria-label="Opções de tema">'
   +THEMES.map(function(t){
@@ -9303,6 +9305,33 @@ tbody tr:hover{background:rgba(124,58,237,.05)}
 .modalBackdrop{backdrop-filter:blur(2px)}
 @media(max-width:640px){.card,.panel,.box{border-radius:10px!important}th,td{padding:8px!important}.btn,button.btn{min-height:42px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+<style id="ava-claro-20261221">
+/* AVA claro escola real: azul-marinho, branco, cinza claro */
+:root,html[data-theme]{--bg:#F8FAFC;--bg2:#F1F5F9;--glow1:transparent;--glow2:transparent;--sidebar-bg:#FFFFFF;--sidebar-border:#E2E8F0;--card-a:#FFFFFF;--card-b:#FFFFFF;--card-border:#E2E8F0;--item-bg:#F8FAFC;--item-border:#E2E8F0;--input-bg:#FFFFFF;--ink:#0F172A;--muted:#475569;--accent:#1E3A8A;--accent2:#1E3A8A;--accent-ink:#fff;--accent-soft:#DBEAFE;--accent-shadow:transparent;--highlight:#DBEAFE;--highlight-ink:#1E3A8A;--sel-a:#EFF6FF;--sel-b:#DBEAFE;--sel-ink:#1E3A8A;--sel-muted:#475569;--pill-bg:#EFF6FF;--pill-ink:#1E3A8A;--secondary-bg:#FFFFFF;--secondary-border:#CBD5E1;--nav-ink:#334155;--label-ink:#475569;--placeholder:#64748B;--auth-a:#1E3A8A;--auth-b:#172554;--auth-glow1:transparent;--auth-glow2:transparent;--form-bg:#FFFFFF;--notice-bg:#EFF6FF;--notice-border:#BFDBFE;--notice-ink:#1E3A8A;--transcript-bg:#F1F5F9;--logo-bg:#FFFFFF;--logo-border:#E2E8F0;--cal-small:#475569;--feature-bg:#FFFFFF;--feature-border:#E2E8F0;--peach:#1E3A8A;--peach2:#1E3A8A;--rose:#1E3A8A;--lilac:#1E3A8A;--line:#E2E8F0;--white:#FFFFFF;--card:#FFFFFF;--card2:#F8FAFC;--mint:#0F766E;--sky:#0369A1;--danger:#B91C1C;--ok:#15803D;--un-purple:#1E3A8A;--un-deep:#0F172A;--un-lav:#EFF6FF;color-scheme:light}
+html body{background:#F8FAFC!important;color:#0F172A!important;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif!important}
+.sidebar,.sideNav,.topbar,.card,.panel,.box,.modalCard,.formbox,.authCard,.moreSheet,.profileMenu,.notifPanel,.classMenu{background:#FFFFFF!important;border:1px solid #E2E8F0!important;box-shadow:none!important;color:#0F172A!important}
+.card,.panel,.box,.item,.kpi{border-radius:12px!important}
+.item,.kpi,.attach,.bigPhrase{background:#F8FAFC!important;border:1px solid #E2E8F0!important;box-shadow:none!important;color:#0F172A!important}
+h1,h2,h3,h4,strong{color:#0F172A}.muted,small,p{color:#475569}
+.btn:not(.secondary):not(.ghost),.btnPrimary,.primaryBtn,.ctaBtn,button[type=submit].btn{background:#1E3A8A!important;background-image:none!important;color:#fff!important;border:1px solid #1E3A8A!important;box-shadow:none!important}
+.btn.secondary,.btn.ghost{background:#fff!important;color:#1E3A8A!important;border:1px solid #CBD5E1!important;box-shadow:none!important}
+.sideNav button{color:#334155!important;background:transparent!important;box-shadow:none!important;border-radius:8px!important;font-size:15px!important;font-weight:600!important}
+.sideNav button:hover{background:#F1F5F9!important;color:#0F172A!important}
+.sideNav button.active,.navBtn.active,.tab.active{background:#1E3A8A!important;color:#fff!important;box-shadow:none!important}
+.sideNav button.active .sbIc{--ic-line:#fff;--ic-fill:#BFDBFE;--ic-acc:#F59E0B}
+.sideNav button[data-view="criancas"] .ic{color:#D97706}.sideNav button[data-view="criancas"].active{background:#FFFBEB!important;color:#92400E!important;box-shadow:inset 3px 0 0 #F59E0B!important}
+.navGroup{padding:16px 14px 5px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#64748B}
+.sideNav button[data-view="ajuda"]{margin-top:auto}
+input,select,textarea{background:#fff!important;border:1px solid #CBD5E1!important;color:#0F172A!important;box-shadow:none!important}
+input:focus,select:focus,textarea:focus{outline:2px solid #2563EB!important;border-color:#2563EB!important}
+a{color:#1E3A8A}.pill{background:#EFF6FF!important;color:#1E3A8A!important;border:1px solid #DBEAFE}
+table{background:#fff!important;color:#0F172A!important}th{background:#F8FAFC!important;color:#475569!important;border-bottom:1px solid #E2E8F0!important}td{border-bottom:1px solid #E2E8F0!important}
+.childWorld,.parentWorld{color:#0F172A}.childWorld .card,.parentWorld .card{background:#fff!important}
+.authSide{background:#1E3A8A!important}.authSide strong,.authSide h1,.authSide h2{color:#fff!important}.authSide p,.authSide small{color:#DBEAFE!important}
+.entryChoiceBtn.active{background:#1E3A8A!important;color:#fff!important}
+@media(max-width:900px){.navGroup{display:none!important}.sideNav button[data-view="ajuda"]{margin-top:0}}
+.shell.collapsed .navGroup{display:none!important}
 </style>
 </body>
 </html>
