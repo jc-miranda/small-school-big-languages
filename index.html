@@ -3767,6 +3767,7 @@ function publicTopHTML(){
   +'<button type="button" class="pubBtn" onclick="scrollToEnrollForm()">Aula grátis</button></div></header>';
 }
 function showcaseHTML(){
+ setTimeout(function(){window.sbZuriShown=true},0);
  var rows=[
   {k:"kids",h:"Crianças",lead:"SB Kids com a Zuri, até o A1.",txt:"Missões curtas para ouvir, tocar, jogar e falar, com progresso visível para os responsáveis."},
   {k:"teens",h:"Adolescentes",lead:"Inglês e Espanhol para ganhar confiança.",txt:"Conversação desde o começo e prática entre as aulas."},
@@ -3777,7 +3778,7 @@ function showcaseHTML(){
   +'<p class="pubLead">Inglês e Espanhol online, ao vivo e em turma pequena.</p>'
   +'<div class="pubCta"><button type="button" class="pubBtn pubBtnLg" onclick="scrollToEnrollForm()">Quero uma aula experimental grátis</button>'
   +'<small>A escola chama no WhatsApp para agendar.</small></div></div>'
-  +'<div class="pubPlate"><img src="/zuri-boas-vindas.webp" alt="Zuri, mascote da SB Kids, acenando" fetchpriority="high"></div>'
+  +'<div class="pubPlate'+(window.sbZuriShown?"":" pubZuriIn")+'"><img src="/zuri-boas-vindas.webp" alt="Zuri, mascote da SB Kids, acenando" fetchpriority="high"></div>'
   +'</section>'
   +'<section class="pubAud" id="publicos"><div class="pubInner">'
   +'<div class="pubSecHead"><h2>Para quem é</h2><p>Escolha quem vai aprender. A aula experimental é gratuita para todos.</p></div>'
@@ -3821,8 +3822,17 @@ function faqHTML(){
    POST /enrollment + Turnstile + WhatsApp + aceite LGPD. */
 var ENROLL_STEPS=7;
 function enrollGo(step){
+ var prevStep=enrollStep;
  enrollStep=Math.max(0,Math.min(ENROLL_STEPS-1,step));
- enrollError="";render();scrollToEnrollForm();
+ enrollError="";render();
+ var form=document.getElementById("enroll-form");
+ if(form&&prevStep!==enrollStep){
+  form.setAttribute("data-step-dir",enrollStep>prevStep?"fwd":"back");
+  form.classList.add("enrollStepIn");
+  var bar=form.querySelector(".enrollProgress i");
+  if(bar){var to=bar.style.width;bar.style.width=Math.round(((prevStep+1)/ENROLL_STEPS)*100)+"%";void bar.offsetWidth;bar.style.width=to}
+ }
+ scrollToEnrollForm();
  var q=document.querySelector("#enroll-form .enrollQuestion");
  if(q)q.focus({preventScroll:true});
 }
@@ -10588,6 +10598,25 @@ body:has(.pubPage) .wrap#app{max-width:1200px;margin:0 auto!important;padding-bo
  .pubFootRow .pubFootBtn{margin-left:0}
 }
 @media(prefers-reduced-motion:reduce){.pubBtn,.pubRow{transition:none}.pubBtn:active,.pubRow:active{transform:none}}
+</style>
+<style id="fase3-animacoes-2026-12-21">
+/* Animações com motivo (Emil): poucas, curtas, ease-out, e nenhuma
+   para quem pede menos movimento (sistema ou painel de acessibilidade). */
+@keyframes sbZuriIn{from{opacity:0;transform:translateX(-50%) translateY(18px) scale(.97)}to{opacity:1;transform:translateX(-50%)}}
+.pubZuriIn img{animation:sbZuriIn .42s cubic-bezier(.23,1,.32,1) .12s both}
+@keyframes sbStepFwd{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+@keyframes sbStepBack{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+.enrollStepIn[data-step-dir="fwd"]>:not(.enrollFlowTop):not(.enrollProgress):not(.errorBox){animation:sbStepFwd .2s cubic-bezier(.23,1,.32,1) both}
+.enrollStepIn[data-step-dir="back"]>:not(.enrollFlowTop):not(.enrollProgress):not(.errorBox){animation:sbStepBack .2s cubic-bezier(.23,1,.32,1) both}
+.enrollProgress i{transition:width .28s cubic-bezier(.23,1,.32,1)!important}
+/* Perguntas frequentes: abre e fecha suave onde o navegador suporta;
+   nos outros, abre na hora como antes. */
+.pubPage .faqItem{interpolate-size:allow-keywords}
+.pubPage .faqItem::details-content{block-size:0;overflow:hidden;transition:block-size .24s cubic-bezier(.23,1,.32,1),content-visibility .24s allow-discrete}
+.pubPage .faqItem[open]::details-content{block-size:auto}
+@media(prefers-reduced-motion:reduce){.pubZuriIn img,.enrollStepIn>*{animation:none!important}.enrollProgress i,.pubPage .faqItem::details-content{transition:none!important}}
+html.a11y-motion .pubZuriIn img,html.a11y-motion .enrollStepIn>*{animation:none!important}
+html.a11y-motion .enrollProgress i,html.a11y-motion .pubPage .faqItem::details-content{transition:none!important}
 </style>
 </body>
 </html>
