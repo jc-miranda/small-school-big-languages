@@ -9315,5 +9315,32 @@ html[data-theme="branco"] .sideNav button.active,html[data-theme="branco"] .bott
 @media(prefers-reduced-motion:reduce){.diffItem,.courseCard,.howCard,.enrollCard,.enrollCard .roleOption{animation:none!important;transition:none!important}}
 html.a11y-motion .diffItem,html.a11y-motion .courseCard,html.a11y-motion .howCard,html.a11y-motion .enrollCard,html.a11y-motion .enrollCard .roleOption{animation:none!important;transition:none!important}
 </style>
+<style id="reveal-scroll-20261221">
+/* Reveal leve ao rolar: só seções públicas/matrícula, sem biblioteca. */
+html.sbMotionReady .sbReveal{opacity:0;transform:translateY(14px);transition:opacity .55s ease,transform .55s cubic-bezier(.22,.61,.36,1);transition-delay:var(--sbRevealDelay,0ms);will-change:opacity,transform}
+html.sbMotionReady .sbReveal.isVisible{opacity:1;transform:none}
+.faqItem summary{transition:color .18s ease,background-color .18s ease}
+.faqItem[open] summary{color:#5b21b6}
+.enrollCard{transition:box-shadow .22s ease,border-color .22s ease}
+.enrollCard:focus-within{border-color:#c4b5fd;box-shadow:0 14px 34px rgba(76,29,149,.13)}
+@media(hover:hover){.faqItem:hover{border-color:#c4b5fd}.heroBubble{transition:transform .22s ease,box-shadow .22s ease}.heroBubble:hover{transform:translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){html.sbMotionReady .sbReveal{opacity:1!important;transform:none!important;transition:none!important}.faqItem summary,.enrollCard,.heroBubble{transition:none!important}}
+html.a11y-motion .sbReveal{opacity:1!important;transform:none!important;transition:none!important}
+html.a11y-motion .faqItem summary,html.a11y-motion .enrollCard,html.a11y-motion .heroBubble{transition:none!important}
+</style>
+<script>
+(function(){try{
+ if(!("IntersectionObserver" in window))return;
+ if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ if(document.documentElement.classList.contains("a11y-motion"))return;
+ var selector=".enrollHero,.showcaseSection,.courseCard,.howCard,.diffPanel,.diffItem,.faqItem,.enrollCard,.heroBubble";
+ document.documentElement.classList.add("sbMotionReady");
+ var io=new IntersectionObserver(function(entries){entries.forEach(function(entry){if(entry.isIntersecting){entry.target.classList.add("isVisible");io.unobserve(entry.target)}})},{threshold:.12,rootMargin:"0px 0px -6% 0px"});
+ function scan(root){(root||document).querySelectorAll(selector).forEach(function(el,index){if(el.classList.contains("sbReveal"))return;el.classList.add("sbReveal");el.style.setProperty("--sbRevealDelay",Math.min(index%4,3)*55+"ms");io.observe(el)})}
+ scan(document);
+ var pending=false;
+ new MutationObserver(function(){if(pending)return;pending=true;requestAnimationFrame(function(){pending=false;scan(document)})}).observe(document.body,{childList:true,subtree:true});
+}catch(e){document.documentElement.classList.remove("sbMotionReady")}})();
+</script>
 </body>
 </html>
