@@ -9245,5 +9245,35 @@ html.a11y-contrast ::placeholder{color:#ddd!important;opacity:1}
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",build);else build();
 })();
 </script>
+
+<style id="tiktok-pacote-leve">
+/* Pacote leve TikTok: login limpo + anti-cara-de-IA, roxo/lavanda/branco */
+body{font-variant-numeric:tabular-nums}
+table,.grade,.nota,.preco,.price,.hora,.horario,.protocolo,.ticketNum,.statNum,.kpiNum{font-variant-numeric:tabular-nums}
+h1 em,h2 em,h3 em,h1 i,h2 i,h3 i{font-style:normal}
+.authCard{border-radius:24px;box-shadow:0 8px 24px rgba(76,29,149,.10)}
+.authFeatures{display:none!important}
+.authTitle{letter-spacing:-.02em}
+.entryChoiceBtn{border-radius:14px;min-height:64px}
+.entryChoice::before{border-radius:14px}
+button svg,.btn svg{width:18px;height:18px;flex:none}
+.btnPrimary,.primaryBtn,.ctaBtn{background-image:none!important}
+button{transition:transform .12s ease,background-color .15s ease,border-color .15s ease}
+button:active{transform:scale(.98)}
+.card,.panel,.box{border-radius:16px}
+.card .card,.panel .panel{border-radius:10px}
+.lastUsedBadge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:#dcfce7;color:#166534;font-size:11px;font-weight:800;vertical-align:middle}
+@media(prefers-reduced-motion:reduce){button{transition:none}button:active{transform:none}}
+</style>
+<script>
+(function(){try{
+ var KEY="sb-last-login-method";
+ function badge(){if(localStorage.getItem(KEY)!=="email")return;
+  var b=document.querySelector(".entryChoiceBtn.active strong");
+  if(b&&!b.querySelector(".lastUsedBadge")){var s=document.createElement("span");s.className="lastUsedBadge";s.textContent="Último usado";b.appendChild(s)}}
+ document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("button[type=submit],.btnPrimary,.primaryBtn");if(t&&document.getElementById("login-email"))localStorage.setItem(KEY,"email")},true);
+ new MutationObserver(badge).observe(document.body,{childList:true,subtree:true});badge();
+}catch(e){}})();
+</script>
 </body>
 </html>
