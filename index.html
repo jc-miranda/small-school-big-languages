@@ -3506,6 +3506,12 @@ var ENROLL_LEVELS=[
  {value:"Consigo me virar",desc:"Conversa simples, com erros"},
  {value:"Já falo bem",desc:"Quero fluência e refino"}
 ];
+/* SB Kids vai até o A1: para criança só fazem sentido os dois primeiros
+   níveis. O valor gravado é o mesmo do adulto; só o texto muda. */
+var ENROLL_LEVELS_KIDS=[
+ {value:"Nunca estudei",label:"Nunca estudou",desc:"Vai começar do zero"},
+ {value:"Sei o básico",label:"Sabe o básico",desc:"Palavras e frases simples"}
+];
 var ENROLL_TIMES=["Manhã","Tarde","Noite","Qualquer horário"];
 var ENROLL_PROFILES=[
  {value:"Crianças",label:"Crianças",desc:"SB Kids com a Zuri, até o A1"},
@@ -3795,12 +3801,16 @@ var ENROLL_STEPS=7;
 function enrollGo(step){
  enrollStep=Math.max(0,Math.min(ENROLL_STEPS-1,step));
  enrollError="";render();scrollToEnrollForm();
+ var q=document.querySelector("#enroll-form .enrollQuestion");
+ if(q)q.focus({preventScroll:true});
 }
 function enrollBack(){if(enrollStep>0)enrollGo(enrollStep-1)}
 function enrollPick(field,value){
  enrollDraft[field]=value;enrollError="";
  if(field==="profile"){
   publicProfile=value==="Crianças"?"kids":(value==="Adolescentes"?"teens":"adultos");
+  /* Trocou para Crianças depois de escolher um nível acima do A1: pergunta de novo. */
+  if(value==="Crianças"&&enrollDraft.level&&!ENROLL_LEVELS_KIDS.some(function(l){return l.value===enrollDraft.level}))enrollDraft.level="";
  }
  enrollGo(enrollStep+1);
 }
@@ -3818,17 +3828,17 @@ function enrollOptionsHTML(field,options){
    return '<button type="button" class="enrollOption'+(on?" selected":"")+'" aria-pressed="'+on+'" onclick="enrollPick(\''+field+'\',\''+esc(o.value)+'\')">'
     +'<span><strong>'+esc(o.label||o.value)+'</strong>'
     +(o.desc?'<small>'+esc(o.desc)+'</small>':'')
-    +'</span><span class="enrollOptionArrow" aria-hidden="true">→</span></button>';
+    +'</span></button>';
   }).join("")+"</div>";
 }
 function enrollQuestionHTML(title,copy,field,options){
- return '<h2 class="enrollQuestion">'+title+'</h2>'
+ return '<h2 class="enrollQuestion" tabindex="-1">'+title+'</h2>'
   +(copy?'<p class="enrollQuestionCopy">'+copy+'</p>':"")
   +enrollOptionsHTML(field,options);
 }
 function enrollContactHTML(){
  var nameLabel=enrollDraft.profile==="Crianças"?"Nome completo do responsável":"Nome completo";
- return '<h2 class="enrollQuestion">Pra onde a escola <em>chama você?</em></h2>'
+ return '<h2 class="enrollQuestion" tabindex="-1">Pra onde a escola chama você?</h2>'
   +'<p class="enrollQuestionCopy">Só agora pedimos contato: a secretaria agenda a aula experimental gratuita pelo WhatsApp.</p>'
   +'<label for="enr-name">'+nameLabel+'</label>'
   +'<input type="text" id="enr-name" autocomplete="name" placeholder="Nome e sobrenome" value="'+esc(enrollDraft.name)+'" oninput="enrollField(\'name\',this.value)" required aria-label="Nome e sobrenome">'
@@ -3846,7 +3856,7 @@ function enrollContactHTML(){
   +'<option value=""'+(enrollDraft.bestTime?"":" selected")+'>Escolha um horário…</option>'
   +ENROLL_TIMES.map(function(t){return '<option value="'+esc(t)+'"'+(enrollDraft.bestTime===t?" selected":"")+">"+esc(t)+"</option>"}).join("")
   +"</select>"+ENROLL_CHEVRON+"</div>"
-  +'<button type="button" class="btn enrollContinue" onclick="enrollContinueContact()">Ver o resumo →</button>';
+  +'<button type="button" class="btn enrollContinue" onclick="enrollContinueContact()">Ver o resumo</button>';
 }
 function enrollContinueContact(){
  var name=enrollDraft.name.trim().replace(/\s+/g," ");
@@ -3865,14 +3875,14 @@ function enrollSummaryHTML(){
   ["Quem vai aprender",enrollDraft.profile,0],
   ["Idioma",enrollDraft.language,1],
   ["Objetivo",enrollDraft.objective,2],
-  ["Nível hoje",enrollDraft.level,3],
+  ["Nível hoje",(enrollDraft.profile==="Crianças"&&(ENROLL_LEVELS_KIDS.filter(function(l){return l.value===enrollDraft.level})[0]||{}).label)||enrollDraft.level,3],
   ["Tempo por semana",enrollDraft.weekly,4],
   ["Nome",enrollDraft.name,5],
   ["WhatsApp",maskWhatsBR(enrollDraft.whatsapp),5],
   ["Cidade",enrollDraft.city+"/"+enrollDraft.state,5],
   ["Melhor horário",enrollDraft.bestTime,5]
  ];
- return '<h2 class="enrollQuestion">Confira antes de <em>enviar</em></h2>'
+ return '<h2 class="enrollQuestion" tabindex="-1">Confira antes de enviar</h2>'
   +'<p class="enrollQuestionCopy">Aula experimental gratuita de '+esc(enrollDraft.language)+'. O pedido não cria conta nem cobra nada.</p>'
   +'<dl class="enrollSummary">'
   +rows.map(function(r){return '<div><dt>'+esc(r[0])+'</dt><dd>'+esc(r[1]||"—")+'</dd><button type="button" onclick="enrollGo('+r[2]+')" aria-label="Alterar '+esc(r[0])+'">Alterar</button></div>'}).join("")
@@ -3889,14 +3899,14 @@ function enrollSummaryHTML(){
   +(enrollBusy?"Enviando…":"Quero minha aula grátis no WhatsApp")+"</button>";
 }
 function enrollFlowHTML(){
- var body="";
- if(enrollStep===0)body=enrollQuestionHTML("Quem vai <em>aprender?</em>","Escolha um caminho. Você pode voltar e trocar.","profile",ENROLL_PROFILES);
- else if(enrollStep===1)body=enrollQuestionHTML("Qual idioma você quer <em>estudar?</em>","","language",[
+ var body="",kid=enrollDraft.profile==="Crianças";
+ if(enrollStep===0)body=enrollQuestionHTML("Quem vai aprender?","Escolha um caminho. Você pode voltar e trocar.","profile",ENROLL_PROFILES);
+ else if(enrollStep===1)body=enrollQuestionHTML(kid?"Qual idioma a criança vai estudar?":"Qual idioma você quer estudar?","","language",[
   {value:"Inglês",desc:"Aula ao vivo em turma pequena"},
   {value:"Espanhol",desc:"Aula ao vivo em turma pequena"}]);
- else if(enrollStep===2)body=enrollQuestionHTML("Por que você quer aprender <em>"+esc(enrollDraft.language||"")+"?</em>","","objective",ENROLL_OBJECTIVES);
- else if(enrollStep===3)body=enrollQuestionHTML("Quanto você já <em>sabe?</em>","Sem teste agora: é só uma ideia, a escola confirma na aula experimental.","level",ENROLL_LEVELS);
- else if(enrollStep===4)body=enrollQuestionHTML("Quanto tempo por <em>semana?</em>","","weekly",ENROLL_WEEKLY);
+ else if(enrollStep===2)body=enrollQuestionHTML((kid?"Por que a criança vai aprender ":"Por que você quer aprender ")+esc(enrollDraft.language||"")+"?","","objective",ENROLL_OBJECTIVES);
+ else if(enrollStep===3)body=enrollQuestionHTML(kid?"Quanto a criança já sabe?":"Quanto você já sabe?","Sem teste agora: é só uma ideia, a escola confirma na aula experimental.","level",kid?ENROLL_LEVELS_KIDS:ENROLL_LEVELS);
+ else if(enrollStep===4)body=enrollQuestionHTML("Quanto tempo por semana?","","weekly",ENROLL_WEEKLY);
  else if(enrollStep===5)body=enrollContactHTML();
  else body=enrollSummaryHTML();
  return '<section class="showcaseSection enrollFlowSection"><div class="enrollFormHead"><h2>Agende sua aula experimental gratuita</h2>'
@@ -3911,7 +3921,7 @@ function enrollmentHTML(){
  var backLabel=me?"← Voltar para a escola":"← Voltar para entrar";
  if(enrollSent){
   return brand+'<div class="enrollWrap"><div class="rulesTop"><button type="button" class="btn secondary small" onclick="closeEnrollment()">'+backLabel+'</button></div>'
-   +'<div class="card enrollSuccess"><div class="enrollSuccessIcon" aria-hidden="true">✓</div>'
+   +'<div class="card enrollSuccess"><div class="enrollSuccessIcon" aria-hidden="true"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>'
    +"<h1>Pedido registrado</h1>"
    +"<p><strong>"+esc(enrollDraft.name.trim().split(/\s+/)[0]||"")+"</strong>, falta enviar a mensagem pronta no WhatsApp da escola."
    +"</p>"
@@ -10458,6 +10468,24 @@ body:has(#sb-cookies)>#sbA11yBtn,body:has(#sb-cookies) .waFloat{bottom:calc(var(
     esperam a escolha em vez de subir por cima do título. */
  body:has(#sb-cookies)>#sbA11yBtn,body:has(#sb-cookies) .waFloat{display:none!important}
 }
+</style>
+<style id="fase2-matricula-2026-12-21">
+/* Fase 2: matrícula (Impeccable + Taste + Emil) */
+.enrollQuestion em{font-style:normal;color:inherit}
+.enrollQuestion:focus{outline:none}
+.enrollQuestion:focus-visible{outline:3px solid var(--accent);outline-offset:6px;border-radius:8px}
+.enrollOptionArrow{display:none}
+/* Opção: sem "levantar" no hover; resposta ao toque com leve aperto. */
+.enrollOption{transition:border-color .15s ease,background-color .15s ease,transform .12s cubic-bezier(.23,1,.32,1)}
+.enrollOption:hover{transform:none}
+@media(hover:hover) and (pointer:fine){.enrollOption:hover{border-color:var(--accent)}}
+.enrollOption:active{transform:scale(.98)}
+.enrollOption.selected{box-shadow:inset 0 0 0 1px var(--accent)}
+/* Enquanto a pessoa digita na matrícula, os botões flutuantes saem
+   da frente dos campos e do botão principal. */
+body:has(#enroll-form input:focus,#enroll-form select:focus)>#sbA11yBtn,body:has(#enroll-form input:focus,#enroll-form select:focus) .waFloat{display:none!important}
+.enrollSummary dt{text-transform:none!important;letter-spacing:0!important;font-size:14px!important;font-weight:700!important}
+@media(prefers-reduced-motion:reduce){.enrollOption{transition:none}.enrollOption:active{transform:none}}
 </style>
 </body>
 </html>
