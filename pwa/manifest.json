@@ -1,29 +1,45 @@
 {
   "name": "Small School, Big Languages",
   "short_name": "SB Idiomas",
-  "description": "Escola online privada do João e da Déborah — inglês e espanhol",
+  "description": "Aulas online ao vivo de Inglês e Espanhol em turma pequena, para crianças, adolescentes e adultos.",
   "lang": "pt-BR",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#14101f",
-  "theme_color": "#241d57",
+  "theme_color": "#6d28d9",
   "icons": [
     {
       "src": "/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "/icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "id": "/",
+  "categories": [
+    "education"
+  ],
+  "dir": "ltr",
+  "screenshots": [
+    {
+      "src": "/og-banner.jpg",
+      "sizes": "1200x630",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Small School, Big Languages — Inglês e Espanhol online"
     }
   ]
 }

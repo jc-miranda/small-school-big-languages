@@ -1,0 +1,13 @@
+# Small School, Big Languages (SB Idiomas)
+
+> Escola online de idiomas com aulas ao vivo de Inglês e Espanhol em turmas pequenas, para crianças, adolescentes e adultos. Aula experimental gratuita pelo site.
+
+A Small School, Big Languages oferece aulas online ao vivo, plataforma própria do aluno com atividades, treino de pronúncia, boletim e canal de dúvidas com o professor. Para crianças, o SB Kids trabalha inglês até o nível A1 com a mascote Zuri, em mapa de mundos com jogos, músicas e desafios.
+
+## Páginas
+
+- [Página inicial e matrícula](https://sb-idiomas.pages.dev/): cursos de Inglês e Espanhol online, caminhos para crianças, adolescentes e adultos, pedido de aula experimental gratuita e acesso à plataforma do aluno.
+
+## Contato
+
+- E-mail: sbidiomas.contato@gmail.com

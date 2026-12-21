@@ -1,0 +1,52 @@
+{
+  "specVersion": "0.91",
+  "entries": [
+    {
+      "identifier": "urn:air:sb-idiomas.pages.dev:info:school",
+      "displayName": "Small School, Big Languages — informações da escola",
+      "type": "application/json",
+      "description": "Escola online de Inglês e Espanhol com aulas ao vivo em turmas pequenas, para crianças, adolescentes e adultos. Aula experimental gratuita pelo site. SB Kids: inglês infantil até A1 com a mascote Zuri.",
+      "capabilities": [
+        "english-courses",
+        "spanish-courses",
+        "kids-english-a1",
+        "free-trial-lesson"
+      ],
+      "representativeQueries": [
+        "aulas de inglês online para crianças",
+        "curso de espanhol online ao vivo",
+        "aula experimental gratuita de inglês",
+        "escola de idiomas online turma pequena"
+      ],
+      "data": {
+        "name": "Small School, Big Languages",
+        "alternateName": "SB Idiomas",
+        "url": "https://sb-idiomas.pages.dev/",
+        "email": "sbidiomas.contato@gmail.com",
+        "languages": [
+          "Inglês",
+          "Espanhol"
+        ],
+        "audiences": [
+          "crianças",
+          "adolescentes",
+          "adultos"
+        ],
+        "format": "aulas online ao vivo em turmas pequenas",
+        "freeTrial": true,
+        "kids": "SB Kids — inglês até A1 com a mascote Zuri"
+      }
+    },
+    {
+      "identifier": "urn:air:sb-idiomas.pages.dev:info:llms-txt",
+      "displayName": "Small School, Big Languages — llms.txt",
+      "type": "application/llms+md",
+      "description": "Resumo legível por agentes de IA sobre a escola, cursos e contato.",
+      "representativeQueries": [
+        "o que é a Small School Big Languages",
+        "como entrar em contato com a SB Idiomas"
+      ],
+      "url": "https://sb-idiomas.pages.dev/llms.txt"
+    }
+  ]
+}

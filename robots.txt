@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://sb-idiomas.pages.dev/sitemap.xml
+Agentmap: https://sb-idiomas.pages.dev/.well-known/ard.json
