@@ -3526,6 +3526,14 @@ var ENROLL_WEEKLY=[
  {value:"Ainda não sei",desc:"A escola ajuda a escolher"}
 ];
 var ENROLL_STATES="AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split(" ");
+/* Primeira tela de quem não está logado: visitante novo cai no site
+   (vitrine + aula grátis); quem já usou a escola neste aparelho (conta
+   lembrada ou termos aceitos no login) ou abriu com ?entrar cai no login. */
+function publicEntryScreen(){
+ if(rememberedAccounts().length)return "accounts";
+ if(legalAccepted||/[?&#]entrar\b/.test(location.search+location.hash))return "login";
+ return "matricula";
+}
 function openEnrollment(){
  if(typeof sbAuthPreview!=="undefined")sbAuthPreview=false;
  enrollSent=false;enrollError="";enrollWhatsError="";enrollStep=0;
@@ -3750,22 +3758,26 @@ function showcaseHTML(){
  var pills=Object.keys(profiles).map(function(k){return '<button type="button" class="babbelPill'+(k===publicProfile?" active":"")+'" data-profile-pill="'+k+'" aria-pressed="'+(k===publicProfile)+'" onclick="setPublicProfile(\''+k+'\')">'+profiles[k].label+'</button>'}).join("");
  var panels=Object.keys(profiles).map(function(k){var x=profiles[k];return '<article class="babbelProfile babbelProfile-'+k+'" data-public-profile="'+k+'"'+(k===publicProfile?"":" hidden")+'><div><h2>'+x.title+'</h2><p>'+x.copy+'</p><ul>'+x.items.map(function(i){return '<li>'+i+'</li>'}).join("")+'</ul><button type="button" class="btn" onclick="startEnrollmentProfile(\'"+k+"\')">Pedir aula experimental gratuita</button></div><div class="babbelVisual">'+x.visual+'</div></article>'}).join("");
  return '<section class="card enrollHero babbelHero">'
-  +'<nav class="bodrinNav" aria-label="Nesta página"><span class="bodrinBrand">SB Idiomas</span><span class="bodrinLinks"><a href="#cursos">Cursos</a><a href="#como-funciona">Como funciona</a></span><button type="button" class="bodrinLang bodrinEnter" onclick="closeEnrollment()">Entrar</button></nav>'
-  +'<p class="babbelEyebrow">Small School, Big Languages</p>'
-  +'<h1 class="babbelTitle">Pequenas turmas,<br><em>grandes idiomas</em></h1>'
+  +'<nav class="bodrinNav" aria-label="Nesta página"><span class="bodrinBrand">SB Idiomas</span><span class="bodrinLinks"><a href="#cursos">Cursos</a><a href="#como-funciona">Como funciona</a><a href="#professora">Professora</a></span><button type="button" class="bodrinLang bodrinEnter" onclick="closeEnrollment()">Entrar</button></nav>'
+  +'<h1 class="babbelTitle">Pequenas turmas,<br>grandes idiomas</h1>'
   +'<p class="babbelCopy">Inglês e Espanhol online, ao vivo e em turma pequena. Escolha seu perfil:</p>'
   +'<div class="babbelPills" role="group" aria-label="Filtrar por perfil">'+pills+'</div>'
   +panels
   +"</section>"
   +'<section class="showcaseSection babbelSection" id="cursos"><h2>Cursos</h2><div class="courseGrid">'
-  +'<article class="card courseCard"><h3>Inglês</h3><p>Aula ao vivo em turma pequena, do nível que você está.</p><ul class="courseList"><li>Conversação desde a primeira aula</li><li>Atividades e pronúncia entre as aulas</li></ul><div class="courseCta"><button type="button" class="btn" onclick="pickEnrollLanguage(\'Inglês\')">Pedir aula experimental</button></div></article>'
+  +'<article class="card courseCard"><h3>Inglês</h3><p>Aula ao vivo em turma pequena, do nível que você está. Para crianças, tem a SB Kids com a Zuri, até o A1.</p><ul class="courseList"><li>Conversação desde a primeira aula</li><li>Atividades e pronúncia entre as aulas</li></ul><div class="courseCta"><button type="button" class="btn" onclick="pickEnrollLanguage(\'Inglês\')">Pedir aula experimental</button></div></article>'
   +'<article class="card courseCard"><h3>Espanhol</h3><p>Aula ao vivo em turma pequena, do nível que você está.</p><ul class="courseList"><li>Conversação desde a primeira aula</li><li>Atividades e pronúncia entre as aulas</li></ul><div class="courseCta"><button type="button" class="btn" onclick="pickEnrollLanguage(\'Espanhol\')">Pedir aula experimental</button></div></article>'
   +'</div></section>'
-  +'<section class="showcaseSection babbelSection" id="como-funciona"><h2>Como funciona</h2><div class="howGrid">'
-  +'<article class="card howCard"><b aria-hidden="true">1</b><h3>Aula experimental gratuita</h3><p>Preencha o pedido. A escola chama no WhatsApp para agendar.</p></article>'
-  +'<article class="card howCard"><b aria-hidden="true">2</b><h3>Nível</h3><p>Na aula experimental, confirmamos seu nível.</p></article>'
-  +'<article class="card howCard"><b aria-hidden="true">3</b><h3>Aulas e prática</h3><p>Se continuar, você entra na turma e pratica na plataforma entre as aulas.</p></article>'
-  +'</div></section>';
+  +'<section class="showcaseSection babbelSection" id="como-funciona"><h2>Como funciona</h2><ol class="howSteps">'
+  +'<li><span class="howNum" aria-hidden="true">1</span><h3>Aula experimental gratuita</h3><p>Preencha o pedido. A escola chama no WhatsApp para agendar.</p></li>'
+  +'<li><span class="howNum" aria-hidden="true">2</span><h3>Nível</h3><p>Na aula experimental, confirmamos seu nível.</p></li>'
+  +'<li><span class="howNum" aria-hidden="true">3</span><h3>Aulas e prática</h3><p>Se continuar, você entra na turma e pratica na plataforma entre as aulas.</p></li>'
+  +'</ol></section>'
+  /* Professora: só o que a escola já afirma (nome e idiomas). Foto e
+     apresentação entram quando a escola mandar o material. */
+  +'<section class="showcaseSection babbelSection teacherSection" id="professora"><h2>Quem dá aula</h2>'
+  +'<div class="teacherBand"><p class="teacherName">Professora Déborah</p><p class="teacherRole">Inglês e Espanhol, ao vivo, em turma pequena.</p>'
+  +'<button type="button" class="btn" onclick="scrollToEnrollForm()">Pedir aula experimental gratuita</button></div></section>';
 }
 function faqHTML(){
  return '<section class="showcaseSection"><h2>Perguntas frequentes</h2>'
@@ -9327,7 +9339,7 @@ async function init(){
    await loadMfaFactors();
    await enterApp(false);
   }else{
-   loading=false;authScreen=rememberedAccounts().length?"accounts":"login";render();
+   loading=false;authScreen=publicEntryScreen();render();
   }
  }catch(err){
   loading=false;authScreen=rememberedAccounts().length?"accounts":"login";render();
@@ -10110,6 +10122,9 @@ function show(configuring){
   +(configuring?'<button type="button" data-cookie-save>Salvar escolha</button>':'<button type="button" data-cookie-config>Configurar</button>')
   +'</div>';
  document.body.appendChild(box);
+ /* Altura do aviso vira variável: os botões flutuantes sobem por cima dele. */
+ var setH=function(){if(document.body.contains(box))document.documentElement.style.setProperty("--sbCookieH",Math.max(0,Math.round(window.innerHeight-box.getBoundingClientRect().top))+"px")};
+ setH();if(window.ResizeObserver)new ResizeObserver(setH).observe(box);window.addEventListener("resize",setH);
  box.querySelector("[data-cookie-accept]").onclick=function(){save(true)};
  box.querySelector("[data-cookie-reject]").onclick=function(){save(false)};
  var cfg=box.querySelector("[data-cookie-config]");
@@ -10397,6 +10412,52 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--acce
 .shell>main::-webkit-scrollbar-thumb:hover{background:var(--accent)!important;background-clip:padding-box}
 .enrollOption.selected{border-color:var(--accent)!important}
 .meetCtl[aria-pressed="true"]{background:var(--accent)!important;background-image:none!important;color:#FFFFFF!important;border-color:transparent!important}
+</style>
+<style id="fase1-vitrine-2026-12-21">
+/* Fase 1 da vitrine pública (Impeccable + Taste + Emil).
+   1) Títulos sem itálico de destaque. */
+.babbelProfile h2 em,.babbelTitle em{font-style:normal;color:inherit}
+/* 2) Cursos: dois cartões alinhados, mesma altura, sem degrau. */
+.courseGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:stretch!important}
+.courseGrid .courseCard,.courseGrid .courseCard:first-child,.courseGrid .courseCard:nth-child(2){margin-top:0!important;padding:36px!important}
+/* 3) Como funciona: passos em linha, sem caixas em degrau. */
+.howSteps{list-style:none;margin:24px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;border-top:1px solid var(--card-border);padding-top:28px}
+.howSteps li{margin:0}
+.howSteps h3{margin:14px 0 6px;font-size:20px;color:var(--ink)}
+.howSteps p{margin:0;color:var(--muted);line-height:1.55;max-width:34ch}
+.howNum{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--accent);color:var(--accent);font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
+/* 4) Professora */
+.teacherBand{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px 32px;margin-top:20px;padding:32px 36px;border:1px solid var(--card-border);border-radius:18px;background:var(--card-a)}
+.teacherName{grid-column:1;margin:0;font-family:Fraunces,Newsreader,Georgia,serif;font-size:clamp(26px,3vw,34px);font-weight:650;color:var(--ink);line-height:1.1}
+.teacherRole{grid-column:1;margin:0;color:var(--muted);font-size:17px}
+.teacherBand .btn{grid-column:2;grid-row:1/3}
+/* 5) FAQ alinhado com o título da seção. */
+.faqList{margin-left:0!important;max-width:860px}
+/* 6) Entrada ao rolar: o conteúdo nunca fica invisível; só um leve
+   deslocamento, rápido e com ease-out. */
+html.sbMotionReady .sbReveal{opacity:1!important;transform:translateY(10px);transition:transform .32s cubic-bezier(.23,1,.32,1);transition-delay:var(--sbRevealDelay,0ms);will-change:auto}
+html.sbMotionReady .sbReveal.isVisible{transform:none}
+/* 7) Aviso de cookies acima dos botões flutuantes; enquanto ele está
+   aberto, os botões sobem para não cobrir nada. */
+.sbCookies{z-index:1001}
+body:has(#sb-cookies)>#sbA11yBtn,body:has(#sb-cookies) .waFloat{bottom:calc(var(--sbCookieH,0px) + 12px)!important}
+@media(max-width:820px){
+ .courseGrid{grid-template-columns:minmax(0,1fr)!important}
+ .courseGrid .courseCard,.courseGrid .courseCard:first-child,.courseGrid .courseCard:nth-child(2){padding:28px!important}
+ .howSteps{grid-template-columns:minmax(0,1fr);gap:26px}
+ .teacherBand{grid-template-columns:1fr;padding:26px 22px}
+ .teacherBand .btn{grid-column:1;grid-row:auto;margin-top:12px;justify-self:start}
+}
+@media(max-width:640px){
+ .sbCookies{padding:14px 16px}
+ .sbCookies h2{font-size:18px;margin-bottom:4px}
+ .sbCookies p{font-size:13px;line-height:1.45}
+ .sbCookieActions{margin-top:10px;flex-wrap:nowrap;gap:6px}
+ .sbCookieActions button{padding:9px 10px;font-size:14px;white-space:nowrap}
+ /* No celular o aviso ocupa a largura toda: os botões flutuantes
+    esperam a escolha em vez de subir por cima do título. */
+ body:has(#sb-cookies)>#sbA11yBtn,body:has(#sb-cookies) .waFloat{display:none!important}
+}
 </style>
 </body>
 </html>
