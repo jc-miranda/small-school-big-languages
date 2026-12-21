@@ -2780,7 +2780,7 @@ function notifPanelHTML(){
    :"")
   +"</div>";
  if(!notifList.length)
-  return head+'<p class="notifEmpty">Tudo em dia por aqui.<br>Aula nova, nota lançada e material novo aparecem aqui na hora.</p>';
+  return head+'<p class="notifEmpty"><img class="zuriPose sm" src="/zuri-descanso.webp" alt="" loading="lazy">Tudo em dia por aqui.<br>Aula nova, nota lançada e material novo aparecem aqui na hora.</p>';
  return head+notifList.map(function(n){
   var isUnread=!n.read_at;
   return '<button type="button" class="notifItem'+(isUnread?" unread":"")+'" onclick="openNotification(\''+n.id+'\')">'
@@ -3680,18 +3680,19 @@ function pickEnrollLanguage(language){
  scrollToEnrollForm();
 }
 function showcaseHTML(){
- return '<section class="card enrollHero">'
-  +'<div><span class="heroPill">Inglês e Espanhol · online ao vivo</span>'
-  +'<h1>Você <span class="heroAccent">confiante</span> no idioma</h1>'
-  +"<p>Na SB Idiomas você aprende falando, em turma pequena e com o professor acompanhando você de perto — do primeiro <strong>hello</strong> ou <strong>hola</strong> até conversar sem travar.</p>"
-  +'<div class="heroCtas"><button type="button" class="btn" onclick="scrollToEnrollForm()">Quero minha aula experimental gratuita</button>'
-  +'<a class="btn secondary" href="#cursos">Conhecer os cursos</a></div>'
-  +'<p class="heroNote">Sem compromisso: você só se matricula se gostar da aula.</p></div>'
-  +'<div class="heroStage" aria-hidden="true"><div class="zuriStage"><img class="zuriHero" src="/icon-512.png" alt="" width="512" height="512" loading="lazy"><span class="floatChip chipHello">Hello!</span><span class="floatChip chipHola">¡Hola!</span><span class="floatChip chipA">A</span><span class="floatChip chipN">ñ</span></div>'
-  +'<div class="heroBubbles">'
+ return '<section class="card enrollHero bodrinHero">'
+  +'<nav class="bodrinNav" aria-label="Nesta página"><span class="bodrinBrand">SB Idiomas</span><span class="bodrinLinks"><a href="#cursos">Cursos</a><a href="#como-funciona">Como funciona</a></span><span class="bodrinLang">Inglês · Espanhol</span></nav>'
+  +'<span class="heroPill bodrinPill">Online ao vivo · turma pequena</span>'
+  +'<h1 class="bodrinTitle">Fale <span class="bodrinOutline">sem medo</span><span class="bodrinTitleSub">no idioma</span></h1>'
+  +'<div class="bodrinStage" aria-hidden="true"><span class="bodrinBlob"></span><img class="bodrinZuri" src="/zuri-boas-vindas.webp" alt="" fetchpriority="high"><span class="floatChip bodrinChip chipEn">Inglês</span><span class="floatChip bodrinChip chipEs">Espanhol</span><span class="floatChip bodrinChip chipLetterA">A</span><span class="floatChip bodrinChip chipLetterN">ñ</span><span class="floatChip bodrinChip chipStar">★</span></div>'
+  +"<p class=\"bodrinCopy\">Na SB Idiomas você aprende falando, com o professor acompanhando você de perto — da primeira frase até conversar sem travar.</p>"
+  +'<div class="heroCtas bodrinCtas"><button type="button" class="btn bodrinCta" onclick="scrollToEnrollForm()">Quero minha aula experimental gratuita</button>'
+  +'<a class="btn secondary bodrinGhost" href="#cursos">Conhecer os cursos</a></div>'
+  +'<p class="heroNote bodrinNote">Sem compromisso: você só se matricula se gostar da aula.</p>'
+  +'<div class="heroBubbles bodrinCards">'
   +'<div class="heroBubble"><span class="bubbleLang">Inglês</span><strong>“Hello! How are you today?”</strong><small>Você falando desde a primeira aula, sem medo de errar.</small></div>'
   +'<div class="heroBubble"><span class="bubbleLang">Espanhol</span><strong>“¡Hola! ¿Cómo estás?”</strong><small>Um idioma novo, no seu ritmo e no seu nível.</small></div>'
-  +"</div></div></section>"
+  +"</div></section>"
   +'<section class="showcaseSection" id="cursos"><h2>Nossos cursos</h2>'
   +'<p class="sectionIntro">Do básico ao avançado, com aulas ao vivo e prática na plataforma da escola entre uma aula e outra.</p>'
   +'<div class="courseGrid">'
@@ -3706,7 +3707,7 @@ function showcaseHTML(){
   +'<ul class="courseList"><li>Aulas ao vivo com sua professora</li><li>Conversação e pronúncia com microfone</li><li>Atividades e progresso na plataforma</li></ul>'
   +'<div class="courseCta"><button type="button" class="btn" onclick="pickEnrollLanguage(\'Espanhol\')">Quero estudar Espanhol</button></div></article>'
   +"</div></section>"
-  +'<section class="showcaseSection"><h2>Como funciona</h2>'
+  +'<section class="showcaseSection" id="como-funciona"><h2>Como funciona</h2>'
   +'<p class="sectionIntro">Começar é simples — e a primeira aula é por nossa conta.</p>'
   +'<div class="howGrid">'
   +'<article class="card howCard"><b aria-hidden="true">1</b><h3>Aula experimental gratuita</h3><p>Você preenche o pedido aqui embaixo, a secretaria chama no seu WhatsApp e agenda sua primeira aula, sem compromisso.</p></article>'
@@ -3943,7 +3944,7 @@ function authHTML(){
   +'<div class="authFeature"><span class="authFeatureIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span><div class="authFeatureText"><strong>Mural e avisos da turma</strong><small>Recados e conversa da turma num lugar só</small></div></div>'
   +'<div class="authFeature"><span class="authFeatureIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><polyline points="9 16 11 18 15 14"/></svg></span><div class="authFeatureText"><strong>Diário e presença automática</strong><small>Entrou na aula, sua presença já fica marcada</small></div></div>'
   +'</div>'
-  +'<div class="authMascot">'
+   +'<div class="authMascot"><img class="zuriPose auth" src="/zuri-boas-vindas.webp" alt="" loading="lazy">'
   +'<p class="authMascotPhrase">Pequena no tamanho, grande nos idiomas</p>'
   +'<div class="authBadges"><span class="authBadge">🇺🇸 Inglês</span><span class="authBadge">🇪🇸 Espanhol</span><span class="authBadge"><span class="liveDot" aria-hidden="true"></span>100% online ao vivo</span></div></div>'
   +'</div><div class="authForm">'+(pendingMeetingId&&authScreen!=="setpassword"?'<div class="notice" style="margin-bottom:16px">🎥 Você abriu o link de uma reunião da escola. Entre com sua conta e você cai direto na sala da aula — sem outro login.</div>':"")+form+"</div></div></div>"+((authScreen==="accounts"||authScreen==="login"||!authScreen)?waFloatHTML():"");
@@ -4762,7 +4763,7 @@ function viewCriancas(){
    +'<button type="button" class="kidsCard" onclick="setKidsTab(\'memoria\')"><span class="kidsEmoji">🧩</span><strong>Jogo da memória</strong><span>ganhar estrelas</span></button></div></section>';
  } else if(kidsTab==="progresso"){
    var pct=Math.min(100,kidsStars()*10);
-   html+='<section class="card" style="text-align:center"><div style="font-size:64px">⭐</div><h3 style="font-size:30px">Meu progresso</h3><p class="muted" style="font-weight:900">Você já tem '+kidsStars()+' estrelas. Sem prova, sem nota: só brincar e aprender.</p><div style="height:22px;background:#e5e7eb;border-radius:999px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:linear-gradient(90deg,#f59e0b,#ec4899)"></div></div><p style="font-weight:1000">'+pct+'% da missão de estrelas</p><div style="text-align:center;margin-top:16px"><button type="button" onclick="setKidsTab(\'inicio\')" style="border:0;border-radius:999px;padding:14px 28px;background:#fff;color:#2b1055;font-size:18px;font-weight:1000;cursor:pointer">← Voltar</button></div></section>';
+   html+='<section class="card" style="text-align:center"><img class="zuriPose" src="/zuri-comemoracao.webp" alt="" loading="lazy"><h3 style="font-size:30px">Meu progresso</h3><p class="muted" style="font-weight:900">Você já tem '+kidsStars()+' estrelas. Sem prova, sem nota: só brincar e aprender.</p><div style="height:22px;background:#e5e7eb;border-radius:999px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:linear-gradient(90deg,#f59e0b,#ec4899)"></div></div><p style="font-weight:1000">'+pct+'% da missão de estrelas</p><div style="text-align:center;margin-top:16px"><button type="button" onclick="setKidsTab(\'inicio\')" style="border:0;border-radius:999px;padding:14px 28px;background:#fff;color:#2b1055;font-size:18px;font-weight:1000;cursor:pointer">← Voltar</button></div></section>';
  } else if(kidsTab==="midia"){
   var ownVideos=[["🎨","Música das Cores","Vídeo feito pelo SB Idiomas: cante e aponte as cores.","/sb-cores.mp4","/nivel-iniciante.jpg"],["🐶","Animais com a Zuri","Vídeo feito pelo SB Idiomas: veja o animal, ouça e repita.","/sb-animais.mp4","/abertura-crianca.jpg"],["📖","Historinha da Zuri","História feita pelo SB Idiomas para aprender brincando.","/sb-historinha.mp4","/nivel-avancado.jpg"]];
   html+='<section class="card" style="margin-bottom:14px"><strong style="font-size:20px">🎬 Vídeos do SB Idiomas</strong><p class="muted" style="font-weight:800;line-height:1.6">Historinhas, músicas e explicações feitas por nós, dentro do site. Nada de vídeo de outro site.</p></section>';
@@ -5999,10 +6000,10 @@ function nextActionHTML(){
    text:"Use a aula guiada em etapas: tema, conteúdo, atividade e publicar.",
    btn:"Criar aula guiada",onclick:"goAulasWizard()"};
  if(!action)
-  action={icon:"🎉",title:"Tudo em dia por aqui",
+  action={icon:"🎉",zuri:"comemoracao",title:"Tudo em dia por aqui",
    text:teach?"Nenhuma entrega esperando correção. Turma em dia! 🎉":"Nenhuma atividade pendente. Que tal treinar a pronúncia um pouquinho? 🎙️",
    btn:teach?"Ver aulas":"Treinar pronúncia 🎙️",onclick:teach?"go('aulas')":"go('oral')"};
- return '<div class="card span12 nextAction"><div class="nextActionIcon" aria-hidden="true">'+action.icon+"</div>"
+ return '<div class="card span12 nextAction"><div class="nextActionIcon" aria-hidden="true">'+(action.zuri?'<img src="/zuri-'+action.zuri+'.webp" alt="" loading="lazy">':action.icon)+"</div>"
   +'<div class="nextActionMain"><p class="nextActionLabel">'+(teach?"Fila de atenção · próximo passo":"Seu próximo passo")+'</p><h2>'+esc(action.title)+"</h2>"
   +'<p class="muted">'+esc(action.text)+"</p></div>"
   +'<button type="button" class="btn" onclick="'+action.onclick+'">'+esc(action.btn)+"</button></div>";
@@ -6237,7 +6238,7 @@ function doubtMessagesHTML(t){
  if(doubtLoading&&!msgs.length)
   return '<p class="muted" style="text-align:center;padding:26px 10px">Carregando a conversa…</p>';
  if(!msgs.length)
-  return '<div class="doubtEmpty"><span aria-hidden="true">💬</span>'
+  return '<div class="doubtEmpty"><img class="zuriPose" src="/zuri-duvida.webp" alt="" loading="lazy">'
    +(t.role==="teacher"
      ?"<p>Nenhuma mensagem com <strong>"+esc(t.title)+"</strong> ainda.<br>Quando surgir uma dúvida, a conversa aparece aqui — ou mande você a primeira mensagem.</p>"
      :"<p>Nenhuma mensagem ainda.<br>Escreva sua dúvida aqui embaixo e o professor responde nesta conversa, só entre vocês. 🔒</p>")
@@ -7013,7 +7014,7 @@ function viewAulas(){
   ?wizardHTML()
   :'<div class="notice" style="margin-top:14px">Você é aluno(a) nesta turma — as aulas de '+esc(classSubject().label)+' aparecem aqui quando o(a) professor(a) publicar.</div>';
  return '<div class="grid"><div class="card span12"><h2>📚 Aulas — '+esc(classSubject().flag+" "+className(selClass))+'</h2><div class="stack">'
-  +(items||'<p class="muted">Ainda não tem aula de '+esc(classSubject().label)+' por aqui. Quando a primeira for marcada, ela aparece neste cantinho. 📚</p>')+"</div>"+form+"</div>"+slidesCardHTML()+"</div>";
+   +(items||'<p class="muted"><img class="zuriPose" src="/zuri-livro.webp" alt="" loading="lazy">Ainda não tem aula de '+esc(classSubject().label)+' por aqui. Quando a primeira for marcada, ela aparece neste cantinho. 📚</p>')+"</div>"+form+"</div>"+slidesCardHTML()+"</div>";
 }
 async function markLessonDone(id){
  var l=state.lessons.filter(function(x){return x.id===id})[0];if(!l)return;
@@ -7274,8 +7275,8 @@ function viewAtividades(){
  }).join("");
  var canCreate=isTeacher(selClass);
  var empty=canCreate
-  ?'<p class="muted">Nenhuma atividade por aqui ainda. Toque em <strong>+ Nova atividade</strong> para criar a primeira para a turma. ✏️</p>'
-  :'<p class="muted">Nenhuma atividade para entregar.</p>';
+   ?'<p class="muted"><img class="zuriPose" src="/zuri-escrevendo.webp" alt="" loading="lazy">Nenhuma atividade por aqui ainda. Toque em <strong>+ Nova atividade</strong> para criar a primeira para a turma. ✏️</p>'
+   :'<p class="muted"><img class="zuriPose" src="/zuri-escrevendo.webp" alt="" loading="lazy">Nenhuma atividade para entregar.</p>';
  return '<div class="grid">'+missionsCardHTML()+'<div class="card span12">'
   +missionPreviewHTML()
   +'<div class="actHead"><h2>✏️ Atividades — '+esc(classSubject().flag+" "+className(selClass))+'</h2>'
@@ -7545,7 +7546,7 @@ function viewOral(){
       +'<p class="muted small">'+esc(className(o.classId))+" · "+o.phrases.length+" frase(s)</p>"
       +(o.feedback?'<p>💬 '+esc(o.feedback)+"</p>":"")
       +'<button type="button" class="btn small" onclick="startTest(\''+o.id+'\')">'+(o.score!=null?"Refazer teste":"Fazer teste")+"</button></div>";
-    }).join("")||'<p class="muted">Nenhum teste de pronúncia para você ainda — enquanto isso, treine com as frases de prática em '+esc(subj.label)+' aqui embaixo. 🎙️👇</p>')
+    }).join("") ||'<p class="muted"><img class="zuriPose" src="/zuri-fone.webp" alt="" loading="lazy">Nenhum teste de pronúncia para você ainda — enquanto isso, treine com as frases de prática em '+esc(subj.label)+' aqui embaixo. 🎙️👇</p>')
    +"</div></div>";
  var doneCount=Object.keys(oralSel.results).length;
  var practice='<div class="card span12"><h2>🎙️ '+(currentOralTest()?esc(currentOralTest().title):"Prática de pronúncia")+" — "+esc(subj.flag+" "+subj.label)+"</h2>"
@@ -8344,7 +8345,7 @@ function viewBoletim(){
   +(grades.length
     ?'<table><thead><tr><th>Avaliação</th><th>Nota</th><th>Data</th></tr></thead><tbody>'+rows+"</tbody></table>"
      +'<div class="chartBars">'+bars+"</div>"
-    :'<p class="muted">Nenhuma nota ainda — e tudo bem, é só o começo! Quando uma atividade, prova ou teste de pronúncia for corrigido, a nota aparece aqui. 🏅</p>')
+     :'<p class="muted"><img class="zuriPose" src="/zuri-certificado.webp" alt="" loading="lazy">Nenhuma nota ainda — e tudo bem, é só o começo! Quando uma atividade, prova ou teste de pronúncia for corrigido, a nota aparece aqui. 🏅</p>')
   +'</div><div class="card span4"><h2>Resumo</h2>'
   +'<div class="kpis" style="grid-template-columns:1fr 1fr"><div class="kpi"><b>'+(avg==null?"—":avg.toFixed(1).replace(".",","))+'</b><span class="muted small">média (0–10)</span></div>'
   +'<div class="kpi"><b>'+freqPct()+'%</b><span class="muted small">frequência</span></div></div>'
@@ -8379,7 +8380,7 @@ function viewCalendario(){
  var dayEvents=eventsOn(calSel);
  var side='<div class="card"><h2>'+fmtDate(calSel)+'</h2><div class="stack">'
   +(dayEvents.map(function(e){return '<div class="row"><button type="button" class="btn secondary" style="justify-content:flex-start;flex:1;min-width:180px" onclick="go(\''+e.view+'\')">'+esc(e.label)+"</button>"
-    +(e.lessonId?'<button type="button" class="btn meet" onclick="startMeeting(\''+e.lessonId+'\')">Entrar na reunião</button><button type="button" class="btn secondary" onclick="copyLessonLink(\''+e.lessonId+'\')">Copiar link</button>':"")+"</div>"}).join("")||'<p class="muted">Nada neste dia.</p>')
+    +(e.lessonId?'<button type="button" class="btn meet" onclick="startMeeting(\''+e.lessonId+'\')">Entrar na reunião</button><button type="button" class="btn secondary" onclick="copyLessonLink(\''+e.lessonId+'\')">Copiar link</button>':"")+"</div>"}).join("") ||'<p class="muted"><img class="zuriPose sm" src="/zuri-calendario.webp" alt="" loading="lazy">Nada neste dia.</p>')
   +"</div>"
   +(isTeacher(selClass)
     ?'<div class="formbox"><h3>➕ Agendar aula / reunião — '+esc(className(selClass))+'</h3>'
@@ -8427,7 +8428,7 @@ function viewReuniao(){
  var classPhrase=selClass?" na turma <strong>"+esc(classSubject().flag+" "+className(selClass))+"</strong>":"";
  var list=upcoming.length
   ?'<div class="stack">'+upcoming.map(lessonMeetingItemHTML).join("")+"</div>"
-  :'<div class="notice">Nenhuma reunião agendada para hoje nem para os próximos dias'
+   :'<div class="notice"><img class="zuriPose" src="/zuri-computador.webp" alt="" loading="lazy">Nenhuma reunião agendada para hoje nem para os próximos dias'
    +classPhrase+"."
    +(teach?" Agende uma aula em <strong>Aulas</strong> ou no <strong>Calendário</strong> — ela aparece aqui com o link da reunião pronto. Ou comece agora com a aula rápida."
           :" Quando a professora criar a reunião, ela aparece aqui com o botão <strong>Entrar na reunião</strong> — esta lista atualiza sozinha a cada 30 segundos, sem precisar recarregar a página.")
@@ -9472,8 +9473,56 @@ html,body{overflow-x:clip}
  .diffIcon{width:44px;height:44px}
  .enrollFormHead{padding:0 50px}
 }
+.zuriPose{display:block;width:112px;max-width:42vw;height:auto;margin:0 auto 8px;object-fit:contain}
+.zuriPose.sm{width:84px}
+.zuriPose.auth{width:118px;margin:0 auto 6px}
+.nextActionIcon img{width:48px;height:48px;object-fit:contain}
+.doubtEmpty .zuriPose{margin-bottom:4px}
 @media(prefers-reduced-motion:reduce){.zuriHero,.floatChip{animation:none!important}}
 html.a11y-motion .zuriHero,html.a11y-motion .floatChip{animation:none!important}
+
+/* Hero estilo vitrine (referência BODRIN adaptada): título gigante, Zuri central, poucos flutuantes */
+.enrollHero.bodrinHero{display:block;position:relative;overflow:hidden;text-align:center;padding:26px 44px 38px;border-radius:28px!important;background:radial-gradient(560px 340px at 50% 38%,#ede9fe 0%,rgba(237,233,254,.45) 55%,transparent 78%),linear-gradient(180deg,#ffffff,#faf8ff)!important}
+.bodrinNav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:18px;border-bottom:1px solid #e9e2fb;text-align:left}
+.bodrinBrand{font-family:"Sora","Nunito",sans-serif;font-weight:900;font-size:19px;color:#2b1055;letter-spacing:-.01em}
+.bodrinLinks{display:flex;gap:26px}
+.bodrinLinks a{color:#4b3d6b;font-weight:800;text-decoration:none;font-size:15px}
+.bodrinLinks a:hover{color:#6d28d9;text-decoration:underline;text-underline-offset:4px}
+.bodrinLang{border:1.5px solid #2b1055;border-radius:999px;padding:7px 15px;font-weight:900;font-size:13.5px;color:#2b1055;background:#fff;white-space:nowrap}
+.bodrinPill{margin:26px auto 6px}
+.enrollHero .bodrinTitle{position:relative;z-index:1;margin:4px auto 0;font-size:clamp(58px,10.5vw,118px);line-height:.94;letter-spacing:-.035em;font-weight:900;color:#2b1055;text-transform:uppercase}
+.bodrinOutline{color:#6d28d9}
+.bodrinTitleSub{display:block;font-size:.52em;letter-spacing:-.02em;color:#2b1055}
+.bodrinStage{position:relative;z-index:2;display:grid;place-items:center;margin-top:clamp(-64px,-4.5vw,-30px)}
+.bodrinBlob{position:absolute;width:min(430px,78vw);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#ddd0fb 0%,#ede9fe 62%,transparent 72%);top:50%;left:50%;transform:translate(-50%,-50%)}
+.bodrinZuri{position:relative;width:min(360px,70vw);height:auto;aspect-ratio:405/458;object-fit:contain;filter:drop-shadow(0 22px 30px rgba(76,29,149,.22));animation:sbFloat 5s ease-in-out infinite}
+.bodrinChip{z-index:3}
+.chipEn{top:16%;left:9%}.chipEs{top:22%;right:9%;animation-delay:.8s}
+.chipLetterA{bottom:20%;left:14%;width:44px;height:44px;display:grid;place-items:center;padding:0;font-size:19px;animation-delay:1.2s}
+.chipLetterN{bottom:27%;right:14%;width:44px;height:44px;display:grid;place-items:center;padding:0;font-size:19px;animation-delay:1.7s}
+.chipStar{top:6%;right:24%;width:40px;height:40px;display:grid;place-items:center;padding:0;color:#db2777;font-size:18px;animation-delay:.4s}
+.enrollHero .bodrinCopy{max-width:580px;margin:6px auto 0;text-align:center;color:#453a63}
+.bodrinCtas{justify-content:center;margin-top:24px}
+.bodrinCtas .bodrinCta{border-radius:999px!important;padding:17px 32px;font-size:16.5px}
+.bodrinCtas .bodrinGhost{border-radius:999px!important;padding:17px 26px}
+.bodrinNote{text-align:center}
+.bodrinCards{max-width:760px;margin:30px auto 0;text-align:left}
+@media(max-width:820px){.enrollHero.bodrinHero{padding:22px 22px 30px}.chipEn{left:2%}.chipEs{right:2%}.chipLetterA{left:5%}.chipLetterN{right:5%}}
+@media(max-width:640px){
+ .enrollHero.bodrinHero{padding:18px 16px 26px;border-radius:22px!important}
+ .bodrinLinks{display:none}
+ .bodrinBrand{font-size:17px}.bodrinLang{font-size:12.5px;padding:6px 12px}
+ .enrollHero .bodrinTitle{font-size:clamp(46px,14.5vw,64px)}
+ .bodrinStage{margin-top:-26px}
+ .bodrinZuri{width:min(272px,74vw)}
+ .chipEn{top:12%;left:0}.chipEs{top:18%;right:0}
+ .chipLetterA{bottom:16%;left:2%}.chipLetterN{bottom:23%;right:2%}
+ .chipStar{top:2%;right:16%}
+ .bodrinCtas{display:grid;grid-template-columns:minmax(0,1fr)}
+ .bodrinCards{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){.bodrinZuri,.bodrinChip{animation:none!important}}
+html.a11y-motion .bodrinZuri,html.a11y-motion .bodrinChip{animation:none!important}
 </style>
 </body>
 </html>
