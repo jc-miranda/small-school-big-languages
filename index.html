@@ -4851,7 +4851,7 @@ function render(){
  syncMeetingAutoRefresh();
  document.body.style.overflow=(activityModalOpen||deletingActivityId||accountSwitcherOpen||forgettingAccountId||previewState||helpTopicId)?"hidden":"";
  var app=document.getElementById("app");
- if(loading){app.innerHTML='<div class="authWrap"><div style="text-align:center;color:var(--ink)"><div class="logo" style="width:84px;height:84px;margin:0 auto;border-radius:22px;overflow:hidden">'+SCHOOL_ICON+'</div><h2 style="color:#fff;margin-top:18px">Small School, Big Languages</h2><p class="muted">Carregando sua escola…</p></div></div>';return}
+ if(loading){app.innerHTML='<div class="authWrap"><div style="text-align:center;color:var(--ink)"><div class="logo" style="width:84px;height:84px;margin:0 auto;border-radius:22px;overflow:hidden">'+SCHOOL_ICON+'</div><h2 style="color:var(--ink);margin-top:18px">Small School, Big Languages</h2><p class="muted">Carregando sua escola…</p></div></div>';return}
  if(!me){app.innerHTML=authHTML()+forgetConfirmHTML();mountTurnstileWidgets();return}
  if(authScreen==="setpassword"||authScreen==="mfa"||authScreen==="reauth"||authScreen==="matricula"||authScreen==="termos"||authScreen==="privacidade"||authScreen==="regras"){app.innerHTML=authHTML()+forgetConfirmHTML();mountTurnstileWidgets();return}
  normalizeSelClass();
