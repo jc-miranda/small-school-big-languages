@@ -1643,8 +1643,8 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){retur
    só http/https viram link clicável — um "javascript:" guardado no
    banco nunca pode rodar no navegador de quem clica. */
 function safeUrl(u){try{var x=new URL(String(u==null?"":u).trim());return x.protocol==="https:"&&!x.username&&!x.password?x.href:""}catch(e){return ""}}
-function fmtDate(iso){if(!iso)return "—";var d=new Date(String(iso).length===10?iso+"T12:00:00":iso);if(isNaN(d))return String(iso);return d.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"short",timeZone:"America/Fortaleza"})}
-function fmtTime(iso){if(!iso)return "";var d=new Date(iso);if(isNaN(d))return "";return d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",timeZone:"America/Fortaleza"})}
+function fmtDate(iso){if(!iso)return "—";var d=new Date(String(iso).length===10?iso+"T12:00:00":iso);if(isNaN(d))return String(iso);return d.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"2-digit",year:"numeric",timeZone:"America/Fortaleza"})}
+function fmtTime(iso){if(!iso)return "";var d=new Date(iso);if(isNaN(d))return "";return d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"America/Fortaleza"})}
 function fmtDT(iso){return fmtDate(iso)+(iso&&String(iso).length>10?" às "+fmtTime(iso):"")}
 function todayISO(){return new Date().toLocaleDateString("en-CA",{timeZone:"America/Fortaleza"})}
 function addDays(iso,n){var d=new Date(iso+"T12:00:00");d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)}
@@ -1735,7 +1735,7 @@ function entryChoiceHTML(active){
  var loginOn=active!=="matricula";
  return '<div class="entryChoice slide-'+(loginOn?"login":"matricula")+'" role="group" aria-label="Como você quer entrar na escola">'
   +'<button type="button" class="entryChoiceBtn'+(loginOn?" active":"")+'" aria-pressed="'+loginOn+'" onclick="'+(me?"closeEnrollment()":"showAuth(\'login\')")+'"><strong>Já sou da escola</strong><small>Entrar na minha turma</small></button>'
-  +'<button type="button" class="entryChoiceBtn'+(loginOn?"":" active")+'" aria-pressed="'+(!loginOn)+'" onclick="openEnrollment()"><strong>Quero me matricular</strong><small>Aula experimental gratuita</small></button>'
+  +'<button type="button" class="entryChoiceBtn'+(loginOn?"":" active")+'" aria-pressed="'+(!loginOn)+'" onclick="openEnrollment()"><strong>Quero aula grátis</strong><small>Aula experimental, sem compromisso</small></button>'
   +"</div>";
 }
 function authLegalLinksHTML(){
@@ -3146,8 +3146,8 @@ function closeMoreMenu(refocus){
    a página. Esta função rola o lugar certo nos dois casos. */
 function scrollContentTo(top){
  var m=document.querySelector(".shell>main");
- if(m&&m.scrollHeight>m.clientHeight+4){m.scrollTo({top:top==="bottom"?m.scrollHeight:top,behavior:"smooth"});return}
- window.scrollTo({top:top==="bottom"?document.body.scrollHeight:top,behavior:"smooth"});
+ if(m&&m.scrollHeight>m.clientHeight+4){m.scrollTo({top:top==="bottom"?m.scrollHeight:top,behavior:top==="bottom"?"smooth":"auto"});return}
+ window.scrollTo({top:top==="bottom"?document.body.scrollHeight:top,behavior:top==="bottom"?"smooth":"auto"});
 }
 function go(v){if(window.__sbChildSession&&v!=="criancas"&&v!=="pais")v="criancas";previewState=null;helpTopicId=null;classMenuOpen=false;profileMenuOpen=null;notifOpen=false;moreMenuOpen=false;document.body.style.overflow="";if(v==="oral"&&isTeacher(selClass))v="dashboard";if(v==="suporte")v="dashboard";if(v==="presentations")v="provas";if(accessProfile()==="aluno"&&(v==="turmas"||v==="diario"||v==="calendario"))v="dashboard";if(v!=="reuniao"){pendingMeetingId=null;meetingLinkError="";meetingErrorLessonId=null}view=v;if(v!=="atividades"){activityModalOpen=false;editingActivityId=null;deletingActivityId=null;missionFocusId=null}render();scrollContentTo(0);if(v==="reuniao")refreshMeetingList();if(v==="duvidas"){loadDoubts();scrollDoubtChat(true)}if(v==="provas"||v==="boletim")loadExams()}
 /* Botão de seleção de turma: abre/fecha a listinha sem redesenhar a
@@ -3751,8 +3751,8 @@ function enrollmentHTML(){
  }
  return brand+'<div class="enrollWrap">'+entryChoiceHTML("matricula")
   +showcaseHTML()
-  +'<section class="showcaseSection"><div class="enrollFormHead"><h2>Matricule-se</h2>'
-  +'<p class="sectionIntro">Preencha o pedido rapidinho — a gente abre o <strong>WhatsApp da escola</strong> com a mensagem pronta para agendar sua <strong>aula experimental gratuita</strong>.</p></div>'
+  +'<section class="showcaseSection"><div class="enrollFormHead"><span class="heroPill">Aula experimental gratuita</span><h2>Agende sua aula experimental gratuita</h2>'
+  +'<p class="sectionIntro">Leva menos de 1 minuto. A gente abre o <strong>WhatsApp da escola</strong> com a mensagem pronta — você só confirma o melhor dia e horário.</p><p class="sectionIntro">Enviar o pedido não cria conta nem cobra nada. A secretaria responde no seu WhatsApp e você só se matricula se gostar da aula.</p></div>'
   +'<form class="card enrollCard" id="enroll-form" onsubmit="doEnrollment(event)" novalidate>'
   +'<div class="errorBox authError'+(enrollError?" show":"")+'" id="enroll-error" role="alert" aria-live="polite">'+esc(enrollError)+"</div>"
   +'<label for="enr-name">Nome completo</label>'
@@ -3784,11 +3784,11 @@ function enrollmentHTML(){
   +'<button type="button" class="legalInlineLink" onclick="openLegalDoc(\'termos\')">Termos de Uso</button> '
   +'<label for="enr-accept">e a</label> '
   +'<button type="button" class="legalInlineLink" onclick="openLegalDoc(\'privacidade\')">Política de Privacidade</button>.'
-  +'<span class="legalAcceptHint">Usamos seu nome, WhatsApp e cidade só para a secretaria falar com você sobre a matrícula.</span></span></div>'
+  +'<span class="legalAcceptHint">Usamos seu nome e WhatsApp só para a secretaria falar com você sobre a aula experimental.</span></span></div>'
   +turnstileHTML("matricula")
   +'<button class="btn'+(enrollBusy?" btnProgress":"")+'" type="submit" style="width:100%;margin-top:20px;padding:15px;font-size:16px" '+(enrollBusy?"disabled aria-busy=\"true\"":"")+">"
-  +(enrollBusy?"Enviando seu pedido…":"Enviar pedido de matrícula")+"</button>"
-  +'<p class="muted small" style="text-align:center;margin:12px 0 0">Ao enviar, abrimos o WhatsApp da escola com a mensagem pronta — é só tocar em enviar por lá. Enviar o pedido não cria conta nem cobra nada. A matrícula só acontece depois da aula experimental, se você quiser continuar.</p>'
+  +(enrollBusy?"Enviando…":"Quero minha aula grátis no WhatsApp")+"</button>"
+  +'<p class="muted small" style="text-align:center;margin:12px 0 0">Sem cobrança e sem compromisso: você só se matricula se gostar da aula.</p>'
   +"</form></section>"
   +faqHTML()
   +"</div>"
@@ -3931,7 +3931,7 @@ function authHTML(){
  }
  return '<div class="authWrap"><div class="authCard"><div class="authSide">'
   +'<div class="sideBrand"><div class="logo">'+SCHOOL_ICON+'</div><div><strong>Small School,<br>Big Languages</strong><small>SB Idiomas · Escola online</small></div></div>'
-  +'<h1 class="authTitle">Que bom te ver<br>por aqui! 👋</h1>'
+  +'<h1 class="authTitle">Bem-vindo à<br>SB Idiomas</h1>'
   +'<p class="authIntro">Sua turma, suas aulas e suas atividades — tudo num lugar só, com acesso privado para quem faz parte da escola.</p>'
   +'<div class="authFeatures">'
   +'<div class="authFeature"><span class="authFeatureIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="m15 10 7-3.5v11L15 14"/></svg></span><div class="authFeatureText"><strong>Aulas ao vivo com seu professor</strong><small>De onde você estiver</small></div></div>'
@@ -4049,9 +4049,9 @@ function siteFooterHTML(){
  return '<footer class="siteFooter"><div class="siteFooterGrid">'
   +'<div class="siteFooterBrand"><div class="logo">'+SCHOOL_ICON+'</div>'
   +'<strong>Small School,<br>Big Languages</strong>'
-  +'<p>Pequena no tamanho, grande nos idiomas — a nossa escola online, só para nós dois.</p></div>'
+  +'<p>Escola online de Inglês e Espanhol, com aulas ao vivo e turma pequena.</p></div>'
   +'<nav class="siteFooterCol" aria-label="Atalhos do rodapé"><h2>Atalhos</h2><div class="siteFooterLinks">'
-  +'<button type="button" onclick="openEnrollment()">Matricule-se</button>'
+  +'<button type="button" onclick="openEnrollment()">Aula experimental gratuita</button>'
   +'<button type="button" onclick="go(\'aulas\')">'+sbIcon("aulas")+' Aulas</button>'
   +'<button type="button" onclick="go(\'atividades\')">'+sbIcon("atividades")+' Atividades</button>'
   +'<button type="button" onclick="go(\'provas\')">'+sbIcon("provas")+' Provas</button>'
@@ -4068,12 +4068,12 @@ function siteFooterHTML(){
   +'<button type="button" onclick="goAjustesCard(\'ajustes-notificacoes\')">Notificações no celular</button>'
   +'</div></nav>'
   +'<div class="siteFooterCol siteFooterAboutCol"><h2>Sobre</h2><ul class="siteFooterAbout">'
-  +'<li><span aria-hidden="true">🔒</span> Escola privada do João e da Déborah</li>'
-  +'<li><span aria-hidden="true">💾</span> Backup semanal ativo</li>'
-  +'<li><span class="siteFooterLangs">🇺🇸 Inglês · 🇪🇸 Espanhol</span></li>'
+  +'<li>Acesso privado para alunos e professores</li>'
+  +'<li>Aulas online ao vivo</li>'
+  +'<li><span class="siteFooterLangs">Inglês · Espanhol</span></li>'
   +'</ul></div>'
   +'</div>'
-  +'<p class="siteFooterBase">Small School, Big Languages (SB Idiomas) · acesso privado, só para convidados</p>'
+  +'<p class="siteFooterBase">Small School, Big Languages (SB Idiomas) · Inglês e Espanhol online</p>'
   +'</footer>';
 }
 /* ---------- SB Kids (antes Área das Crianças) ----------
@@ -4155,8 +4155,8 @@ function setKidsAge(age){
  if(kidsAgeInfo().topics.indexOf(kidsTopic)<0)kidsTopic=kidsAgeInfo().topics[0];
  render();
 }
-function setKidsTab(tab){kidsTab=tab;if(tab!=="jogo")kidsQuiz=null;render()}
-function setKidsTopic(topic){kidsTopic=topic;render()}
+function setKidsTab(tab){kidsTab=tab;if(tab!=="jogo")kidsQuiz=null;render();scrollContentTo(0)}
+function setKidsTopic(topic){kidsTopic=topic;render();scrollContentTo(0)}
 function kidsPop(t,color,level){
  var old=document.getElementById("sbKidsPop");if(old)old.remove();
  var examples={"Primeiras Palavras":["Hello!","Olá!"],"Cores e Animais":["dog","cachorro"],"Números e Formas":["one, two, three","um, dois, três"],"Saudações Básicas":["Good morning!","Bom dia!"],"Minha Rotina":["I wake up","Eu acordo"],"Conversando com Amigos":["How are you?","Como você está?"],"Pequenas Histórias":["Once upon a time","Era uma vez"],"Hobbies e Jogos":["I like to play","Eu gosto de brincar"],"Contar Grandes Histórias":["My story","Minha história"],"Debates Divertidos":["I think...","Eu acho..."],"Cultura e Curiosidades":["Around the world","Ao redor do mundo"],"Desafios de Mestre":["Challenge!","Desafio!"]};
@@ -4907,7 +4907,7 @@ function render(){
   +bellHTML()
   +'<div class="profileMenuWrap topProfileWrap'+(profileMenuOpen==="top"?" open":"")+'" data-profile-menu="top"><button type="button" class="topProfile" aria-haspopup="menu" aria-expanded="'+(profileMenuOpen==="top")+'" aria-controls="profileMenu-top" aria-label="Perfil de '+esc(myName())+", "+esc(accessProfileLabel())+'. Opções da conta" onclick="toggleProfileMenu(\'top\')">'+avatarHTML()+'<span class="topProfileText"><span class="topProfileName">'+esc(myName())+"</span>"+'<span class="topProfileRole">'+esc(accessProfileLabel())+"</span>"+"</span>"+profileChevronHTML()+'</button>'+profileMenuHTML("top")+"</div></div>"
   +'</div></div><div id="search-results"></div>'+body
-  +siteFooterHTML()+'</main></div>'
+  +((view==="criancas"||view==="pais")?"":siteFooterHTML())+'</main></div>'
   +accountSwitcherHTML()+forgetConfirmHTML()+previewModalHTML()+helpModalHTML();
  enhanceFileInputs();
  fitBottomNav();
@@ -6769,10 +6769,10 @@ function viewDashboard(){
  var upcoming=visibleLessons(selItems(state.lessons)).filter(function(l){return l.scheduledAt&&new Date(l.scheduledAt)>new Date(Date.now()-2*3600*1000)}).slice(0,4);
  return '<div class="grid">'
   +nextActionHTML()
-  +'<div class="card span8"><h2>Que bom te ver, '+esc(myName().split(" ")[0])+"! 👋</h2>"
+  +'<div class="card span8"><h2>Olá, '+esc(myName().split(" ")[0])+" — "+esc(className(selClass))+"</h2>"
   +'<p class="muted">'+(isTeacher(selClass)
-    ?"Você está dando aula em <strong>"+esc(className(selClass))+"</strong>. Bora cuidar da sua turma?"
-    :"Você está na turma <strong>"+esc(className(selClass))+"</strong>. Bora estudar um pouquinho hoje?")
+    ?"Turma em que você dá aula: <strong>"+esc(className(selClass))+"</strong>."
+    :"Sua turma: <strong>"+esc(className(selClass))+"</strong>.")
   +(subjectGroups().length>1?" Para trocar de turma, use o seletor aqui em cima.":"")+"</p>"
   +'<div class="kpis"><div class="kpi"><b>'+visibleLessons(selItems(state.lessons)).length+'</b><span class="muted small">aulas</span></div>'
   +'<div class="kpi"><b>'+(isTeacher(selClass)?toGrade:pending.length)+'</b><span class="muted small">'+(isTeacher(selClass)?"entregas p/ corrigir":"atividades pendentes")+"</span></div>"
@@ -6781,10 +6781,10 @@ function viewDashboard(){
   +'<div class="row" style="margin-top:16px"><button type="button" class="btn" onclick="go(\'aulas\')">Ver aulas</button><button type="button" class="btn secondary" onclick="go(\'atividades\')">Atividades</button>'+(isTeacher(selClass)?'<button type="button" class="btn secondary" onclick="goNewExam()">📝 Criar / aplicar prova</button>':'<button type="button" class="btn secondary" onclick="go(\'oral\')">Treinar pronúncia 🎙️</button>')+'</div></div>'
   +meetingCard()
   +'<div class="card span6"><h2>🗓️ Próximas aulas</h2><div class="stack">'
-  +(upcoming.map(function(l){return '<div class="item"><strong>'+esc(l.title)+'</strong> '+lessonSealHTML(l)+'<br><span class="muted small">'+esc(className(l.classId))+" · "+fmtDT(l.scheduledAt)+"</span></div>"}).join("")||'<p class="muted">Nenhuma aula marcada por enquanto — quando a próxima for agendada, ela aparece aqui. 🗓️</p>')
+  +(upcoming.map(function(l){return '<div class="item"><strong>'+esc(l.title)+'</strong> '+lessonSealHTML(l)+'<br><span class="muted small">'+esc(className(l.classId))+" · "+fmtDT(l.scheduledAt)+"</span></div>"}).join("")||'<p class="muted">Nenhuma aula agendada.</p>')
   +'</div></div>'
-  +'<div class="card span6"><h2>📌 Mural recente</h2><div class="stack">'
-  +(recentPosts.map(function(p){return '<div class="item"><strong>'+esc(nameOf(p.authorId))+'</strong> <span class="muted small">'+esc(className(p.classId))+" · "+fmtDate(p.createdAt)+'</span><p style="margin:6px 0 0">'+esc(p.text)+"</p></div>"}).join("")||'<p class="muted">O mural está quietinho por enquanto. Avisos novos da turma aparecem aqui. 📌</p>')
+  +'<div class="card span6"><h2>Mural recente</h2><div class="stack">'
+  +(recentPosts.map(function(p){return '<div class="item"><strong>'+esc(nameOf(p.authorId))+'</strong> <span class="muted small">'+esc(className(p.classId))+" · "+fmtDate(p.createdAt)+'</span><p style="margin:6px 0 0">'+esc(p.text)+"</p></div>"}).join("")||'<p class="muted">Nenhum aviso publicado para esta turma.</p>')
   +"</div>"+(accessProfile()==="aluno"?"":'<p><button type="button" class="btn secondary" onclick="go(\'turmas\')">Abrir mural</button></p>')+"</div>"
   +"</div>";
 }
@@ -6825,7 +6825,7 @@ function viewTurmas(){
     return '<div class="item"><strong>'+esc(nameOf(p.authorId))+'</strong> <span class="muted small">'+fmtDT(p.createdAt)+'</span><p style="margin:6px 0;white-space:pre-wrap">'+esc(p.text)+"</p>"
      +com.map(function(r){return '<div class="attach" style="align-items:flex-start">💬 <span><strong>'+esc(nameOf(r.authorId))+":</strong> "+esc(r.text)+"</span></div>"}).join("")
      +'<div class="row" style="margin-top:10px"><input type="text" id="comment-'+p.id+'" placeholder="Comentar…" style="flex:1;min-width:180px" aria-label="Seu comentário"><button type="button" class="btn secondary small" onclick="addComment(\''+p.id+'\')">Comentar</button></div></div>';
-   }).join("")||'<p class="muted">O mural desta turma ainda está quietinho. O primeiro aviso aparece aqui. 📌</p>')
+   }).join("")||'<p class="muted">Nenhum aviso publicado para esta turma.</p>')
   +'</div><div class="formbox"><h3>Novo aviso</h3><label for="post-text">Mensagem para a turma</label><textarea id="post-text" placeholder="Escreva o aviso…"></textarea>'
   +'<p><button type="button" class="btn" onclick="createPost()">Publicar no mural</button></p></div></div>';
  var newClass='<div class="card span12"><h2>➕ Nova turma</h2><p class="muted">Crie uma turma onde você é o(a) professor(a). Alunos entram por convite da escola.</p>'
@@ -7253,7 +7253,7 @@ function viewAtividades(){
  var canCreate=isTeacher(selClass);
  var empty=canCreate
   ?'<p class="muted">Nenhuma atividade por aqui ainda. Toque em <strong>+ Nova atividade</strong> para criar a primeira para a turma. ✏️</p>'
-  :'<p class="muted">Nenhuma atividade para entregar por enquanto. Aproveita para treinar a pronúncia um pouquinho? 🎙️</p>';
+  :'<p class="muted">Nenhuma atividade para entregar.</p>';
  return '<div class="grid">'+missionsCardHTML()+'<div class="card span12">'
   +missionPreviewHTML()
   +'<div class="actHead"><h2>✏️ Atividades — '+esc(classSubject().flag+" "+className(selClass))+'</h2>'
@@ -7825,7 +7825,7 @@ function viewProvas(){
    +esc(classSubject().flag+" "+className(selClass))+"</h2>"
    +'<div class="stack">'
    +(studentExams.map(examStudentCardHTML).join("")
-     ||'<p class="muted">Nenhuma prova publicada por enquanto. Quando o professor publicar, ela aparece aqui e o sino avisa. 🔔</p>')
+     ||'<p class="muted">Nenhuma prova publicada.</p>')
    +"</div></div>";
  }
  if(!teachClasses.length&&!studentClasses.length)
@@ -9275,5 +9275,16 @@ button:active{transform:scale(.98)}
  new MutationObserver(badge).observe(document.body,{childList:true,subtree:true});badge();
 }catch(e){}})();
 </script>
+<style id="prioridade1-20261221">
+/* Prioridade 1 (21/12/2026): contraste no tema branco e selos claros.
+   Mantém roxo/lavanda/branco e Zuri; só corrige texto claro sobre claro. */
+html[data-theme="branco"] .sideNav button,html[data-theme="branco"] .bottomNav button,html[data-theme="branco"] .moreItem{color:#35265c}
+html[data-theme="branco"] .sideNav button:hover,html[data-theme="branco"] .bottomNav button:hover{background:#ede9fe;color:#241536}
+html[data-theme="branco"] .sideNav button.active,html[data-theme="branco"] .bottomNav button.active{background:#6d28d9;color:#fff}
+.kidsStars{background:#ffffff;color:#3b1470;border:1px solid #cdbcf2}
+#sbA11yPanel,#sbA11yPanel span,#sbA11yPanel p{color:#241536}
+#sbA11yPanel p{color:#4b3d6b}
+.enrollFormHead .heroPill{margin-bottom:10px}
+</style>
 </body>
 </html>
