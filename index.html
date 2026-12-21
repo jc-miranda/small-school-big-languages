@@ -3010,7 +3010,7 @@ async function recordAttendance(l){
  }
 }
 /* ---------- Render ---------- */
-var VIEW_TITLES={dashboard:["Dashboard","Small School, Big Languages"],turmas:["Turmas & mural","Avisos e conversa da turma"],aulas:["Aulas","Planos PPP e materiais"],atividades:["Atividades","Entregas, prazos e correções"],duvidas:["Dúvidas","Conversa privada aluno e professor"],diario:["Diário de classe","Conteúdo, presença e feedback"],oral:["Teste oral","Pronúncia com microfone"],reuniao:["Reunião","Sala de vídeo da turma"],provas:["Provas","Avaliações da turma"],presentations:["Provas","Avaliações da turma"],boletim:["Boletim","Notas e frequência"],criancas:["SB Kids","Mapa da Zuri · inglês até o A1, brincando"],pais:["Área dos Pais","Acompanhamento reservado aos responsáveis"],calendario:["Calendário","Aulas, reuniões e prazos"],ajuda:["Ajuda","Vídeos curtos para usar a escola"],sync:["Configurações","Perfil, tema, segurança e backup"],regras:["Regras de Uso e Segurança","Small School, Big Languages"],termos:["Termos de Uso","Small School, Big Languages"],privacidade:["Política de Privacidade","Small School, Big Languages"]};
+var VIEW_TITLES={dashboard:["Dashboard",""],turmas:["Turmas & mural","Avisos e conversa da turma"],aulas:["Aulas","Planos PPP e materiais"],atividades:["Atividades","Entregas, prazos e correções"],duvidas:["Dúvidas","Conversa privada aluno e professor"],diario:["Diário de classe","Conteúdo, presença e feedback"],oral:["Teste oral","Pronúncia com microfone"],reuniao:["Reunião","Sala de vídeo da turma"],provas:["Provas","Avaliações da turma"],presentations:["Provas","Avaliações da turma"],boletim:["Boletim","Notas e frequência"],criancas:["SB Kids","Mapa da Zuri · inglês até o A1, brincando"],pais:["Área dos Pais","Acompanhamento reservado aos responsáveis"],calendario:["Calendário","Aulas, reuniões e prazos"],ajuda:["Ajuda","Vídeos curtos para usar a escola"],sync:["Configurações","Perfil, tema, segurança e backup"],regras:["Regras de Uso e Segurança","Small School, Big Languages"],termos:["Termos de Uso","Small School, Big Languages"],privacidade:["Política de Privacidade","Small School, Big Languages"]};
 /* Hambúrguer: recolhe o menu para só os ícones (etiquetinha com o nome
    da seção ao passar o mouse) e lembra a escolha neste navegador.
    Alterna sem redesenhar a página, para não perder busca nem rolagem. */
@@ -4568,7 +4568,7 @@ function kidsNavHTML(active){
  var items=[["mapa","🗺 Mapa"],["inicio","🌈 Jornadas"],["memoria","🧩 Jogos"],["missoes","⭐ Missões"],["midia"," Biblioteca"],["progresso"," Conquistas"],["sons","🔤 Sons"]];
  var html='<div class="kidsTopBar" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">'
   +'<button type="button" onclick="window.kidsEntered=false;render()" style="border:0;border-radius:999px;padding:9px 16px;background:#fff;color:#2b1055;font-weight:1000;cursor:pointer">← Sair do SB Kids</button>'
-  +'<strong style="letter-spacing:.04em">SB KIDS · MAPA DA ZURI</strong>'
+  +'<strong>SB Kids · Mapa da Zuri</strong>'
   +'<span style="background:#facc15;color:#713f12;border-radius:999px;padding:8px 14px;font-weight:1000">⭐ '+kidsStars()+'</span></div>'
   +'<div class="kidsNavBtns" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px">'
   +items.map(function(i){return '<button type="button" onclick="setKidsTab(\''+i[0]+'\')" style="border:0;border-radius:999px;padding:9px 14px;background:'+(active===i[0]?"#7c3aed":"#2a2356")+';color:#fff;font-weight:1000;cursor:pointer">'+i[1]+'</button>'}).join("")
@@ -4823,7 +4823,7 @@ function kidsParentPanelHTML(){
  return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:16px;margin-top:16px">'
   +'<div style="'+card+'"><div style="'+head+'">📈 AVANÇO DO ALUNO</div><div style="padding:18px"><p>⭐ Estrelas: '+kidsStars()+'</p><p>Sem provas para crianças: acompanhamento por progresso, participação e esforço.</p></div></div>'
   +'<div style="'+card+'"><div style="'+head+'">📋 BOLETIM ESCOLAR</div><div style="padding:18px"><p><strong>SB Kids</strong> · Mapa da Zuri até o A1</p><p>Veja o próximo objetivo no cartão do mapa, aqui nesta página.</p></div></div>'
-  +'<div style="'+card+'"><div style="'+head+'"> FALE COM A PROFESSORA</div><div style="padding:18px"><p><strong>Professora Déborah</strong> (Inglês/Espanhol)</p>'
+  +'<div style="'+card+'"><div style="'+head+'">Fale com a professora</div><div style="padding:18px">'
   +'<div style="background:#171233;border:2px solid #a78bfa;border-radius:16px;padding:14px;font-weight:800">'+(log.length?log.map(function(m){return '<p style="margin:6px 0"> '+esc(m)+'</p>'}).join(""):"Olá! Acompanhe por aqui o progresso e anote sua mensagem para a professora.")+'</div>'
   +'<div style="display:flex;gap:8px;margin-top:12px"><input id="parentChatInput" placeholder="Mensagem para a professora..." style="flex:1;min-width:0;border:2px solid #c4b5fd;border-radius:12px;padding:12px;background:#fff;color:#2b1055" aria-label="Mensagem para a professora"><button type="button" onclick="kidsParentChatSend()" style="border:0;border-radius:12px;padding:12px 16px;background:#0284C7;color:#fff;font-weight:1000;cursor:pointer">Enviar</button></div>'
   +'<p style="color:#475569;font-weight:800;font-size:13px">Nesta versão, a mensagem fica guardada neste aparelho.</p></div></div>'
@@ -4861,10 +4861,10 @@ function viewCriancas(){
  if(kidsTab==="sons")return viewKidsSons();
  if(kidsTab==="painel")return viewKidsPainel();
  if(kidsTab==="inicio"){
-  var niveis=[["INICIANTE","Nível 1 - Mundo das Descobertas","/nivel-iniciante.jpg","iniciante","COMEÇAR! ▶",["Primeiras Palavras","Cores e Animais","Números e Formas","Saudações Básicas"]],["INTERMEDIÁRIO","Nível 2 - Explorador de Diálogos","/nivel-intermediario.jpg","intermediario","EXPLORAR!",["Minha Rotina","Conversando com Amigos","Pequenas Histórias","Hobbies e Jogos"]],["AVANÇADO","Nível 3 - Super Fluente!","/nivel-avancado.jpg","avancado","VER DESAFIOS",["Contar Grandes Histórias","Debates Divertidos","Cultura e Curiosidades","Desafios de Mestre"]]];
+  var niveis=[["Iniciante","Nível 1 · Mundo das Descobertas","/nivel-iniciante.jpg","iniciante","Começar",["Primeiras Palavras","Cores e Animais","Números e Formas","Saudações Básicas"]],["Intermediário","Nível 2 · Explorador de Diálogos","/nivel-intermediario.jpg","intermediario","Explorar",["Minha Rotina","Conversando com Amigos","Pequenas Histórias","Hobbies e Jogos"]],["Avançado","Nível 3 · Super Fluente!","/nivel-avancado.jpg","avancado","Ver desafios",["Contar Grandes Histórias","Debates Divertidos","Cultura e Curiosidades","Desafios de Mestre"]]];
   return '<section style="background:#FFFBEB;border:1px solid #E2E8F0;border-radius:28px;padding:22px;color:#0F172A">'
-  +'<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><button type="button" onclick="window.kidsEntered=false;render()" style="border:0;border-radius:999px;padding:9px 16px;background:#fff;color:#2b1055;font-weight:1000;cursor:pointer">← Voltar</button><strong>SB KIDS</strong><span style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" onclick="setKidsTab(\'inicio\')" style="border:0;border-radius:999px;padding:9px 14px;background:#FFFFFF;color:#0F172A;font-weight:1000;cursor:pointer">🗺 Mapa da Zuri</button><button type="button" onclick="setKidsTab(\'inicio\')" style="border:0;border-radius:999px;padding:9px 14px;background:#FFFFFF;color:#0F172A;font-weight:1000;cursor:pointer">Início</button><button type="button" onclick="setKidsTab(\'memoria\')" style="border:0;border-radius:999px;padding:9px 14px;background:#FFFFFF;color:#0F172A;font-weight:1000;cursor:pointer">Jogos</button><button type="button" onclick="setKidsTab(\'missoes\')" style="border:0;border-radius:999px;padding:9px 14px;background:#FFFFFF;color:#0F172A;font-weight:1000;cursor:pointer">Missões</button><button type="button" onclick="setKidsTab(\'midia\')" style="border:0;border-radius:999px;padding:9px 14px;background:#FFFFFF;color:#0F172A;font-weight:1000;cursor:pointer">Biblioteca</button><button type="button" onclick="setKidsTab(\'progresso\')" style="border:0;border-radius:999px;padding:9px 14px;background:#FFFFFF;color:#0F172A;font-weight:1000;cursor:pointer">Conquistas</button></span></div>'
-  +'<div style="background:#0284C7;border-radius:24px;padding:20px;text-align:center;margin:18px 0"><strong class="kidsJourneyTitle">ESCOLHA SUA JORNADA DE IDIOMAS COM A ZURI!</strong></div>'
+  +'<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><button type="button" onclick="window.kidsEntered=false;render()" style="border:0;border-radius:999px;padding:9px 16px;background:#fff;color:#2b1055;font-weight:1000;cursor:pointer">← Voltar</button><strong>SB Kids</strong><span style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" onclick="setKidsTab(\'inicio\')" style="border:0;border-radius:999px;padding:9px 14px;background:#FFFFFF;color:#0F172A;font-weight:1000;cursor:pointer">🗺 Mapa da Zuri</button><button type="button" onclick="setKidsTab(\'inicio\')" style="border:0;border-radius:999px;padding:9px 14px;background:#FFFFFF;color:#0F172A;font-weight:1000;cursor:pointer">Início</button><button type="button" onclick="setKidsTab(\'memoria\')" style="border:0;border-radius:999px;padding:9px 14px;background:#FFFFFF;color:#0F172A;font-weight:1000;cursor:pointer">Jogos</button><button type="button" onclick="setKidsTab(\'missoes\')" style="border:0;border-radius:999px;padding:9px 14px;background:#FFFFFF;color:#0F172A;font-weight:1000;cursor:pointer">Missões</button><button type="button" onclick="setKidsTab(\'midia\')" style="border:0;border-radius:999px;padding:9px 14px;background:#FFFFFF;color:#0F172A;font-weight:1000;cursor:pointer">Biblioteca</button><button type="button" onclick="setKidsTab(\'progresso\')" style="border:0;border-radius:999px;padding:9px 14px;background:#FFFFFF;color:#0F172A;font-weight:1000;cursor:pointer">Conquistas</button></span></div>'
+  +'<div style="background:#0284C7;border-radius:24px;padding:20px;text-align:center;margin:18px 0"><strong class="kidsJourneyTitle">Escolha sua jornada com a Zuri</strong></div>'
   +'<div class="kidsLevelsGrid">'
   +niveis.map(function(n){return '<div class="kidsLevelCard" style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:28px;padding:18px;text-align:center"><h3 style="font-size:28px;margin:0">'+n[0]+'</h3><p style="color:#475569;font-weight:800;margin:6px 0 14px">'+n[1]+'</p><img class="kidsLevelImg" src="'+n[2]+'" alt="Zuri '+n[0]+'" style="border-radius:20px">'+'<div style="height:16px"></div><button type="button" class="kidsLevelBtn" onclick="setKidsTab(\''+n[3]+'\')" style="border:0;border-radius:999px;padding:15px 28px;background:#0284C7;color:#fff;font-size:19px;font-weight:1000;cursor:pointer">'+n[4]+'</button></div>'}).join("")
   +'</div><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:18px;color:#475569;font-weight:900"><span> Minhas Medalhas</span><span>Ranking da Semana · SB Club</span><button type="button" onclick="go(\'pais\')" style="border:0;background:transparent;color:#fff;font-weight:1000;cursor:pointer"> Ajuda dos Pais</button></div></section>';
@@ -4932,7 +4932,7 @@ function viewCriancas(){
    +'<button type="button" class="kidsCard" onclick="setKidsTab(\'memoria\')"><span class="kidsEmoji">🧩</span><strong>Jogo da memória</strong><span>ganhar estrelas</span></button></div></section>';
  } else if(kidsTab==="progresso"){
    var pct=Math.min(100,kidsStars()*10);
-   html+='<section class="card" style="text-align:center"><img class="zuriPose" src="/zuri-comemoracao.webp" alt="" loading="lazy"><h3 style="font-size:30px">Meu progresso</h3><p class="muted" style="font-weight:900">Você já tem '+kidsStars()+' estrelas. Sem prova, sem nota: só brincar e aprender.</p><div style="height:22px;background:#e5e7eb;border-radius:999px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:linear-gradient(90deg,#f59e0b,#ec4899)"></div></div><p style="font-weight:1000">'+pct+'% da missão de estrelas</p><div style="text-align:center;margin-top:16px"><button type="button" onclick="setKidsTab(\'inicio\')" style="border:0;border-radius:999px;padding:14px 28px;background:#fff;color:#2b1055;font-size:18px;font-weight:1000;cursor:pointer">← Voltar</button></div></section>';
+   html+='<section class="card" style="text-align:center"><img class="zuriPose" src="/zuri-comemoracao.webp" alt="" loading="lazy"><h3 style="font-size:30px">Meu progresso</h3><p class="muted" style="font-weight:900">Você já tem '+kidsStars()+' estrelas. Sem prova, sem nota: só brincar e aprender.</p><div style="height:22px;background:#e5e7eb;border-radius:999px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:#6D28D9"></div></div><p style="font-weight:1000">'+pct+'% da missão de estrelas</p><div style="text-align:center;margin-top:16px"><button type="button" onclick="setKidsTab(\'inicio\')" style="border:0;border-radius:999px;padding:14px 28px;background:#fff;color:#2b1055;font-size:18px;font-weight:1000;cursor:pointer">← Voltar</button></div></section>';
  } else if(kidsTab==="midia"){
   var ownVideos=[["🎨","Música das Cores","Vídeo feito pelo SB Idiomas: cante e aponte as cores.","/sb-cores.mp4","/nivel-iniciante.jpg"],["🐶","Animais com a Zuri","Vídeo feito pelo SB Idiomas: veja o animal, ouça e repita.","/sb-animais.mp4","/abertura-crianca.jpg"],["","Historinha da Zuri","História feita pelo SB Idiomas para aprender brincando.","/sb-historinha.mp4","/nivel-avancado.jpg"]];
   html+='<section class="card" style="margin-bottom:14px"><strong style="font-size:20px"> Vídeos do SB Idiomas</strong><p class="muted" style="font-weight:800;line-height:1.6">Historinhas, músicas e explicações feitas por nós, dentro do site. Nada de vídeo de outro site.</p></section>';
@@ -5188,7 +5188,7 @@ function render(){
   +'<div class="sideBrand"><div class="logo">'+SCHOOL_ICON+'</div><div class="sideBrandText"><strong>SB Idiomas</strong></div>'
   +'<button type="button" class="hamburgerBtn" onclick="toggleSidebar()" aria-expanded="'+(!sidebarCollapsed)+'" aria-label="'+(sidebarCollapsed?"Expandir menu":"Recolher menu")+'" title="'+(sidebarCollapsed?"Expandir menu":"Recolher menu")+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>'
   +navHTML()
-  +'</aside><main><div class="topbar"><div><h1>'+esc(title[0])+'</h1><p>'+esc(title[1])+(selClass?" · "+esc(classSubject().flag+" "+className(selClass)):"")+" · Perfil: "+esc(accessProfileLabel())+'</p></div>'
+  +'</aside><main><div class="topbar"><div><h1>'+esc(title[0])+'</h1><p>'+[title[1],selClass?classSubject().flag+" "+className(selClass):""].filter(Boolean).map(esc).join(" · ")+'</p></div>'
   +'<div class="topbarBar">'+classPicker
   +'<div class="topbarActions"><div class="searchBox"><span aria-hidden="true"></span><input id="global-search" type="text" placeholder="'+(accessProfile()==="aluno"?"Buscar aula, atividade…":"Buscar aula, atividade, turma…")+'" oninput="doSearch()" aria-label="Buscar"></div>'
   +bellHTML()
@@ -5266,7 +5266,7 @@ function recentLessons(){
 .slice().sort(function(a,b){return new Date(b.scheduledAt)-new Date(a.scheduledAt)}).slice(0,5);
 }
 function meetingRulesHTML(){
- return '<ul class="rulesList">'
+ return '<ul class="rulesList meetRules">'
   +"<li>Quem é <strong>professora entra primeiro</strong>, alguns minutos antes, para testar câmera e microfone.</li>"
   +"<li>Quem é <strong>aluno(a) entra com microfone e câmera desligados</strong> — ligue pelos botões quando quiser falar ou aparecer.</li>"
   +"<li><strong>Microfone desligado</strong> quando não estiver falando — você já entra com ele desligado.</li>"
@@ -6080,7 +6080,7 @@ function wizardStepHTML(w){
    +'<label for="wz-practice">Practice — praticar</label><textarea id="wz-practice" placeholder="Exercícios guiados" aria-label="Exercícios guiados">'+esc(d.practice)+"</textarea>"
    +'<label for="wz-produce">Produce — produzir</label><textarea id="wz-produce" placeholder="O aluno usa sozinho, falando ou escrevendo" aria-label="O aluno usa sozinho, falando ou escrevendo">'+esc(d.produce)+"</textarea>"
    +'<label for="wz-presentation">Link dos slides/presentation (Slides/Canva, opcional)</label><input type="url" id="wz-presentation" placeholder="https://…" value="'+esc(d.presentation)+'" aria-label="https://">'
-   +(d.fileName?'<div class="notice" style="margin-top:14px">📎 Arquivo escolhido: <strong>'+esc(d.fileName)+"</strong> — ele sobe junto ao salvar. Escolha outro abaixo só se quiser trocar.</div>":"")
+   +(d.fileName?'<div class="notice" style="margin-top:14px">Arquivo escolhido: <strong>'+esc(d.fileName)+"</strong> — ele sobe junto ao salvar. Escolha outro abaixo só se quiser trocar.</div>":"")
    +'<label for="wz-file">Arquivo da aula (PDF, áudio… opcional)</label><input type="file" id="wz-file" onchange="wizardFileChosen(this)">';
  }
  if(w.step===3){
@@ -6109,7 +6109,7 @@ function wizardStepHTML(w){
   +(d.objective.trim()?"<p>🎯 <strong>Objetivo:</strong> "+esc(d.objective.trim())+"</p>":'<p class="muted">🎯 Sem objetivo escrito — vale voltar à Etapa 1 e anotar.</p>')
   +"<p>🧩 <strong>Plano PPP:</strong> Present "+(d.present.trim()?"✓":"—")+" · Practice "+(d.practice.trim()?"✓":"—")+" · Produce "+(d.produce.trim()?"✓":"—")+"</p>"
   +(d.presentation.trim()?"<p> <strong>Slides:</strong> link anexado.</p>":"")
-  +(d.fileName?"<p>📎 <strong>Arquivo:</strong> "+esc(d.fileName)+"</p>":"")
+  +(d.fileName?"<p><strong>Arquivo:</strong> "+esc(d.fileName)+"</p>":"")
   +"<p>"+actLine+"</p></div>"
   +'<p class="muted" style="margin-top:14px"><strong>Publicar</strong> deixa a aula visível para a aluna, cria a atividade (se houver) e avisa a turma. <strong>Salvar rascunho</strong> guarda tudo só para você, para continuar depois.</p>';
 }
@@ -6128,9 +6128,9 @@ function wizardHTML(){
   +'<button type="button" class="btn secondary" onclick="saveWizard(false)" '+(w.saving?"disabled":"")+">"+(w.saving?"Salvando…":" Salvar rascunho")+"</button>"
   +(w.step<4
 ?'<button type="button" class="btn" onclick="wizardGoStep('+(w.step+1)+')" '+(w.saving?"disabled":"")+">Continuar →</button>"
-:'<button type="button" class="btn" onclick="saveWizard(true)" '+(w.saving?"disabled":"")+">"+(w.saving?"Publicando…":"🚀 Publicar aula")+"</button>")
+:'<button type="button" class="btn" onclick="saveWizard(true)" '+(w.saving?"disabled":"")+">"+(w.saving?"Publicando…":"Publicar aula")+"</button>")
   +"</div>";
- return '<div class="formbox wizard" id="lesson-wizard"><h3>'+(w.editingId?" Continuando o rascunho":"➕ Nova aula guiada")+" — "+esc(className(selClass))+"</h3>"
+ return '<div class="formbox wizard" id="lesson-wizard"><h3>'+(w.editingId?" Continuando o rascunho":"Nova aula guiada")+" — "+esc(className(selClass))+"</h3>"
   +'<p class="muted small" style="margin:2px 0 0">Etapa '+w.step+" de 4 · "+esc(WIZARD_STEPS[w.step-1])+". Pode salvar como rascunho em qualquer etapa e continuar depois.</p>"
   +steps
   +'<div class="wzProgress" role="progressbar" aria-label="Progresso da criação da aula" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><i style="width:'+pct+'%"></i></div>'
@@ -6288,7 +6288,7 @@ function nextActionHTML(){
    btn:"Criar aula guiada",onclick:"goAulasWizard()"};
  if(!action)
   action={icon:"",zuri:"comemoracao",title:"Tudo em dia por aqui",
-   text:teach?"Nenhuma entrega esperando correção. Turma em dia! 🎉":"Nenhuma atividade pendente. Que tal treinar a pronúncia um pouquinho? 🎙",
+   text:teach?"Nenhuma entrega esperando correção. Turma em dia!":"Nenhuma atividade pendente. Que tal treinar a pronúncia um pouquinho? 🎙",
    btn:teach?"Ver aulas":"Treinar pronúncia 🎙",onclick:teach?"go('aulas')":"go('oral')"};
  return '<div class="card span12 nextAction"><div class="nextActionIcon" aria-hidden="true">'+(action.zuri?'<img src="/zuri-'+action.zuri+'.webp" alt="" loading="lazy">':(action.icon||sbIcon("aulas")))+"</div>"
   +'<div class="nextActionMain"><p class="nextActionLabel">'+(teach?"Pendências da turma · próximo passo":"Seu próximo passo")+'</p><h2>'+esc(action.title)+"</h2>"
@@ -6374,7 +6374,7 @@ function viewAjuda(){
    +'<span class="helpIcon" aria-hidden="true">'+t.icon+"</span>"
    +"<strong>"+esc(t.title)+"</strong>"
    +'<span class="desc">'+esc(t.desc)+"</span>"
-   +'<span class="helpPlay">'+(t.file?"▶ Ver o vídeo":"📋 Ver passo a passo")+'</span></button>';
+   +'<span class="helpPlay">'+(t.file?"Ver o vídeo":"Ver passo a passo")+'</span></button>';
  }).join("");
  return '<div class="grid"><div class="card span12"><h2> Ajuda — como funciona a escola</h2>'
   +'<p class="muted" style="line-height:1.65">Vídeos curtos e passo a passo mostrando cada parte da plataforma, para aluno, professor ou pai/responsável. Toque num tópico para abrir em tela grande, com os passos escritos logo abaixo.</p>'
@@ -7213,7 +7213,7 @@ function viewTurmas(){
    }).join("")||'<p class="muted">Nenhum aviso publicado para esta turma.</p>')
   +'</div><div class="formbox"><h3>Novo aviso</h3><label for="post-text">Mensagem para a turma</label><textarea id="post-text" placeholder="Escreva o aviso…" aria-label="Escreva o aviso"></textarea>'
   +'<p><button type="button" class="btn" onclick="createPost()">Publicar no mural</button></p></div></div>';
- var newClass='<div class="card span12"><h2>➕ Nova turma</h2><p class="muted">Crie uma turma onde você é o(a) professor(a). Alunos entram por convite da escola.</p>'
+ var newClass='<div class="card span12"><h2>Nova turma</h2><p class="muted">Crie uma turma onde você é o(a) professor(a). Alunos entram por convite da escola.</p>'
   +classCodeGuideHTML()
   +'<div class="grid" style="gap:0 16px"><div class="span6"><label for="nc-name">Nome da turma</label><input type="text" id="nc-name" placeholder="Ex.: Inglês 1A" aria-label="Ex.: Inglês 1A"></div>'
   +'<div class="span6"><label for="nc-desc">Descrição</label><input type="text" id="nc-desc" placeholder="Ex.: Seg · Qua · Sex às 20h40" aria-label="Ex.: Seg · Qua · Sex às 20h40"></div></div>'
@@ -7289,8 +7289,8 @@ function previewBtnHTML(path,name,isLink){
 function attachHTML(list){
  if(!list||!list.length)return "";
  return list.map(function(a){
-  if(safeUrl(a.path))return '<div class="attach">🔗 '+esc(a.name)+previewBtnHTML(a.path,a.name,true)+' <a href="'+esc(safeUrl(a.path))+'" target="_blank" rel="noopener">abrir</a></div>';
-  return '<div class="attach">📎 '+esc(a.name)+previewBtnHTML(a.path,a.name,false)+' <button type="button" class="linkBtn" onclick="openAttachment(\''+encArg(a.path)+'\')">abrir</button></div>';
+  if(safeUrl(a.path))return '<div class="attach">'+esc(a.name)+previewBtnHTML(a.path,a.name,true)+' <a href="'+esc(safeUrl(a.path))+'" target="_blank" rel="noopener">abrir</a></div>';
+  return '<div class="attach">'+esc(a.name)+previewBtnHTML(a.path,a.name,false)+' <button type="button" class="linkBtn" onclick="openAttachment(\''+encArg(a.path)+'\')">abrir</button></div>';
  }).join("");
 }
 /* Prévia dentro do site: imagem, PDF, áudio e vídeo abrem numa janela
@@ -7365,7 +7365,7 @@ function viewAulas(){
 ?'<div class="notice" style="margin-top:12px"> Rascunho — só você vê. A aluna só enxerga depois que publicar.</div>'
       +(deletingDraftId===l.id
 ?'<div class="row" style="margin-top:12px"><span style="font-weight:900">Excluir este rascunho?</span><button type="button" class="btn danger small" onclick="deleteDraft(\''+l.id+'\')">Excluir</button><button type="button" class="btn secondary small" onclick="cancelDeleteDraft()">Cancelar</button></div>'
-:'<div class="row" style="margin-top:12px"><button type="button" class="btn small" onclick="continueDraft(\''+l.id+'\')"> Continuar rascunho</button><button type="button" class="btn dangerGhost small" onclick="openDeleteDraft(\''+l.id+'\')">🗑 Excluir rascunho</button></div>')
+:'<div class="row" style="margin-top:12px"><button type="button" class="btn small" onclick="continueDraft(\''+l.id+'\')"> Continuar rascunho</button><button type="button" class="btn dangerGhost small" onclick="openDeleteDraft(\''+l.id+'\')">Excluir rascunho</button></div>')
 :'<div class="row" style="margin-top:12px"><button type="button" class="btn meet small" onclick="startMeeting(\''+l.id+'\')">Entrar na reunião</button><button type="button" class="btn secondary small" onclick="copyLessonLink(\''+l.id+'\')">Copiar link</button><button type="button" class="btn secondary small" onclick="exportLessonFlashcards(\''+l.id+'\')" title="Baixar o vocabulário e as frases desta aula em Markdown (frente/verso), para importar nos flashcards">🃏 Flashcards (.md)</button>'
       +(teach&&l.status!=="realizada"?'<button type="button" class="btn secondary small" onclick="markLessonDone(\''+l.id+'\')">Marcar como realizada</button>':"")
       +(teach?'<button type="button" class="btn secondary small" onclick="diaryFromLesson(\''+l.id+'\')">Registrar no diário</button>':"")
@@ -7567,7 +7567,7 @@ function missionsCardHTML(){
    if(teach){
     pill='<span class="pill">'+(a.submissions.length?a.submissions.length+" entrega(s)":"publicada · sem entregas")+"</span>";
     btns='<button type="button" class="btn secondary small" onclick="openMissionActivity(\''+esc(a.id)+'\')">Ver entregas</button>'
-     +'<button type="button" class="btn secondary small" onclick="copyMissionLink('+m.n+')">🔗 Link do QR</button>';
+     +'<button type="button" class="btn secondary small" onclick="copyMissionLink('+m.n+')">Link do QR</button>';
    }else{
     var s=mySubmission(a),st=activityStatus(a);
     if(s)done++;
@@ -7577,8 +7577,8 @@ function missionsCardHTML(){
    }
   }else{
    pill='<span class="pill">'+(teach?"não publicada":"ainda não liberada")+"</span>";
-   if(teach)btns='<button type="button" class="btn small"'+(missionPublishing?" disabled":"")+' onclick="publishMission('+m.n+')">'+(missionPublishing?"Publicando…":"Publicar missão")+"</button>"
-    +'<button type="button" class="btn secondary small" onclick="copyMissionLink('+m.n+')">🔗 Link do QR</button>';
+   if(teach)btns='<button type="button" class="btn secondary small"'+(missionPublishing?" disabled":"")+' onclick="publishMission('+m.n+')">'+(missionPublishing?"Publicando…":"Publicar missão")+"</button>"
+    +'<button type="button" class="btn secondary small" onclick="copyMissionLink('+m.n+')">Link do QR</button>';
   }
   return '<div class="missionRow"><div class="missionNum'+(numDone?" done":"")+'" aria-hidden="true">'+(numDone?"✓":m.n)+"</div>"
    +'<div class="missionMain"><strong>Unidade '+m.n+" — "+esc(m.unit)+'</strong><small>'+esc(m.pt)+" · vale 10 pontos</small></div>"
@@ -7592,7 +7592,7 @@ function missionsCardHTML(){
 ?"Uma missão por unidade, pronta para o QR code da apostila. Publique a missão quando pedir para o aluno fazer — a entrega aparece aqui embaixo, junto das outras atividades, para corrigir. "+published+" de 8 publicadas nesta turma."
 :"Uma missão por unidade da sua apostila. Escaneie o QR da unidade ou toque em Fazer missão quando seu professor pedir. Você já entregou "+done+" de 8 missões. 💪")
   +"</p></div>"
-  +(teach&&missing?'<button type="button" class="btn secondary"'+(missionPublishing?" disabled":"")+' onclick="publishAllMissions()">Publicar as '+missing+" que faltam</button>":"")
+  +(teach&&missing?'<button type="button" class="btn"'+(missionPublishing?" disabled":"")+' onclick="publishAllMissions()">Publicar as '+missing+" que faltam</button>":"")
   +'</div><div class="stack">'+rows+"</div></div>";
 }
 function missionLoginNoticeHTML(){
@@ -7606,7 +7606,7 @@ function viewAtividades(){
   var actions=teach
 ?'<div class="activityActions">'+statusPill(activityStatus(a))
     +'<button type="button" class="btn secondary small" onclick="openEditActivity(\''+esc(a.id)+'\')"> Editar</button>'
-    +'<button type="button" class="btn dangerGhost small" onclick="openDeleteActivity(\''+esc(a.id)+'\')">🗑 Excluir</button></div>'
+    +'<button type="button" class="btn dangerGhost small" onclick="openDeleteActivity(\''+esc(a.id)+'\')">Excluir</button></div>'
 :statusPill(activityStatus(a));
   var head='<div class="row between"><h3>'+esc(a.title)+'</h3>'+actions+"</div>"
    +'<p class="muted small" style="margin:2px 0">'+esc(className(a.classId))+(a.dueAt?" · prazo: "+fmtDT(a.dueAt):"")+" · vale "+a.points+" pontos</p>"
@@ -7617,8 +7617,8 @@ function viewAtividades(){
    body=a.submissions.length?a.submissions.map(function(s){
     return '<div class="formbox"><strong>'+esc(nameOf(s.studentId))+'</strong> <span class="muted small">entregou '+fmtDT(s.submittedAt)+"</span>"
      +(s.text?'<p style="white-space:pre-wrap">'+esc(s.text)+"</p>":"")
-     +(s.link?(safeUrl(s.link)?'<div class="attach">🔗 <a href="'+esc(safeUrl(s.link))+'" target="_blank" rel="noopener">'+esc(s.link)+"</a></div>":'<div class="attach">🔗 '+esc(s.link)+"</div>"):"")
-     +(s.filePath?'<div class="attach">📎 Arquivo entregue'+previewBtnHTML(s.filePath,"Arquivo entregue",false)+' <button type="button" class="linkBtn" onclick="openAttachment(\''+encArg(s.filePath)+'\')">abrir</button></div>':"")
+     +(s.link?(safeUrl(s.link)?'<div class="attach"><a href="'+esc(safeUrl(s.link))+'" target="_blank" rel="noopener">'+esc(s.link)+"</a></div>":'<div class="attach">'+esc(s.link)+"</div>"):"")
+     +(s.filePath?'<div class="attach">Arquivo entregue'+previewBtnHTML(s.filePath,"Arquivo entregue",false)+' <button type="button" class="linkBtn" onclick="openAttachment(\''+encArg(s.filePath)+'\')">abrir</button></div>':"")
      +'<div class="grid" style="gap:0 16px"><div class="span4"><label for="grade-'+s.id+'">Nota (0–'+a.points+')</label><input type="number" id="grade-'+s.id+'" min="0" max="'+a.points+'" step="0.5" value="'+(s.grade==null?"":s.grade)+'"></div>'
      +'<div class="span8"><label for="feedback-'+s.id+'">Feedback</label><input type="text" id="feedback-'+s.id+'" value="'+esc(s.feedback)+'" placeholder="Um elogio + um ponto para melhorar" aria-label="Um elogio + um ponto para melhorar"></div></div>'
      +'<p><button type="button" class="btn small" onclick="gradeActivity(\''+s.id+'\')">'+(s.grade==null?"Corrigir":"Atualizar correção")+"</button></p></div>";
@@ -7672,7 +7672,7 @@ function activityModalHTML(){
  var time=editing&&editing.dueAt?fmtTime(editing.dueAt):"23:59";
  return '<div class="modalBackdrop" onclick="if(event.target===this)closeActivityModal()">'
   +'<div class="modalCard" role="dialog" aria-modal="true" aria-labelledby="activity-modal-title">'
-  +'<div class="modalHead"><div><h2 id="activity-modal-title">'+(editing?" Editar atividade":"➕ Nova atividade")+"</h2>"
+  +'<div class="modalHead"><div><h2 id="activity-modal-title">'+(editing?" Editar atividade":"Nova atividade")+"</h2>"
   +'<p class="muted small">'+(editing?"Altere o que precisar e salve. As entregas já feitas continuam aqui.":"Preencha e publique para a turma.")+"</p></div>"
   +'<button type="button" class="modalClose" id="activity-close-btn" onclick="closeActivityModal()" aria-label="Fechar">✕</button></div>'
   +'<form onsubmit="saveActivity(event)">'
@@ -7704,7 +7704,7 @@ function deleteActivityModalHTML(){
  if(!a||!isTeacher(a.classId))return "";
  return '<div class="modalBackdrop" onclick="if(event.target===this)closeDeleteActivity()">'
   +'<div class="modalCard" role="alertdialog" aria-modal="true" aria-labelledby="delete-activity-title" aria-describedby="delete-activity-desc">'
-  +'<div class="modalHead"><div><h2 id="delete-activity-title">🗑 Excluir atividade?</h2>'
+  +'<div class="modalHead"><div><h2 id="delete-activity-title">Excluir atividade?</h2>'
   +'<p class="muted" id="delete-activity-desc">Você vai excluir <strong>“'+esc(a.title)+'”</strong> da turma '+esc(className(a.classId))+'. As entregas e correções desta atividade também serão apagadas. Não dá para desfazer.</p></div>'
   +'<button type="button" class="modalClose" onclick="closeDeleteActivity()" aria-label="Fechar">✕</button></div>'
   +'<div class="modalActions"><button type="button" class="btn secondary" id="delete-cancel-btn" onclick="closeDeleteActivity()">Cancelar</button>'
@@ -7828,7 +7828,7 @@ function viewDiario(){
  }).join("");
  var lessonOpts='<option value="">— sem aula ligada —</option>'+selItems(state.lessons).filter(function(l){return isTeacher(l.classId)&&!isDraftLesson(l)}).map(function(l){return '<option value="'+l.id+'">'+esc(l.title)+" ("+esc(className(l.classId))+")</option>"}).join("");
  var form=isTeacher(selClass)
-?'<div class="formbox"><h3>➕ Registrar aula no diário — '+esc(className(selClass))+'</h3>'
+?'<div class="formbox"><h3>Registrar aula no diário — '+esc(className(selClass))+'</h3>'
    +'<label for="nd-class">Turma</label><select id="nd-class" aria-label="Turma">'+classOptions(selClass,true)+"</select>"
    +'<label for="nd-lesson">Aula (opcional)</label><select id="nd-lesson" aria-label="Aula">'+lessonOpts+"</select>"
    +'<div class="grid" style="gap:0 16px"><div class="span6"><label for="nd-date">Data</label><input type="date" id="nd-date" value="'+todayISO()+'"></div>'
@@ -7857,7 +7857,7 @@ function viewDiario(){
   +'<span class="small">(conta o diário e a presença automática de quem entrou na reunião)</span></p>'
   +'<div class="progress" style="margin-bottom:16px"><i style="width:'+(freqPct()||0)+'%"></i></div>'
   +autoBlock
-  +'<div class="stack">'+(items||'<p class="muted">O diário ainda está em branco. Depois da primeira aula, o registro dela fica guardado aqui. 📓</p>')+"</div>"+form+"</div></div>";
+  +'<div class="stack">'+(items||'<p class="muted">O diário ainda está em branco. Depois da primeira aula, o registro dela fica guardado aqui.</p>')+"</div>"+form+"</div></div>";
 }
 async function createDiary(){
  var content=document.getElementById("nd-content").value.trim();
@@ -8219,11 +8219,11 @@ function viewProvas(){
   html+='<div class="card span12"><div class="actHead"><h2> Provas — '
    +esc(classSubject().flag+" "+className(selClass))+"</h2>"
    +'<button type="button" class="btn newActivityBtn" onclick="toggleExamForm()">'
-   +(examFormOpen?"Fechar":"➕ Criar / aplicar prova")+"</button></div>"
+   +(examFormOpen?"Fechar":"Criar / aplicar prova")+"</button></div>"
    +(examFormOpen?examFormHTML():"")
    +'<div class="stack">'
    +(teacherExams.map(examTeacherCardHTML).join("")
-     ||'<p class="muted">Nenhuma prova criada ainda neste idioma. Toque em <strong>➕ Criar / aplicar prova</strong>, monte as questões e publique para a turma. </p>')
+     ||'<p class="muted">Nenhuma prova criada ainda neste idioma. Toque em <strong>Criar / aplicar prova</strong>, monte as questões e publique para a turma. </p>')
    +"</div></div>";
  }
  if(studentClasses.length){
@@ -8256,7 +8256,7 @@ function examTeacherCardHTML(e){
     +'<button type="button" class="btn secondary small" onclick="examDeletingId=null;render()">Cancelar</button></div>'
 :'<div class="row" style="margin-top:10px">'
     +'<button type="button" class="btn small" onclick="publishExam(\''+e.id+'\')">📣 Publicar para a turma</button>'
-    +'<button type="button" class="btn dangerGhost small" onclick="examDeletingId=\''+e.id+'\';render()">🗑 Excluir rascunho</button></div>';
+    +'<button type="button" class="btn dangerGhost small" onclick="examDeletingId=\''+e.id+'\';render()">Excluir rascunho</button></div>';
  }else if(e.status==="published"){
   actions=examDeletingId===e.id
 ?'<div class="notice" style="margin-top:10px">⚠ <strong>Apagar esta prova publicada?</strong><br>'
@@ -8266,7 +8266,7 @@ function examTeacherCardHTML(e){
     +'<button type="button" class="btn danger small" onclick="deleteExam(\''+e.id+'\')">Sim, apagar tudo</button>'
     +'<button type="button" class="btn secondary small" onclick="examDeletingId=null;render()">Cancelar</button></div>'
 :'<div class="row" style="margin-top:10px">'
-    +'<button type="button" class="btn dangerGhost small" onclick="examDeletingId=\''+e.id+'\';render()">🗑 Apagar prova</button></div>';
+    +'<button type="button" class="btn dangerGhost small" onclick="examDeletingId=\''+e.id+'\';render()">Apagar prova</button></div>';
  }
  var questions='<details style="margin-top:10px"><summary>Ver questões ('+e.questions.length+")</summary>"
   +e.questions.map(function(q,i){
@@ -8466,7 +8466,7 @@ function removeExamQuestion(i){
 function examFormHTML(){
  var d=examDraft||newExamDraft();examDraft=d;
  var letters=["A","B","C","D"];
- return '<div class="formbox" style="margin-bottom:16px"><h3>➕ Criar / aplicar prova — '+esc(className(selClass))+"</h3>"
+ return '<div class="formbox" style="margin-bottom:16px"><h3>Criar / aplicar prova — '+esc(className(selClass))+"</h3>"
   +'<label for="ex-title">Título</label><input type="text" id="ex-title" placeholder="Ex.: Prova da Unidade 1 — About me" value="'+esc(d.title)+'" aria-label="Ex.: Prova da Unidade 1 — About me">'
   +'<label for="ex-instructions">Instruções (opcional)</label><textarea id="ex-instructions" placeholder="Ex.: Responda com calma, sem consultar a apostila." aria-label="Ex.: Responda com calma, sem consultar a apostila">'+esc(d.instructions)+"</textarea>"
   +'<div class="grid" style="gap:0 16px"><div class="span4"><label for="ex-due">Prazo (opcional)</label><input type="date" id="ex-due" value="'+esc(d.due)+'"></div>'
@@ -8474,7 +8474,7 @@ function examFormHTML(){
   +'<div class="span4"><label for="ex-points">Nota máxima</label><input type="number" id="ex-points" min="1" max="100" step="0.5" value="'+esc(d.points)+'" oninput="updateExamPointsHint()"></div></div>'
   +d.questions.map(function(q,i){
    return '<div class="item" style="margin-top:14px"><div class="row between"><strong>Questão '+(i+1)+"</strong>"
-    +'<button type="button" class="btn dangerGhost small" onclick="removeExamQuestion('+i+')">🗑 Remover</button></div>'
+    +'<button type="button" class="btn dangerGhost small" onclick="removeExamQuestion('+i+')">Remover</button></div>'
     +'<div class="grid" style="gap:0 16px"><div class="span8"><label for="exq-kind-'+i+'">Tipo</label>'
     +'<select id="exq-kind-'+i+'" onchange="syncExamDraft();render()">'
     +'<option value="multiple"'+(q.kind==="multiple"?" selected":"")+">Múltipla escolha</option>"
@@ -8497,8 +8497,8 @@ function examFormHTML(){
     +"</div>";
   }).join("")
   +'<div class="row" style="margin-top:14px">'
-  +'<button type="button" class="btn secondary small" onclick="addExamQuestion(\'multiple\')">➕ Múltipla escolha</button>'
-  +'<button type="button" class="btn secondary small" onclick="addExamQuestion(\'text\')">➕ Dissertativa</button></div>'
+  +'<button type="button" class="btn secondary small" onclick="addExamQuestion(\'multiple\')">Múltipla escolha</button>'
+  +'<button type="button" class="btn secondary small" onclick="addExamQuestion(\'text\')">Dissertativa</button></div>'
   +'<p class="muted small" id="ex-points-hint" style="margin:14px 0 0"></p>'
   +'<div class="row" style="margin-top:10px">'
   +'<button type="button" class="btn" onclick="saveExam(true)"'+(examSaving?" disabled":"")+">"
@@ -8688,7 +8688,7 @@ function slidesCardHTML(){
    +'<div class="row"><a class="btn small" href="'+esc(safeUrl(l.presentationLink))+'" target="_blank" rel="noopener">Abrir slides</a></div></div>';
  }).join("");
  var form=isTeacher(selClass)
-?'<details style="margin-top:14px"><summary>➕ Adicionar slides de uma aula</summary>'
+?'<details style="margin-top:14px"><summary>Adicionar slides de uma aula</summary>'
    +'<div class="formbox"><label for="np-title">Título</label><input type="text" id="np-title" placeholder="Ex.: Slides da aula de hoje" aria-label="Ex.: Slides da aula de hoje">'
    +'<label for="np-link">Link (Google Slides, Canva…)</label><input type="url" id="np-link" placeholder="https://…" aria-label="https://">'
    +'<input type="hidden" id="np-class" value="'+esc(selClass)+'">'
@@ -8769,7 +8769,7 @@ function viewCalendario(){
     +(e.lessonId?'<button type="button" class="btn meet" onclick="startMeeting(\''+e.lessonId+'\')">Entrar na reunião</button><button type="button" class="btn secondary" onclick="copyLessonLink(\''+e.lessonId+'\')">Copiar link</button>':"")+"</div>"}).join("") ||'<p class="muted">Nada neste dia.</p>')
   +"</div>"
   +(isTeacher(selClass)
-?'<div class="formbox"><h3>➕ Agendar aula / reunião — '+esc(className(selClass))+'</h3>'
+?'<div class="formbox"><h3>Agendar aula / reunião — '+esc(className(selClass))+'</h3>'
      +'<label for="nm-class">Turma</label><select id="nm-class" aria-label="Turma">'+classOptions(selClass,true)+"</select>"
      +'<label for="nm-title">Título</label><input type="text" id="nm-title" placeholder="Ex.: Mini-aula da turma" aria-label="Ex.: Mini-aula da turma">'
      +'<label for="nm-date">Data</label><input type="date" id="nm-date" value="'+calSel+'">'
@@ -8826,15 +8826,13 @@ function viewReuniao(){
  return '<div class="grid">'
   +'<div class="card span12"><div class="meetHead"><div class="meetHeadIcon" aria-hidden="true">'+MEETING_ICON+"</div>"
   +'<div style="flex:1;min-width:240px"><h2 style="font-size:24px;margin:0">Sala de vídeo da escola</h2>'
-  +'<p class="muted" style="line-height:1.65;margin:6px 0 0">Cada aula tem sua própria reunião, aqui dentro da escola: vídeo, microfone, chat, levantar a mão'
-  +(teach?" e compartilhamento de tela para apresentar slides, PDFs e vídeos":"")
-  +". Você entra com seu <strong>nome e foto do perfil</strong>, sem outro login, e a chamada <strong>não tem limite de tempo</strong> nem é gravada.</p></div>"
-  +(teach?'<button type="button" class="btn meet" onclick="quickLessonAndJoin()">▶ Aula rápida agora</button>':"")
+  +'<p class="muted" style="line-height:1.6;margin:6px 0 0">Cada aula tem sua própria sala, aqui na escola. Você entra com seu nome e foto do perfil, sem outro login. A chamada não tem limite de tempo nem é gravada.</p></div>'
+  +(teach?'<button type="button" class="btn meet" onclick="quickLessonAndJoin()">Aula rápida agora</button>':"")
   +"</div>"
   +(meetingLinkError?'<div class="errorBox" style="margin-top:16px" role="alert">'+esc(meetingLinkError)
     +(rememberedAccounts().length>1?' <button type="button" class="linkBtn" onclick="openAccountSwitcher()">Trocar de conta</button>':"")
     +"</div>":"")
-  +'<div class="notice" style="margin-top:16px"> O link de cada aula é privado: envie <strong>somente para quem é da turma</strong>, por mensagem privada. Mesmo com o link, só entra quem está logado na escola e é membro da turma. Ao entrar, sua <strong>presença nesta aula é marcada automaticamente</strong>, com o horário.</div>'
+  +'<p class="muted small meetPrivacy">O link é privado: só entra quem é da turma e está logado na escola. A presença é marcada automaticamente ao entrar.</p>'
   +"</div>"
   +'<div class="card span8"><h2>Reuniões de hoje e próximas — '+esc(classSubject().flag+" "+className(selClass))+'</h2>'
   +'<p class="muted small" style="margin:-2px 0 14px">A lista atualiza sozinha a cada 30 segundos — reunião nova aparece aqui sem recarregar a página.</p>'
@@ -10658,6 +10656,31 @@ html.a11y-motion .enrollProgress i,html.a11y-motion .pubPage .faqItem::details-c
 .kMapHead{background:#6D28D9!important;background-image:none!important}.kMapHead h3,.kMapHead p{color:#fff!important}.kMapHead p{color:#EDE9FE!important}
 .navGroupLabel{text-transform:none!important;letter-spacing:0!important;font-size:13px!important;font-weight:600!important}
 .p0Eyebrow,.nextAction .nextActionLabel{display:none!important}
+</style>
+<style id="fase5-sem-cara-de-ia-2026-12-21">
+/* 1) Topo: sem caixa em volta do título; "Turma" em texto normal */
+.topbar{border:0!important;box-shadow:none!important;outline:0!important;background:transparent!important}
+.classSwitcherLabel{text-transform:none!important;letter-spacing:0!important;font-size:14px!important;font-weight:600!important}
+.topbar p:empty{display:none}
+/* 4) Reunião: regras como lista simples */
+.meetRules{list-style:disc;padding-left:20px;margin:8px 0 0}
+.meetRules li{background:none!important;border:0!important;box-shadow:none!important;padding:5px 0!important;margin:0!important;border-radius:0!important;line-height:1.55}
+.meetRules li::before{display:none!important}
+.meetPrivacy{margin:16px 0 0!important;line-height:1.6}
+/* 5) Ajuda: lista em vez de grade de cartões iguais */
+.helpGrid{display:flex!important;flex-direction:column;gap:0!important;border-top:1px solid var(--card-border)}
+.helpCardBtn{flex-direction:row!important;align-items:center;gap:16px!important;min-height:0!important;border:0!important;border-bottom:1px solid var(--card-border)!important;border-radius:0!important;background:transparent!important;padding:16px 4px!important;box-shadow:none!important}
+.helpCardBtn .helpIcon{display:none!important}
+.helpCardBtn strong{flex:0 0 min(320px,40%)}
+.helpCardBtn small,.helpCardBtn p{flex:1;margin:0!important}
+.helpCardBtn .helpPlay{margin-left:auto;white-space:nowrap}
+@media(max-width:700px){.helpCardBtn{flex-direction:column!important;align-items:flex-start}.helpCardBtn strong{flex:none}.helpCardBtn .helpPlay{margin-left:0}}
+/* 6) Degradês fora da paleta viram roxo sólido da escola */
+.progress i,.kidsHero,.memoryCard{background-image:none!important}
+.progress i{background:var(--accent,#6D28D9)!important}
+html body section.kidsHero,html body .childWorld section.kidsHero,html body .parentWorld section.kidsHero{background:#6D28D9!important;background-image:none!important;border-color:transparent!important}
+html body section.kidsHero h2,html body section.kidsHero p{color:#fff!important}
+.memoryCard:not(.flipped):not(.matched){background:#6D28D9!important;color:#fff!important}
 </style>
 </body>
 </html>
