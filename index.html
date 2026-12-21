@@ -9286,5 +9286,34 @@ html[data-theme="branco"] .sideNav button.active,html[data-theme="branco"] .bott
 #sbA11yPanel p{color:#4b3d6b}
 .enrollFormHead .heroPill{margin-bottom:10px}
 </style>
+<style id="matricula-mobile-20261221">
+/* Matrícula no celular: legibilidade, flutuantes menores e animações leves. */
+.enrollCard .rolePick input:checked+.roleOption small{color:#fff!important;opacity:.94}
+.enrollCard .roleOption{transition:transform .18s ease,box-shadow .18s ease,background-color .18s ease,border-color .18s ease}
+.enrollCard .roleOption:active{transform:scale(.985)}
+.enrollCard .rolePick input:checked+.roleOption{animation:sbPick .24s ease both}
+.enrollSelectChevron{right:8px;width:28px;height:28px;box-shadow:none}
+.enrollSelectChevron svg{width:17px;height:17px}
+.enrollSelectWrap select{padding-right:44px;min-height:52px}
+.diffItem,.courseCard,.howCard,.enrollCard{animation:sbRise .45s ease both}
+.diffItem:nth-child(2),.courseCard:nth-child(2),.howCard:nth-child(2){animation-delay:.05s}
+.diffItem:nth-child(3),.howCard:nth-child(3){animation-delay:.1s}
+.diffItem:nth-child(4),.howCard:nth-child(4){animation-delay:.15s}
+@keyframes sbRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes sbPick{0%{transform:scale(.985)}55%{transform:scale(1.015)}100%{transform:scale(1)}}
+@media(hover:hover){.diffItem,.courseCard,.howCard{transition:transform .18s ease}.diffItem:hover,.courseCard:hover,.howCard:hover{transform:translateY(-2px)}.enrollCard .roleOption:hover{transform:translateY(-1px)}}
+@media(max-width:640px){
+ .enrollWrap{padding-bottom:92px}
+ .enrollCard{padding:20px 16px}
+ .enrollPlace{grid-template-columns:minmax(104px,.72fr) minmax(0,1.28fr);gap:10px}
+ .diffPanel{padding:4px 16px}.diffItem{gap:14px;padding:18px 0}.diffIcon{width:44px;height:44px}
+ .waFloat{right:12px;bottom:12px;width:48px;height:48px}.waFloat svg{width:27px;height:27px}
+ body.sbA11yFloating>#sbA11yBtn{left:12px;bottom:12px;width:48px;height:48px}
+ body.sbA11yFloating #sbA11yPanel{bottom:70px}
+ .enrollFormHead{padding:0 58px}
+}
+@media(prefers-reduced-motion:reduce){.diffItem,.courseCard,.howCard,.enrollCard,.enrollCard .roleOption{animation:none!important;transition:none!important}}
+html.a11y-motion .diffItem,html.a11y-motion .courseCard,html.a11y-motion .howCard,html.a11y-motion .enrollCard,html.a11y-motion .enrollCard .roleOption{animation:none!important;transition:none!important}
+</style>
 </body>
 </html>
