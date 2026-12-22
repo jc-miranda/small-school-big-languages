@@ -32,14 +32,5 @@
   "categories": [
     "education"
   ],
-  "dir": "ltr",
-  "screenshots": [
-    {
-      "src": "/og-banner.jpg",
-      "sizes": "1200x630",
-      "type": "image/jpeg",
-      "form_factor": "wide",
-      "label": "Small School, Big Languages — Inglês e Espanhol online"
-    }
-  ]
+  "dir": "ltr"
 }

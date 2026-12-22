@@ -1,7 +1,12 @@
 import base64, json, subprocess, sys, gzip, pathlib, math
-sys.path.insert(0, "/home/hatch/workspace/small-school-big-english/blake3pkg")
-sys.path.insert(0, "/home/hatch/workspace/small-school-big-english/pypkg")
-from blake3 import blake3
+ROOT = pathlib.Path(__file__).resolve().parent
+for _pkg in (ROOT / "blake3pkg", ROOT / "pypkg"):
+    if _pkg.is_dir():
+        sys.path.insert(0, str(_pkg))
+try:
+    from blake3 import blake3
+except ModuleNotFoundError as exc:
+    raise SystemExit("Falta o pacote blake3. Instale com: python3 -m pip install blake3") from exc
 try:
     import brotli
     gzip_compress = lambda data: gzip.compress(data, 6)
@@ -13,8 +18,9 @@ except Exception:
         gzip_compress = lambda data: gzip.compress(data, 9)
     FMT = "gzip"
 
-ROOT = pathlib.Path("/home/hatch/workspace/small-school-big-english")
-PROJECT = sys.argv[1] if len(sys.argv) > 1 else "small-school-big-english"
+_args = [a for a in sys.argv[1:] if a != "--check"]
+CHECK_ONLY = "--check" in sys.argv[1:]
+PROJECT = _args[0] if _args else "sb-idiomas"
 
 # A página cresceu além do limite de um argumento do comando de envio.
 # Na publicação, o script principal vai como /app.js separado (com a
@@ -58,7 +64,7 @@ ASSETS = [
     ("/icon-maskable-512.png", (ROOT/"pwa/icon-maskable-512.png").read_bytes(), "image/png"),
     ("/avatar-professor.webp", (ROOT/"pwa/avatar-professor.webp").read_bytes(), "image/webp"),
     ("/avatar-aluno.webp", (ROOT/"pwa/avatar-aluno.webp").read_bytes(), "image/webp"),
-    ("/og-banner.jpg", (ROOT/"pwa/og-banner.jpg").read_bytes(), "image/jpeg"),
+    ("/og-capa.jpg", (ROOT/"pwa/og-capa.jpg").read_bytes(), "image/jpeg"),  # só para compartilhar link
     ("/zuri-boas-vindas.webp", (ROOT/"pwa/zuri-boas-vindas.webp").read_bytes(), "image/webp"),
     ("/zuri-hero-nova.webp", (ROOT/"pwa/zuri-hero-nova.webp").read_bytes(), "image/webp"),
     ("/zuri-livro.webp", (ROOT/"pwa/zuri-livro.webp").read_bytes(), "image/webp"),
@@ -81,6 +87,14 @@ ASSETS = [
     ("/sb-animais.mp4", (ROOT/"kids-assets/sb-animais.mp4").read_bytes(), "video/mp4"),
     ("/sb-historinha.mp4", (ROOT/"kids-assets/sb-historinha.mp4").read_bytes(), "video/mp4"),
 ]
+if CHECK_ONLY:
+    _sources = [ROOT / "index.html", ROOT / "_headers"] + [
+        ROOT / ("pwa" + path if path in {"/manifest.json", "/sw.js"} or path.startswith(("/icon-", "/avatar-", "/og-", "/zuri-")) else "kids-assets" + path if path.startswith(("/abertura-", "/nivel-", "/logo-", "/sb-")) else path.lstrip("/"))
+        for path, _data, _ctype in ASSETS[4:]
+    ]
+    _missing = [str(p.relative_to(ROOT)) for p in _sources if not p.is_file()]
+    print(f"check: {len(_sources)} arquivos de origem; faltando: {_missing or 'nenhum'}")
+    raise SystemExit(1 if _missing else 0)
 FETCH = {}
 items = []
 for path, data, ctype in ASSETS:
