@@ -3562,7 +3562,7 @@ function enrollCityFieldHTML(){
    +"</select>"+ENROLL_CHEVRON+"</div>";
  if(enrollDraft.state&&enrollCitiesFailed)
   return '<input type="text" id="enr-city" autocomplete="address-level2" maxlength="80" placeholder="Digite sua cidade" value="'+esc(enrollDraft.city)+'" oninput="enrollCityInput(this)" required>';
- return '<div class="enrollSelectWrap"><select id="enr-city" disabled><option>Escolha o estado primeiro</option></select>'+ENROLL_CHEVRON+"</div>";
+ return '<div class="enrollSelectWrap"><select id="enr-city" disabled><option>Selecione o estado</option></select>'+ENROLL_CHEVRON+"</div>";
 }
 function paintEnrollCity(){
  var wrap=document.getElementById("enr-city-wrap");
@@ -3974,6 +3974,34 @@ function enrollProgressHTML(){
   +'<span class="enrollStepLabel">Passo '+(enrollStep+1)+' de '+ENROLL_STEPS+'</span></div>'
   +'<div class="enrollProgress" role="progressbar" aria-valuemin="1" aria-valuemax="'+ENROLL_STEPS+'" aria-valuenow="'+(enrollStep+1)+'" aria-valuetext="Passo '+(enrollStep+1)+' de '+ENROLL_STEPS+'" aria-label="Progresso do pedido"><i style="width:'+pct+'%"></i></div>';
 }
+/* Ícones das opções (Etapa 07.1): SVG outline locais, só do formulário
+   público — o sprite compartilhado da área logada não é alterado. */
+var ENROLL_SVG=function(d){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">'+d+'</svg>'};
+var ENROLL_ICO={
+ crianca:'<circle cx="12" cy="13" r="8"/><path d="M9.5 12.5h.01M14.5 12.5h.01M9.8 16a3.2 3.2 0 0 0 4.4 0M12 5a2 2 0 0 0 2-2"/>',
+ grupo:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.5A4.5 4.5 0 0 1 7 14h4a4.5 4.5 0 0 1 4.5 4.5V20M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.2a4.5 4.5 0 0 1 3 4.3V20"/>',
+ pessoa:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5v-1a6 6 0 0 1 6-6h3a6 6 0 0 1 6 6v1"/>',
+ conversa:'<path d="M20.5 11.5a8 8 0 0 1-11.4 7.2L4 20l1.3-4.6A8 8 0 1 1 20.5 11.5z"/><path d="M8.5 11.5h.01M12.5 11.5h.01M16.5 11.5h.01"/>',
+ estrela:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/>',
+ maleta:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8.5 7V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5V7M3 12.5h18M11 12.5v1.5h2v-1.5"/>',
+ livro:'<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H19v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 1 5.5 18H19v3H5.5A1.5 1.5 0 0 1 4 19.5zM8 7h7"/>',
+ aviao:'<path d="M21 3 3 10.4l7 2.6 2.6 7z"/><path d="M10 13 21 3"/>',
+ capelo:'<path d="M2 9.5 12 5l10 4.5-10 4.5z"/><path d="M6 11.3V16c1.8 1.8 10.2 1.8 12 0v-4.7M22 9.5v5"/>',
+ circulo:'<circle cx="12" cy="12" r="8"/>',
+ barras:'<path d="M6 20v-5M12 20V10M18 20V5"/>',
+ tendencia:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+ alvo:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+ calendario:'<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M8 3v4M16 3v4M3.5 10h17"/>',
+ duvida:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.5M12 17h.01"/>'
+};
+function enrollOptionIcon(field,value){
+ var k={profile:{"Crianças":"crianca","Adolescentes":"grupo","Adultos":"pessoa"},language:{},
+  objective:{"Falar com confiança":"estrela","Escola ou trabalho":enrollDraft.profile==="Crianças"?"livro":"maleta","Viagem":"aviao","Família e amigos":"grupo","Gosto de aprender":"capelo"},
+  level:{"Nunca estudei":"circulo","Sei o básico":"barras","Consigo me virar":"tendencia","Já falo bem":"alvo"},
+  weekly:{"Ainda não sei":"duvida"}}[field]||{};
+ var name=k[value]||(field==="language"?"conversa":(field==="weekly"?"calendario":""));
+ return name&&ENROLL_ICO[name]?'<span class="enrollOptionIcon" aria-hidden="true">'+ENROLL_SVG(ENROLL_ICO[name])+'</span>':"";
+}
 var ENROLL_OPTION_MARK='<span class="enrollOptionMark" aria-hidden="true"><svg class="enrollOptionGo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg><svg class="enrollOptionCheck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
 function enrollOptionsHTML(field,options){
  return '<div class="enrollOptions" role="group" aria-labelledby="enr-question">'
@@ -3982,6 +4010,7 @@ function enrollOptionsHTML(field,options){
    var kid=enrollDraft.profile==="Crianças"&&field==="objective"&&ENROLL_OBJECTIVES_KIDS[o.value]||{};
    var label=kid.label||o.label||o.value,desc=kid.desc||o.desc;
    return '<button type="button" class="enrollOption'+(on?" selected":"")+'" aria-pressed="'+on+'" onclick="enrollPick(\''+field+'\',\''+esc(o.value)+'\')">'
+    +enrollOptionIcon(field,o.value)
     +'<span class="enrollOptionText"><strong>'+esc(label)+'</strong>'
     +(desc?'<small>'+esc(desc)+'</small>':'')
     +'</span>'+ENROLL_OPTION_MARK+'</button>';
@@ -4211,8 +4240,11 @@ async function doEnrollment(ev){
   resetTurnstile("matricula");
   if(!resp.ok||!data||data.ok===false){
    var fail=new Error("enrollment-failed");
-   fail.userMessage=(data&&typeof data.error==="string"&&data.error)?data.error
-:"Não consegui enviar seu pedido agora. Confira a internet e tente de novo em instantes.";
+   /* Etapa 07.1: a mensagem do servidor só aparece se for uma frase para pessoas
+      (sem detalhes técnicos); caso contrário, vale a mensagem amigável padrão. */
+   var srvMsg=(data&&typeof data.error==="string")?data.error.trim():"";
+   var tecnica=!srvMsg||srvMsg.length>180||/[{}<>\[\]]|\b(error|exception|stack|undefined|null|sql|http|status|token|worker|supabase|captcha)\b|\b\d{3}\b/i.test(srvMsg)||!/^[A-ZÁÉÍÓÚÂÊÔÃÕÇ]/.test(srvMsg);
+   fail.userMessage=tecnica?"Não consegui enviar seu pedido agora. Confira a internet e tente de novo em instantes.":srvMsg;
    throw fail;
   }
   enrollDraft.name=name;
@@ -11296,7 +11328,7 @@ html.a11y-motion .pubHeroIn.pubHeroEnter .pubHeroArt img{animation:none!importan
 .pubPage #enroll-form .enrollField{margin:0 0 16px;min-width:0}
 .pubPage #enroll-form label{display:block;font:600 14px/1.4 var(--ds-font-sans)!important;color:var(--ds-text)!important;margin:0 0 6px}
 .pubPage #enroll-form :is(input[type=text],input[type=tel],select){box-sizing:border-box;width:100%!important;max-width:none!important;min-height:56px;padding:0 16px!important;border:1px solid var(--ds-border-functional,#9382A8)!important;border-radius:12px!important;background:var(--ds-surface)!important;background-image:none!important;box-shadow:none!important;color:var(--ds-text)!important;font:400 16px/1.4 var(--ds-font-sans)!important;opacity:1!important;outline:2px solid transparent;transition:border-color .15s ease,box-shadow .15s ease}
-.pubPage #enroll-form select{padding-right:48px!important;appearance:none;-webkit-appearance:none;text-overflow:ellipsis}
+.pubPage #enroll-form .enrollSelectWrap select{padding-right:48px!important;appearance:none;-webkit-appearance:none;text-overflow:ellipsis}
 .pubPage #enroll-form select:disabled{background:#E7E1ED!important;color:#5E546A!important;border-color:var(--ds-border)!important;cursor:not-allowed}
 .pubPage #enroll-form ::placeholder{color:#857A91;opacity:1}
 .pubPage #enroll-form :is(input[type=text],input[type=tel],select):focus{border-color:var(--ds-primary-600)!important;box-shadow:0 0 0 2px var(--ds-primary-600)!important}
@@ -11380,6 +11412,32 @@ html.a11y-motion .pubHeroIn.pubHeroEnter .pubHeroArt img{animation:none!importan
 .enrollDonePage :is(.enrollWhatsBtn,.enrollDoneBack):focus-visible{outline:3px solid var(--ds-primary-600)!important;outline-offset:3px!important}
 @media(min-width:640px){.enrollDonePage .enrollDoneIn{padding:56px var(--pub-top-pad) 80px}.enrollDonePage .enrollSuccess{padding:40px 48px!important}.enrollDonePage .enrollSuccess h1{font-size:36px!important}}
 @media(prefers-reduced-motion:reduce){.pubPage #enroll-form *,.enrollDonePage *{transition:none!important}}
+
+/* Etapa 07.1 — rodada de correções */
+.pubPage #enroll-form .enrollOptionIcon{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:24px;height:24px;color:var(--ds-primary-600)}
+.pubPage #enroll-form .enrollOptionIcon svg{width:24px;height:24px;display:block}
+.pubPage #enroll-form .enrollOptionText strong,.pubPage #enroll-form .enrollOptionText small{overflow-wrap:break-word}
+/* selects: chevron simples (a regra antiga desenhava um círculo roxo atrás da seta) */
+.pubPage #enroll-form .enrollSelectChevron{display:flex!important;align-items:center;justify-content:center;right:14px!important;width:24px!important;height:24px!important;border-radius:0!important;background:none!important;background-image:none!important;box-shadow:none!important;color:var(--ds-primary-600)!important}
+.pubPage #enroll-form .enrollSelectChevron svg{width:20px!important;height:20px!important;stroke-width:2.6}
+.pubPage #enroll-form .enrollSelectWrap:has(select:disabled) .enrollSelectChevron{color:#857A91!important}
+/* aceite: a caixa tinha min-height de 56px herdado de uma regra global de input */
+.pubPage #enroll-form .enrollAccept input[type=checkbox]{width:24px!important;height:24px!important;min-height:0!important;min-width:0!important;padding:0!important;margin:0!important;align-self:flex-start}
+.pubPage #enroll-form .enrollAccept{align-items:flex-start!important}
+/* confirmação: botão na largura do conteúdo, alinhado ao painel */
+.enrollDonePage .enrollWhatsBtn{max-width:none!important;margin:0!important}
+@media(max-width:639px){
+ .pubPage #enroll-form .enrollSummaryGroup{padding:12px 14px}
+ .pubPage #enroll-form .enrollSummary>div{padding:6px 0}
+ .pubPage #enroll-form .enrollSummary dd{margin-top:0}
+ .pubPage #enroll-form .enrollSummaryGroups{gap:12px;margin-bottom:16px}
+}
+/* mobile compacto (320–359): só o título da seção diminui */
+@media(max-width:359px){
+ .pubPage .enrollFlowSection .enrollFormHead h2{font-size:26px!important}
+ .pubPage .enrollFlowSection .enrollFormHead{margin-bottom:20px;padding:0!important}
+ .pubPage #enroll-form .enrollOption{padding:14px 12px;gap:12px}
+}
 </style>
 
 
