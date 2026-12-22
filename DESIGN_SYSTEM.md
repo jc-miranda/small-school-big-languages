@@ -4,7 +4,7 @@
 
 ## 1. Propósito e governança
 
-Referência visual para Small School, Big Languages. A identidade deve ser acolhedora, educacional, divertida sem infantilização excessiva, moderna e inclusiva. A proposta visual enviada pelo responsável é a referência de direção artística.
+Referência visual para Small School, Big Languages. A identidade deve ser acolhedora, educacional, divertida sem infantilização excessiva, moderna e inclusiva. A proposta visual enviada pelo responsável é a referência de direção artística. O arquivo está em `docs/design/referencia-mestra.png` (ver seção 12).
 
 ChatGPT responde pela direção visual e UX/UI; Claude pela implementação; o responsável aprova as decisões. Não alterar fluxos, regras de negócio, rotas ou funcionalidades existentes sem autorização. Não inventar professores, alunos, depoimentos, funcionalidades ou garantias de fluência. Auditar os componentes e tokens existentes antes de aplicar mudanças. Este documento não autoriza uma reformulação global imediata.
 
@@ -83,6 +83,8 @@ Preservar características originais: proporções, rosto, cores, expressões e 
 
 Kids: curiosidade e aventura; Teens: cotidiano e estudo; Adults: comunicação e tecnologia. Novas poses dependem de aprovação visual.
 
+Decisões de 22/12/2026 sobre os ativos atuais e o refinamento artístico: ver subetapa 03.1, na seção 11.
+
 ## 7. Responsividade
 
 | Faixa | Largura |
@@ -122,7 +124,8 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
 |---|---|---|
 | 01 — Design System | Aprovado em 22/12/2026 | este documento |
 | 02 — Cabeçalho e navegação | Concluída e aprovada pela direção visual em 22/12/2026 | PR #11 |
-| 03 — Hero | Aguardando proposta de alta fidelidade e especificação | — |
+| 03 — Hero | Levantamento aprovado; aguardando proposta de alta fidelidade e especificação | — |
+| 03.1 — Refinamento artístico da Zuri | Decidido em 22/12/2026; novas ilustrações em produção pela direção visual | ver abaixo |
 
 **Etapa 02 — o que ficou valendo**
 
@@ -134,3 +137,20 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
 - Links de seção rolam sem criar âncora no histórico (corrige o Voltar após Cursos → Entrar).
 - Tokens `--ds-*` declarados em `:root` e usados só no cabeçalho; os sete temas da área logada não foram alterados.
 - Pendente para etapas futuras: alinhar a largura das demais seções (hoje 1200 px) ao contêiner de 1280 px.
+
+**Subetapa 03.1 — Refinamento artístico da Zuri (decisões de 22/12/2026)**
+
+- A versão `pwa/zuri-hero-nova.webp` (camiseta, bermuda e tênis) está **descartada** da direção visual do redesign.
+- A identidade da Zuri de **moletom lilás** é preservada.
+- As imagens existentes em `pwa/` servem como referência da identidade da personagem, **não** como padrão definitivo de qualidade artística: há limitações de resolução (no máximo 640 px de altura), acabamento dos contornos e rebarbas.
+- As novas ilustrações passam por refinamento artístico, preservando proporções, rosto, cores, expressões e personalidade (seção 6).
+- A criação das novas ilustrações é responsabilidade do ChatGPT (direção visual), com aprovação do responsável pelo projeto. O Claude não gera, corrige nem amplia imagens da Zuri.
+- Nenhuma imagem existente é excluída fisicamente nesta etapa; a troca no site só acontece com as novas ilustrações aprovadas e dentro da especificação da etapa correspondente.
+
+## 12. Referência-mestra
+
+- **Arquivo:** `docs/design/referencia-mestra.png`, guardado sem modificações em 22/12/2026.
+- **Papel:** referência-mestra visual de todo o redesign. Orienta composição, hierarquia, presença da Zuri e atmosfera.
+- **Formato:** 1024 × 1536 px. O conteúdo é JPEG (JFIF), apesar da extensão `.png`; foi mantido byte a byte como recebido. SHA-256: `892a1790abc4ff849abe85d76902f848fe3e44f6d99547862d28ea30500b7686`.
+- **Não é publicado no site:** a pasta `docs/` não faz parte do deploy.
+- **Limites:** a imagem não autoriza implementação direta. Cada etapa segue o fluxo da seção 9 e depende da proposta de alta fidelidade e das especificações da direção visual. Textos, idades, itens de menu, redes sociais, balões e promessas que aparecem nela só entram no site depois de confirmados (regras das seções 1 e 6).
