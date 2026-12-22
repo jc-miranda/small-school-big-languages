@@ -3755,30 +3755,58 @@ function setPublicProfile(profile){
  document.querySelectorAll("[data-public-profile]").forEach(function(el){el.hidden=el.getAttribute("data-public-profile")!==profile});
  document.querySelectorAll("[data-profile-pill]").forEach(function(el){var on=el.getAttribute("data-profile-pill")===profile;el.classList.toggle("active",on);el.setAttribute("aria-pressed",on?"true":"false")});
 }
+/* Vitrine pública (Fase 3, direção "caderno de turma"): cabeçalho de
+   uma linha, título editorial, Zuri recortada no bloco roxo, públicos em
+   linhas largas, diferenciais em lista e como funciona em linha do tempo.
+   Só textos que a escola já afirma; nada de número, preço ou nome. */
+function publicTopHTML(){
+ return '<header class="pubTop"><a class="pubBrand" href="#" onclick="window.scrollTo({top:0,behavior:\'smooth\'});return false">'
+  +'<span class="pubLogo" aria-hidden="true"><img src="/icon-512.png" alt="" width="44" height="44"></span><b>SB Idiomas</b></a>'
+  +'<nav class="pubNav" aria-label="Nesta página"><a href="#publicos">Cursos</a><a href="#como-funciona">Como funciona</a></nav>'
+  +'<div class="pubRight"><button type="button" class="pubLogin" onclick="closeEnrollment()">Entrar</button>'
+  +'<button type="button" class="pubBtn" onclick="scrollToEnrollForm()">Aula grátis</button></div></header>';
+}
 function showcaseHTML(){
- var profiles={
-  kids:{label:"Crianças",title:"Inglês para <em>brincar</em> e aprender",copy:"SB Kids com a Zuri, missões curtas e inglês até o A1, no ritmo da criança.",items:["Mapa da Zuri com mundos e estrelas","Ouvir, tocar, jogar e falar","Progresso visível para os responsáveis"],visual:'<img class="babbelKidsZuri" src="/zuri-boas-vindas.webp" alt="Zuri, mascote da SB Kids" loading="lazy">'},
-  teens:{label:"Adolescentes",title:"Inglês e espanhol para <em>ganhar confiança</em>",copy:"Aulas ao vivo em turma pequena, conversação desde o começo e prática entre as aulas.",items:["Conversação e pronúncia","Atividades e provas na plataforma","Progresso, notas e frequência à vista"],visual:'<div class="babbelVisualList"><span>Conversação</span><span>Pronúncia</span><span>Progresso</span></div>'},
-  adultos:{label:"Adultos",title:"Pequenas turmas, <em>grandes idiomas</em>",copy:"Aulas online ao vivo de Inglês e Espanhol, do nível que você está, sem turma lotada.",items:["Aula experimental gratuita","Turma pequena e professor ao vivo","Prática guiada entre as aulas"],visual:'<div class="babbelVisualList"><span>Aula ao vivo</span><span>Turma pequena</span><span>Prática guiada</span></div>'}
- };
- var pills=Object.keys(profiles).map(function(k){return '<button type="button" class="babbelPill'+(k===publicProfile?" active":"")+'" data-profile-pill="'+k+'" aria-pressed="'+(k===publicProfile)+'" onclick="setPublicProfile(\''+k+'\')">'+profiles[k].label+'</button>'}).join("");
- var panels=Object.keys(profiles).map(function(k){var x=profiles[k];return '<article class="babbelProfile babbelProfile-'+k+'" data-public-profile="'+k+'"'+(k===publicProfile?"":" hidden")+'><div><h2>'+x.title+'</h2><p>'+x.copy+'</p><ul>'+x.items.map(function(i){return '<li>'+i+'</li>'}).join("")+'</ul><button type="button" class="btn" onclick="startEnrollmentProfile(\'"+k+"\')">Pedir aula experimental gratuita</button></div><div class="babbelVisual">'+x.visual+'</div></article>'}).join("");
- return '<section class="card enrollHero babbelHero">'
-  +'<nav class="bodrinNav" aria-label="Nesta página"><span class="bodrinBrand">SB Idiomas</span><span class="bodrinLinks"><a href="#cursos">Cursos</a><a href="#como-funciona">Como funciona</a></span><button type="button" class="bodrinLang bodrinEnter" onclick="closeEnrollment()">Entrar</button></nav>'
-  +'<h1 class="babbelTitle">Pequenas turmas,<br>grandes idiomas</h1>'
-  +'<p class="babbelCopy">Inglês e Espanhol online, ao vivo e em turma pequena. Escolha seu perfil:</p>'
-  +'<div class="babbelPills" role="group" aria-label="Filtrar por perfil">'+pills+'</div>'
-  +panels
-  +"</section>"
-  +'<section class="showcaseSection babbelSection" id="cursos"><h2>Cursos</h2><div class="courseGrid">'
-  +'<article class="card courseCard"><h3>Inglês</h3><p>Aula ao vivo em turma pequena, do nível que você está. Para crianças, tem a SB Kids com a Zuri, até o A1.</p><ul class="courseList"><li>Conversação desde a primeira aula</li><li>Atividades e pronúncia entre as aulas</li></ul><div class="courseCta"><button type="button" class="btn" onclick="pickEnrollLanguage(\'Inglês\')">Pedir aula experimental</button></div></article>'
-  +'<article class="card courseCard"><h3>Espanhol</h3><p>Aula ao vivo em turma pequena, do nível que você está.</p><ul class="courseList"><li>Conversação desde a primeira aula</li><li>Atividades e pronúncia entre as aulas</li></ul><div class="courseCta"><button type="button" class="btn" onclick="pickEnrollLanguage(\'Espanhol\')">Pedir aula experimental</button></div></article>'
+ setTimeout(function(){window.sbZuriShown=true},0);
+ var rows=[
+  {k:"kids",h:"Crianças",lead:"SB Kids com a Zuri, até o A1.",txt:"Missões curtas para ouvir, tocar, jogar e falar, com progresso visível para os responsáveis."},
+  {k:"teens",h:"Adolescentes",lead:"Inglês e Espanhol para ganhar confiança.",txt:"Conversação desde o começo e prática entre as aulas."},
+  {k:"adultos",h:"Adultos",lead:"Do nível que você está, sem turma lotada.",txt:"Aula ao vivo e prática guiada entre as aulas."}
+ ];
+ return '<section class="pubHero">'
+  +'<div class="pubHeroText"><h1>Pequenas turmas, grandes idiomas.</h1>'
+  +'<p class="pubLead">Inglês e Espanhol online, ao vivo e em turma pequena.</p>'
+  +'<div class="pubCta"><button type="button" class="pubBtn pubBtnLg" onclick="scrollToEnrollForm()">Quero uma aula experimental grátis</button>'
+  +'<small>A escola chama no WhatsApp para agendar.</small></div></div>'
+  +'<div class="pubPlate'+(window.sbZuriShown?"":" pubZuriIn")+'"><img src="/zuri-boas-vindas.webp" alt="Zuri, mascote da SB Kids, acenando" fetchpriority="high"></div>'
+  +'</section>'
+  +'<section class="pubAud" id="publicos"><div class="pubInner">'
+  +'<div class="pubSecHead"><h2>Para quem é</h2><p>Escolha quem vai aprender. A aula experimental é gratuita para todos.</p></div>'
+  +rows.map(function(r){
+    return '<button type="button" class="pubRow'+(r.k==="kids"?" pubRowKids":"")+'" onclick="startEnrollmentProfile(\''+r.k+'\')">'
+     +'<span class="pubRowTitle">'+r.h+'</span>'
+     +'<span class="pubRowText"><b>'+r.lead+'</b> '+r.txt+'</span>'
+     +(r.k==="kids"?'<img src="/zuri-fone.webp" alt="" loading="lazy">':'<span class="pubRowGo">Pedir aula grátis</span>')
+     +'</button>';
+  }).join("")
   +'</div></section>'
-  +'<section class="showcaseSection babbelSection" id="como-funciona"><h2>Como funciona</h2><ol class="howSteps">'
-  +'<li><span class="howNum" aria-hidden="true">1</span><h3>Aula experimental gratuita</h3><p>Preencha o pedido. A escola chama no WhatsApp para agendar.</p></li>'
-  +'<li><span class="howNum" aria-hidden="true">2</span><h3>Nível</h3><p>Na aula experimental, confirmamos seu nível.</p></li>'
-  +'<li><span class="howNum" aria-hidden="true">3</span><h3>Aulas e prática</h3><p>Se continuar, você entra na turma e pratica na plataforma entre as aulas.</p></li>'
+  +'<section class="pubWhy"><h2>A escola continua entre uma aula e outra.</h2><ul>'
+  +'<li><b>Aulas ao vivo com o professor</b><span>De onde você estiver, pelo celular ou computador.</span></li>'
+  +'<li><b>Teste oral com nota na hora</b><span>Fale no microfone e veja como foi sua pronúncia.</span></li>'
+  +'<li><b>Dúvidas em conversa privada</b><span>Por texto ou áudio, só entre aluno e professor.</span></li>'
+  +'</ul></section>'
+  +'<section class="pubHow" id="como-funciona"><h2>Como funciona</h2><ol>'
+  +'<li><h3>Aula experimental gratuita</h3><p>Preencha o pedido. A escola chama no WhatsApp para agendar.</p></li>'
+  +'<li><h3>Nível</h3><p>Na aula experimental, confirmamos seu nível.</p></li>'
+  +'<li><h3>Aulas e prática</h3><p>Se continuar, você entra na turma e pratica na plataforma entre as aulas.</p></li>'
   +'</ol></section>';
+}
+function publicFooterHTML(){
+ return '<footer class="pubFoot"><div class="pubInner"><p class="pubFootBig">Small School, Big Languages.</p>'
+  +'<div class="pubFootRow"><button type="button" onclick="openLegalDoc(\'termos\')">Termos de Uso</button>'
+  +'<button type="button" onclick="openLegalDoc(\'privacidade\')">Política de Privacidade</button>'
+  +'<button type="button" onclick="if(window.sbOpenCookies)sbOpenCookies()">Cookies</button>'
+  +'<button type="button" class="pubFootBtn" onclick="scrollToEnrollForm()">Aula experimental grátis</button></div></div></footer>';
 }
 function faqHTML(){
  return '<section class="showcaseSection"><h2>Perguntas frequentes</h2>'
@@ -3794,8 +3822,17 @@ function faqHTML(){
    POST /enrollment + Turnstile + WhatsApp + aceite LGPD. */
 var ENROLL_STEPS=7;
 function enrollGo(step){
+ var prevStep=enrollStep;
  enrollStep=Math.max(0,Math.min(ENROLL_STEPS-1,step));
- enrollError="";render();scrollToEnrollForm();
+ enrollError="";render();
+ var form=document.getElementById("enroll-form");
+ if(form&&prevStep!==enrollStep){
+  form.setAttribute("data-step-dir",enrollStep>prevStep?"fwd":"back");
+  form.classList.add("enrollStepIn");
+  var bar=form.querySelector(".enrollProgress i");
+  if(bar){var to=bar.style.width;bar.style.width=Math.round(((prevStep+1)/ENROLL_STEPS)*100)+"%";void bar.offsetWidth;bar.style.width=to}
+ }
+ scrollToEnrollForm();
  var q=document.querySelector("#enroll-form .enrollQuestion");
  if(q)q.focus({preventScroll:true});
 }
@@ -3927,14 +3964,11 @@ function enrollmentHTML(){
    +"</div></div>"
 ;
  }
- return brand+'<div class="enrollWrap">'+entryChoiceHTML("matricula")
+ return '<div class="enrollWrap pubPage">'+publicTopHTML()
   +showcaseHTML()
   +enrollFlowHTML()
   +faqHTML()
-  +'<footer class="publicFooter"><span>Small School, Big Languages · SB Idiomas</span>'
-  +'<button type="button" class="linkBtn" onclick="openLegalDoc(\'termos\')">Termos de Uso</button>'
-  +'<button type="button" class="linkBtn" onclick="openLegalDoc(\'privacidade\')">Política de Privacidade</button>'
-  +'<button type="button" class="linkBtn" onclick="if(window.sbOpenCookies)sbOpenCookies()">Cookies</button></footer>'
+  +publicFooterHTML()
   +"</div>"
 ;
 }
@@ -10474,6 +10508,115 @@ body:has(#sb-cookies)>#sbA11yBtn,body:has(#sb-cookies) .waFloat{bottom:calc(var(
 body:has(#enroll-form input:focus,#enroll-form select:focus)>#sbA11yBtn,body:has(#enroll-form input:focus,#enroll-form select:focus) .waFloat{display:none!important}
 .enrollSummary dt{text-transform:none!important;letter-spacing:0!important;font-size:14px!important;font-weight:700!important}
 @media(prefers-reduced-motion:reduce){.enrollOption{transition:none}.enrollOption:active{transform:none}}
+</style>
+<style id="fase3-direcao-arte-2026-12-21">
+/* Fase 3: direção de arte "caderno de turma" na vitrine pública.
+   Paleta original: roxo #6D28D9, tinta #241536, lavanda #EDE9FE,
+   lilás #C9B8FF, papel #F6F4FB. Fraunces só em títulos; Inter na leitura. */
+body:has(.pubPage) .wrap#app{max-width:1200px;margin:0 auto!important;padding-bottom:0!important}
+.pubPage{max-width:none!important;--pRoxo:#6D28D9;--pRoxo2:#4C1D95;--pTinta:#241536;--pTinta2:#4B3D6B;--pLav:#EDE9FE;--pLil:#C9B8FF;--pLinha:#D8CAF7;--pSerif:Fraunces,Newsreader,Georgia,serif;--pEase:cubic-bezier(.23,1,.32,1);color:var(--pTinta);font-size:17px}
+.pubPage h1,.pubPage h2,.pubPage h3{color:var(--pTinta)}
+.pubTop{display:flex;align-items:center;gap:32px;padding:10px 0 6px}
+.pubBrand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--pTinta)}
+.pubLogo{width:44px;height:44px;border-radius:12px;overflow:hidden;display:block}.pubLogo img{width:100%;height:100%;object-fit:cover;display:block}
+.pubBrand b{font:800 22px/1 var(--pSerif);letter-spacing:-.01em;white-space:nowrap;color:var(--pTinta)!important}
+.pubNav{display:flex;gap:28px;margin-left:16px}
+.pubNav a{text-decoration:none;font-weight:500;color:var(--pTinta2)!important}
+.pubRight{margin-left:auto;display:flex;align-items:center;gap:22px}
+.pubLogin{border:0;background:none;font:600 16px/1 Inter,system-ui,sans-serif;color:var(--pTinta);cursor:pointer;padding:10px 4px}
+.pubBtn{border:0;border-radius:999px;background:var(--pRoxo);color:#fff;font:600 16px/1 Inter,system-ui,sans-serif;padding:15px 22px;cursor:pointer;white-space:nowrap;transition:transform .14s var(--pEase),background-color .15s ease}
+.pubBtn:active{transform:scale(.97)}
+@media(hover:hover) and (pointer:fine){.pubBtn:hover{background:var(--pRoxo2)}.pubNav a:hover,.pubLogin:hover{color:var(--pRoxo)}}
+.pubBtnLg{padding:18px 26px}
+/* Hero */
+.pubHero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.9fr);gap:40px;align-items:end;padding-top:56px}
+.pubHero h1{font:650 clamp(56px,8.4vw,120px)/.92 var(--pSerif)!important;letter-spacing:-.035em;margin:0 0 32px;text-wrap:balance}
+.pubLead{font-size:21px;line-height:1.5;color:var(--pTinta2);margin:0 0 32px;max-width:30ch}
+.pubCta{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:72px}
+.pubCta small{color:var(--pTinta2);font-size:15px;line-height:1.4;max-width:24ch}
+.pubPlate{position:relative;background:var(--pLav);border-radius:32px 32px 0 0;height:420px}
+.pubPlate img{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);height:458px;width:auto;max-width:none}
+/* Públicos: faixa branca de ponta a ponta */
+.pubAud{background:#fff;margin:0 calc(50% - 50vw);padding:96px 0 40px}
+.pubInner{width:min(1176px,calc(100vw - 24px));margin:0 auto}
+.pubSecHead{display:flex;align-items:baseline;justify-content:space-between;gap:24px;margin-bottom:36px}
+.pubSecHead h2,.pubWhy h2,.pubHow h2{font:650 clamp(36px,4.4vw,60px)/1 var(--pSerif)!important;letter-spacing:-.025em;margin:0}
+.pubSecHead p{margin:0;color:var(--pTinta2);max-width:36ch}
+.pubRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto;gap:40px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--pLinha);padding:34px 0;font:inherit;color:inherit;cursor:pointer;transition:transform .14s var(--pEase)}
+.pubRow:last-child{border-bottom:1px solid var(--pLinha)}
+.pubRow:active{transform:scale(.99)}
+.pubRowTitle{font:650 clamp(40px,5vw,72px)/1 var(--pSerif);letter-spacing:-.03em}
+.pubRowText{font-size:18px;color:var(--pTinta2);line-height:1.55}
+.pubRowText b{color:var(--pTinta);font-weight:600}
+.pubRowGo{font-weight:600;white-space:nowrap;border-bottom:1.5px solid currentColor;padding-bottom:2px}
+@media(hover:hover) and (pointer:fine){.pubRow:hover .pubRowGo,.pubRow:hover .pubRowTitle{color:var(--pRoxo)}}
+.pubRowKids{background:var(--pLav);border:0;border-radius:28px;padding:40px;margin:8px -40px;width:calc(100% + 80px);grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 220px}
+.pubRowKids+.pubRow{border-top:0}
+.pubRowKids img{height:240px;width:auto;margin:-76px 0 -40px auto}
+.pubRow:focus-visible{outline:3px solid var(--pRoxo);outline-offset:4px;border-radius:12px}
+/* Diferenciais */
+.pubWhy{display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:start;padding:120px 0}
+.pubWhy h2{max-width:12ch}
+.pubWhy ul{list-style:none;margin:0;padding:0}
+.pubWhy li{padding:18px 0;border-top:1px solid var(--pLinha)}
+.pubWhy li b{display:block;font-size:18px;color:var(--pTinta)}
+.pubWhy li span{color:var(--pTinta2);font-size:16px}
+/* Como funciona: linha do tempo */
+.pubHow{padding:0 0 110px}
+.pubHow ol{list-style:none;margin:36px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:48px;position:relative}
+.pubHow ol::before{content:"";position:absolute;left:0;right:0;top:11px;height:2px;background:var(--pLinha)}
+.pubHow li{position:relative;padding-top:44px}
+.pubHow li::before{content:"";position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;background:#f6f4fb;box-shadow:inset 0 0 0 2px var(--pRoxo)}
+.pubHow li:first-child::before{background:var(--pRoxo)}
+.pubHow h3{font:650 26px/1.15 var(--pSerif)!important;margin:0 0 10px}
+.pubHow p{margin:0;color:var(--pTinta2);max-width:30ch}
+.pubPage .enrollFlowSection{margin-top:0}
+/* Rodapé roxo de ponta a ponta */
+.pubFoot{background:var(--pRoxo);color:#fff;margin:110px calc(50% - 50vw) 0;padding:96px 0 40px}
+.pubFootBig{font:650 clamp(44px,7vw,104px)/.92 var(--pSerif);letter-spacing:-.035em;margin:0 0 40px;max-width:12ch;color:#fff!important}
+.pubFootRow{display:flex;gap:28px;flex-wrap:wrap;align-items:center;border-top:1px solid rgba(255,255,255,.3);padding-top:28px}
+.pubFootRow button{border:0;background:none;color:var(--pLav);font:500 16px/1 Inter,system-ui,sans-serif;cursor:pointer;padding:6px 0}
+.pubFootRow .pubFootBtn{margin-left:auto;background:#fff;color:var(--pRoxo2);border-radius:999px;padding:15px 22px;font-weight:600}
+@media(max-width:820px){
+ .pubTop{gap:12px}.pubNav{display:none}.pubLogo{width:36px;height:36px}.pubBrand b{font-size:19px}.pubRight{gap:12px}.pubRight .pubBtn{padding:11px 16px;font-size:15px}
+ .pubHero{grid-template-columns:1fr;gap:0;padding-top:28px}
+ .pubHero h1{font-size:58px!important;margin-bottom:20px}
+ .pubLead{font-size:18px;margin-bottom:24px}
+ .pubCta{margin-bottom:40px}.pubBtnLg{width:100%;justify-content:center}
+ .pubPlate{height:290px;margin:0 calc(50% - 50vw);border-radius:28px 28px 0 0}
+ .pubPlate img{height:330px;bottom:16px}
+ .pubAud{padding:64px 0 24px}
+ .pubSecHead{display:block}.pubSecHead p{margin-top:12px}
+ .pubRow,.pubRowKids{grid-template-columns:1fr;gap:10px;padding:26px 0}
+ .pubRowKids{margin:8px -20px;width:calc(100% + 40px);padding:28px 20px 0;overflow:hidden}
+ .pubRowKids img{height:170px;margin:0 0 0 auto}
+ .pubWhy{grid-template-columns:1fr;gap:28px;padding:72px 0}
+ .pubHow{padding-bottom:72px}.pubHow ol{grid-template-columns:1fr;gap:28px}
+ .pubHow ol::before{left:11px;right:auto;top:0;bottom:0;width:2px;height:auto}
+ .pubHow li{padding:0 0 0 44px}
+ .pubFoot{margin-top:72px;padding:64px 0 120px}
+ .pubFootRow .pubFootBtn{margin-left:0}
+}
+@media(prefers-reduced-motion:reduce){.pubBtn,.pubRow{transition:none}.pubBtn:active,.pubRow:active{transform:none}}
+</style>
+<style id="fase3-animacoes-2026-12-21">
+/* Animações com motivo (Emil): poucas, curtas, ease-out, e nenhuma
+   para quem pede menos movimento (sistema ou painel de acessibilidade). */
+@keyframes sbZuriIn{from{opacity:0;transform:translateX(-50%) translateY(18px) scale(.97)}to{opacity:1;transform:translateX(-50%)}}
+.pubZuriIn img{animation:sbZuriIn .42s cubic-bezier(.23,1,.32,1) .12s both}
+@keyframes sbStepFwd{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+@keyframes sbStepBack{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+.enrollStepIn[data-step-dir="fwd"]>:not(.enrollFlowTop):not(.enrollProgress):not(.errorBox){animation:sbStepFwd .2s cubic-bezier(.23,1,.32,1) both}
+.enrollStepIn[data-step-dir="back"]>:not(.enrollFlowTop):not(.enrollProgress):not(.errorBox){animation:sbStepBack .2s cubic-bezier(.23,1,.32,1) both}
+.enrollProgress i{transition:width .28s cubic-bezier(.23,1,.32,1)!important}
+/* Perguntas frequentes: abre e fecha suave onde o navegador suporta;
+   nos outros, abre na hora como antes. */
+.pubPage .faqItem{interpolate-size:allow-keywords}
+.pubPage .faqItem::details-content{block-size:0;overflow:hidden;transition:block-size .24s cubic-bezier(.23,1,.32,1),content-visibility .24s allow-discrete}
+.pubPage .faqItem[open]::details-content{block-size:auto}
+@media(prefers-reduced-motion:reduce){.pubZuriIn img,.enrollStepIn>*{animation:none!important}.enrollProgress i,.pubPage .faqItem::details-content{transition:none!important}}
+html.a11y-motion .pubZuriIn img,html.a11y-motion .enrollStepIn>*{animation:none!important}
+html.a11y-motion .enrollProgress i,html.a11y-motion .pubPage .faqItem::details-content{transition:none!important}
 </style>
 </body>
 </html>
