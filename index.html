@@ -10986,12 +10986,18 @@ body:has(.pubPage) .wrap#app{padding-top:0!important}
 /* desktop (a partir de 1024) */
 @media(min-width:1024px){
  .pubHeroIn{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:48px;padding-block:clamp(48px,calc(3.85vw + 8.6px),64px)}
+ /* Etapa 04.1: base do Hero mais compacta no desktop. O topo continua 48–64 px;
+    a base fica em 36 px, deixando ~22 px entre a Zuri e a crista da onda
+    (antes: 34 px em 1024, 44 px em 1280, 50 px a partir de 1440). */
+ .pubHeroIn{padding-bottom:36px}
  /* 56px a partir de 1200; entre 1024 e 1199 reduz até 48px para o título caber em 2 linhas */
  .pubPage .pubHero h1{font-size:clamp(48px,calc(4.545vw + 1.45px),56px)!important;line-height:1.08}
  .pubHero .pubLead{font-size:18px;margin-bottom:32px}
  .pubHero .pubBtnLg{font-size:16px}
  .pubHeroSpark{left:-38px;top:-30px;width:30px;height:28px}
  .pubHeroDeco .pubHeroBlob{right:-6%;top:5%;bottom:-8%;width:60%}
+ /* Etapa 04.1: a forma é medida em % da altura do Hero; compensa a base mais curta para manter o desenho anterior */
+ .pubHeroDeco .pubHeroBlob{top:calc(5% + 0.05 * (clamp(48px,calc(3.85vw + 8.6px),64px) - 36px));bottom:calc(-8% - 1.08 * (clamp(48px,calc(3.85vw + 8.6px),64px) - 36px))}
  .pubHeroDeco .pubHeroWave{height:64px}
 }
 @media(prefers-reduced-motion:reduce){
