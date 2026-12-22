@@ -128,6 +128,7 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
 | 03.1 — Refinamento artístico da Zuri | Aprovada em 22/12/2026 (Zuri da cintura para cima com símbolo de idiomas) | ver abaixo |
 | 04 — Idiomas para todas as idades (`#publicos`) | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 (versão `410b93e36f11`) | PR #15 (merge `862a648`) |
 | 04.1 — Transição entre Hero e públicos | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 | PR #17 (merge `e4c5e7c`) |
+| 05 — Diferenciais e metodologia | **Aguardando aprovação visual** (proposta v1.0 implementada; não publicada) | PR da Etapa 05 |
 
 **Etapa 02 — o que ficou valendo**
 
@@ -183,9 +184,18 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
 - **Publicação:** merge `e4c5e7c` (PR #17), publicado pelo fluxo `deploy_pages.py`; só CSS do `index.html` mudou (CSP e `_headers` inalterados; o script `app.js` continua na versão `410b93e36f11`).
 - **Validação em produção:** medidas iguais às aprovadas nas 8 larguras (1920, 1440, 1280, 1024, 821, 768, 390, 320); capturas idênticas pixel a pixel à versão aprovada; 145/145 verificações do Hero, 197/197 da seção e 98/98 do cabeçalho; formulário de agendamento funcionando; demais seções idênticas ao `main`; 0 bloqueios de CSP e 0 erros de JavaScript.
 
+**Etapa 05 — Diferenciais e metodologia (aguardando aprovação visual)**
+
+- **Diferenciais (`section.pubWhy`):** título centralizado "A escola continua entre uma aula e outra" e três cartões #EFE5FC (raio 24 px) com os ícones existentes do sprite (`reuniao`, `pronuncia`, `duvidas`) em #6924D9, sobre placa branca: Aulas ao vivo com o professor; Teste oral com nota na hora; Dúvidas em conversa privada (textos mantidos). Desktop: 3 lado a lado com altura igual; tablet e celular: empilhados, ícone à esquerda.
+- **Como funciona (`section.pubHow`, `id="como-funciona"` mantido):** `<ol>` com marcadores numerados 1–3 (círculo branco, borda e número #6924D9, todos iguais — informativos, sem indicar progresso) ligados por linha #E0CDF9. Desktop horizontal; tablet e celular vertical.
+- **Medidas:** H2 Fraunces 700 40/36/30 px; títulos Inter 600 18 px (17 px no celular); descrições Inter 400 16 px/1.6 #62566F; mesmo contêiner do cabeçalho (até 1280 px; margens 20/32/48/64 px); espaço entre cartões 24 px (desktop) e 16 px; espaço entre as seções 80/64/48 px (inclui a passagem da seção de públicos para os diferenciais).
+- **Transições:** fundo #FAF8FD contínuo com a Etapa 04; a base de "Como funciona" dissolve no fundo da página (#F6F4FB) antes do formulário, sem linha dura.
+- **CSS:** bloco `etapa05-diferenciais`; regras antigas de `.pubWhy`/`.pubHow` removidas (inclusive dos seletores agrupados do H2).
+
 **Pendências registradas (para avaliação posterior, sem alterar o que está publicado)**
 
 - **Etapa 08 — botões flutuantes:** os botões de acessibilidade e de WhatsApp (canto inferior) sobrepõem conteúdo em algumas larguras, inclusive sobre os cartões da seção de públicos no celular e no tablet. Revisão prevista para a Etapa 08.
+- **Etapa 08 — forma lilás da seção de públicos:** a forma do canto inferior direito da seção de públicos (Etapa 04) termina cortada em linha reta na borda da seção; com o fundo contínuo da Etapa 05 o corte fica mais visível. Correção atribuída à Etapa 08 pela direção de arte; a decoração da Etapa 04 não foi alterada.
 - **Cor do texto do Hero:** uma regra global antiga (`p, .muted, small, label { color: var(--muted) !important }`) faz o subtítulo e o texto de apoio do Hero publicado aparecerem em #463A63, em vez do #62566F especificado. O contraste é maior (não há problema de acessibilidade), mas diverge do token. A seção publicada não foi alterada; a correção depende de decisão da direção visual.
 
 ## 12. Referência-mestra
