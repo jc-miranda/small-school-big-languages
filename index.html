@@ -3497,7 +3497,7 @@ var ENROLL_LEVELS=[
  {value:"Nunca estudei",desc:"Vou começar do zero"},
  {value:"Sei o básico",desc:"Palavras e frases simples"},
  {value:"Consigo me virar",desc:"Conversa simples, com erros"},
- {value:"Já falo bem",desc:"Quero fluência e refino"}
+ {value:"Já falo bem",desc:"Quero aprimorar meu idioma"}
 ];
 /* SB Kids vai até o A1: para criança só fazem sentido os dois primeiros
    níveis. O valor gravado é o mesmo do adulto; só o texto muda. */
@@ -3521,7 +3521,7 @@ var ENROLL_OBJECTIVES=[
 var ENROLL_WEEKLY=[
  {value:"1 aula por semana",desc:"Para começar leve"},
  {value:"2 aulas por semana",desc:"Ritmo constante"},
- {value:"3 aulas por semana",desc:"Para avançar mais rápido"},
+ {value:"3 aulas por semana",desc:"Para praticar com mais frequência"},
  {value:"Ainda não sei",desc:"A escola ajuda a escolher"}
 ];
 var ENROLL_STATES="AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split(" ");
@@ -3556,17 +3556,19 @@ function enrollCityFieldHTML(){
  if(enrollDraft.state&&enrollCitiesLoading)
   return '<div class="enrollSelectWrap"><select id="enr-city" disabled aria-busy="true"><option>Carregando cidades...</option></select>'+ENROLL_CHEVRON+"</div>";
  if(enrollDraft.state&&!enrollCitiesFailed&&enrollCities.length)
-  return '<div class="enrollSelectWrap"><select id="enr-city" autocomplete="address-level2" onchange="enrollField(\'city\',this.value)" required>'
+  return '<div class="enrollSelectWrap"><select id="enr-city" autocomplete="address-level2" onchange="enrollField(\'city\',this.value);if(this.value)enrollClearFieldErr(\'city\',this)" required>'
    +'<option value=""'+(enrollDraft.city?"":" selected")+'>Selecione a cidade</option>'
    +enrollCities.map(function(name){return '<option value="'+esc(name)+'"'+(enrollDraft.city===name?" selected":"")+">"+esc(name)+"</option>"}).join("")
    +"</select>"+ENROLL_CHEVRON+"</div>";
  if(enrollDraft.state&&enrollCitiesFailed)
-  return '<input type="text" id="enr-city" autocomplete="address-level2" maxlength="80" placeholder="Sua cidade" value="'+esc(enrollDraft.city)+'" oninput="enrollField(\'city\',this.value)" required aria-label="Sua cidade">';
- return '<div class="enrollSelectWrap"><select id="enr-city" disabled><option>Escolha o estado primeiro</option></select>'+ENROLL_CHEVRON+"</div>";
+  return '<input type="text" id="enr-city" autocomplete="address-level2" maxlength="80" placeholder="Digite sua cidade" value="'+esc(enrollDraft.city)+'" oninput="enrollCityInput(this)" required>';
+ return '<div class="enrollSelectWrap"><select id="enr-city" disabled><option>Selecione o estado</option></select>'+ENROLL_CHEVRON+"</div>";
 }
 function paintEnrollCity(){
  var wrap=document.getElementById("enr-city-wrap");
  if(wrap)wrap.innerHTML=enrollCityFieldHTML();
+ var st=document.getElementById("enr-city-status");
+ if(st)st.textContent=enrollDraft.state&&enrollCitiesLoading?"Carregando as cidades de "+enrollDraft.state+"…":(enrollDraft.state&&enrollCitiesFailed?"Não foi possível carregar a lista de cidades. Digite o nome da sua cidade.":(enrollDraft.state&&enrollCities.length?"Cidades de "+enrollDraft.state+" carregadas.":""));
 }
 function enrollStateChange(uf){
  enrollDraft.state=uf;enrollDraft.city="";
@@ -3653,9 +3655,9 @@ function validateWhatsBR(raw){
  var distinct={};
  for(var i=0;i<sub.length;i++)distinct[sub.charAt(i)]=1;
  if(isRepeatedPattern(d)||isRepeatedPattern(sub)||/(\d)\1{6,}/.test(sub)||Object.keys(distinct).length<=2)
-  return bad("Esse número parece inventado (dígitos repetidos). Digite seu WhatsApp de verdade — é nele que a secretaria vai chamar você.");
+  return bad("Esse número parece inventado (dígitos repetidos). Confira e digite seu número de celular com DDD.");
  if(isDigitSequence(d)||isDigitSequence(sub))
-  return bad("Esse número parece inventado (sequência tipo 12345…). Digite seu WhatsApp de verdade — é nele que a secretaria vai chamar você.");
+  return bad("Esse número parece inventado (sequência tipo 12345…). Confira e digite seu número de celular com DDD.");
  return {ok:true,digits:d,formatted:maskWhatsBR(d),error:""};
 }
 function enrollWhatsStatusHTML(){
@@ -3663,8 +3665,8 @@ function enrollWhatsStatusHTML(){
  if(enrollWhatsError)
   return '<p class="fieldMsg error" id="enr-whatsapp-status" role="alert">'+esc(enrollWhatsError)+"</p>";
  if(v.ok)
-  return '<p class="fieldMsg ok" id="enr-whatsapp-status">✓ Número válido: '+esc(v.formatted)+"</p>";
- return '<p class="fieldMsg hint" id="enr-whatsapp-status">DDD + celular começando com 9 — a secretaria chama você nesse número.</p>';
+  return '<p class="fieldMsg ok" id="enr-whatsapp-status">✓ Formato válido: '+esc(v.formatted)+"</p>";
+ return '<p class="fieldMsg hint" id="enr-whatsapp-status">DDD + celular começando com 9 — a escola entra em contato por esse número.</p>';
 }
 function paintWhatsState(){
  var input=document.getElementById("enr-whatsapp");
@@ -3674,8 +3676,8 @@ function paintWhatsState(){
  input.className=enrollWhatsError?"invalid":(v.ok?"valid":"");
  input.setAttribute("aria-invalid",enrollWhatsError?"true":"false");
  if(enrollWhatsError){status.className="fieldMsg error";status.setAttribute("role","alert");status.textContent=enrollWhatsError}
- else if(v.ok){status.className="fieldMsg ok";status.removeAttribute("role");status.textContent="✓ Número válido: "+v.formatted}
- else{status.className="fieldMsg hint";status.removeAttribute("role");status.textContent="DDD + celular começando com 9 — a secretaria chama você nesse número."}
+ else if(v.ok){status.className="fieldMsg ok";status.removeAttribute("role");status.textContent="✓ Formato válido: "+v.formatted}
+ else{status.className="fieldMsg hint";status.removeAttribute("role");status.textContent="DDD + celular começando com 9 — a escola entra em contato por esse número."}
 }
 function enrollWhatsInput(el){
  var masked=maskWhatsBR(el.value);
@@ -3727,6 +3729,8 @@ function waFloatHTML(){
 /* Vitrine pública: leva a pessoa ao formulário no fim da página;
    nos cartões de curso, já deixa o idioma escolhido no formulário. */
 function scrollToEnrollForm(){
+ /* Tela de pedido registrado (Etapa 07.1): "Aula grátis" volta à página pública e leva ao formulário. */
+ if(enrollSent&&authScreen==="matricula"&&!document.getElementById("enroll-form"))openEnrollment();
  var f=document.getElementById("enroll-form");
  if(f)f.scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -3788,7 +3792,9 @@ function pubGoTop(){
 /* Rola até a seção sem criar entrada de âncora no histórico: assim o
    "voltar" do navegador depois de Entrar continua levando à vitrine. */
 function pubGoSection(id){
- var el=document.getElementById(id);if(!el)return;
+ var el=document.getElementById(id);
+ if(!el&&enrollSent&&authScreen==="matricula"){openEnrollment();el=document.getElementById(id)}
+ if(!el)return;
  var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
  el.scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});
 }
@@ -3919,10 +3925,27 @@ function faqHTML(){
    contato só no fim e resumo antes de enviar. Backend existente:
    POST /enrollment + Turnstile + WhatsApp + aceite LGPD. */
 var ENROLL_STEPS=7;
+/* Etapa 07.1: erros por campo no passo de contato e no aceite. A mensagem
+   fica junto do campo (aria-describedby + aria-invalid) e some quando o
+   valor é corrigido. O WhatsApp continua usando enrollWhatsError. */
+var enrollFieldErr={};
+/* Fluxo infantil: só o texto mostrado muda; o valor gravado e enviado ao
+   Worker é o mesmo do adulto. */
+var ENROLL_OBJECTIVES_KIDS={
+ "Escola ou trabalho":{label:"Aprendizagem escolar",desc:"Estudos e atividades da escola"},
+ "Viagem":{desc:"Usar o idioma em viagens"},
+ "Família e amigos":{desc:"Falar com quem a criança ama"}
+};
+function enrollKidLabel(field,value){
+ if(enrollDraft.profile!=="Crianças")return value;
+ if(field==="objective"&&ENROLL_OBJECTIVES_KIDS[value]&&ENROLL_OBJECTIVES_KIDS[value].label)return ENROLL_OBJECTIVES_KIDS[value].label;
+ if(field==="level"){var l=ENROLL_LEVELS_KIDS.filter(function(x){return x.value===value})[0];if(l&&l.label)return l.label}
+ return value;
+}
 function enrollGo(step){
  var prevStep=enrollStep;
  enrollStep=Math.max(0,Math.min(ENROLL_STEPS-1,step));
- enrollError="";render();
+ enrollError="";if(prevStep!==enrollStep)enrollFieldErr={};render();
  var form=document.getElementById("enroll-form");
  if(form&&prevStep!==enrollStep){
   form.setAttribute("data-step-dir",enrollStep>prevStep?"fwd":"back");
@@ -3947,86 +3970,170 @@ function enrollPick(field,value){
 function enrollProgressHTML(){
  var pct=Math.round(((enrollStep+1)/ENROLL_STEPS)*100);
  return '<div class="enrollFlowTop">'
-  +(enrollStep>0?'<button type="button" class="enrollBack" onclick="enrollBack()" aria-label="Voltar à pergunta anterior">← Voltar</button>':'<span class="enrollBackSpace"></span>')
+  +(enrollStep>0?'<button type="button" class="enrollBack" onclick="enrollBack()" aria-label="Voltar à pergunta anterior"><span aria-hidden="true">←</span> Voltar</button>':'<span class="enrollBackSpace"></span>')
   +'<span class="enrollStepLabel">Passo '+(enrollStep+1)+' de '+ENROLL_STEPS+'</span></div>'
-  +'<div class="enrollProgress" role="progressbar" aria-valuemin="1" aria-valuemax="'+ENROLL_STEPS+'" aria-valuenow="'+(enrollStep+1)+'" aria-label="Progresso do pedido"><i style="width:'+pct+'%"></i></div>';
+  +'<div class="enrollProgress" role="progressbar" aria-valuemin="1" aria-valuemax="'+ENROLL_STEPS+'" aria-valuenow="'+(enrollStep+1)+'" aria-valuetext="Passo '+(enrollStep+1)+' de '+ENROLL_STEPS+'" aria-label="Progresso do pedido"><i style="width:'+pct+'%"></i></div>';
 }
+/* Ícones das opções (Etapa 07.1): SVG outline locais, só do formulário
+   público — o sprite compartilhado da área logada não é alterado. */
+var ENROLL_SVG=function(d){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">'+d+'</svg>'};
+var ENROLL_ICO={
+ crianca:'<circle cx="12" cy="13" r="8"/><path d="M9.5 12.5h.01M14.5 12.5h.01M9.8 16a3.2 3.2 0 0 0 4.4 0M12 5a2 2 0 0 0 2-2"/>',
+ grupo:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.5A4.5 4.5 0 0 1 7 14h4a4.5 4.5 0 0 1 4.5 4.5V20M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.2a4.5 4.5 0 0 1 3 4.3V20"/>',
+ pessoa:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5v-1a6 6 0 0 1 6-6h3a6 6 0 0 1 6 6v1"/>',
+ conversa:'<path d="M20.5 11.5a8 8 0 0 1-11.4 7.2L4 20l1.3-4.6A8 8 0 1 1 20.5 11.5z"/><path d="M8.5 11.5h.01M12.5 11.5h.01M16.5 11.5h.01"/>',
+ estrela:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/>',
+ maleta:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8.5 7V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5V7M3 12.5h18M11 12.5v1.5h2v-1.5"/>',
+ livro:'<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H19v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 1 5.5 18H19v3H5.5A1.5 1.5 0 0 1 4 19.5zM8 7h7"/>',
+ aviao:'<path d="M21 3 3 10.4l7 2.6 2.6 7z"/><path d="M10 13 21 3"/>',
+ capelo:'<path d="M2 9.5 12 5l10 4.5-10 4.5z"/><path d="M6 11.3V16c1.8 1.8 10.2 1.8 12 0v-4.7M22 9.5v5"/>',
+ circulo:'<circle cx="12" cy="12" r="8"/>',
+ barras:'<path d="M6 20v-5M12 20V10M18 20V5"/>',
+ tendencia:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+ alvo:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+ calendario:'<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M8 3v4M16 3v4M3.5 10h17"/>',
+ duvida:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.5M12 17h.01"/>'
+};
+function enrollOptionIcon(field,value){
+ var k={profile:{"Crianças":"crianca","Adolescentes":"grupo","Adultos":"pessoa"},language:{},
+  objective:{"Falar com confiança":"estrela","Escola ou trabalho":enrollDraft.profile==="Crianças"?"livro":"maleta","Viagem":"aviao","Família e amigos":"grupo","Gosto de aprender":"capelo"},
+  level:{"Nunca estudei":"circulo","Sei o básico":"barras","Consigo me virar":"tendencia","Já falo bem":"alvo"},
+  weekly:{"Ainda não sei":"duvida"}}[field]||{};
+ var name=k[value]||(field==="language"?"conversa":(field==="weekly"?"calendario":""));
+ return name&&ENROLL_ICO[name]?'<span class="enrollOptionIcon" aria-hidden="true">'+ENROLL_SVG(ENROLL_ICO[name])+'</span>':"";
+}
+var ENROLL_OPTION_MARK='<span class="enrollOptionMark" aria-hidden="true"><svg class="enrollOptionGo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg><svg class="enrollOptionCheck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
 function enrollOptionsHTML(field,options){
- return '<div class="enrollOptions" role="group">'
+ return '<div class="enrollOptions" role="group" aria-labelledby="enr-question">'
   +options.map(function(o){
    var on=enrollDraft[field]===o.value;
+   var kid=enrollDraft.profile==="Crianças"&&field==="objective"&&ENROLL_OBJECTIVES_KIDS[o.value]||{};
+   var label=kid.label||o.label||o.value,desc=kid.desc||o.desc;
    return '<button type="button" class="enrollOption'+(on?" selected":"")+'" aria-pressed="'+on+'" onclick="enrollPick(\''+field+'\',\''+esc(o.value)+'\')">'
-    +'<span><strong>'+esc(o.label||o.value)+'</strong>'
-    +(o.desc?'<small>'+esc(o.desc)+'</small>':'')
-    +'</span></button>';
+    +enrollOptionIcon(field,o.value)
+    +'<span class="enrollOptionText"><strong>'+esc(label)+'</strong>'
+    +(desc?'<small>'+esc(desc)+'</small>':'')
+    +'</span>'+ENROLL_OPTION_MARK+'</button>';
   }).join("")+"</div>";
 }
 function enrollQuestionHTML(title,copy,field,options){
- return '<h2 class="enrollQuestion" tabindex="-1">'+title+'</h2>'
+ return '<h2 class="enrollQuestion" id="enr-question" tabindex="-1">'+title+'</h2>'
   +(copy?'<p class="enrollQuestionCopy">'+copy+'</p>':"")
   +enrollOptionsHTML(field,options);
 }
+/* Mensagem de erro junto ao campo + atributos de acessibilidade. */
+function enrollErrMsgHTML(key){
+ return enrollFieldErr[key]?'<p class="fieldMsg error enrollFieldError" id="enr-'+key+'-error">'+esc(enrollFieldErr[key])+'</p>':"";
+}
+function enrollErrAttrs(key,extraDescribedBy){
+ var ids=[];if(extraDescribedBy)ids.push(extraDescribedBy);if(enrollFieldErr[key])ids.push("enr-"+key+"-error");
+ return ' aria-invalid="'+(enrollFieldErr[key]?"true":"false")+'"'+(ids.length?' aria-describedby="'+ids.join(" ")+'"':"");
+}
+function enrollClearFieldErr(key,el){
+ if(!enrollFieldErr[key])return;
+ delete enrollFieldErr[key];
+ var m=document.getElementById("enr-"+key+"-error");if(m)m.remove();
+ if(el){
+  el.classList.remove("invalid");el.setAttribute("aria-invalid","false");
+  var d=(el.getAttribute("aria-describedby")||"").split(" ").filter(function(x){return x&&x!=="enr-"+key+"-error"}).join(" ");
+  if(d)el.setAttribute("aria-describedby",d);else el.removeAttribute("aria-describedby");
+ }
+}
+function enrollNameInput(el){
+ enrollField("name",el.value);
+ if(el.value.trim().replace(/\s+/g," ").split(" ").length>=2)enrollClearFieldErr("name",el);
+}
+function enrollCityInput(el){
+ enrollField("city",el.value);
+ if(String(el.value||"").trim().length>=2)enrollClearFieldErr("city",el);
+}
 function enrollContactHTML(){
- var nameLabel=enrollDraft.profile==="Crianças"?"Nome completo do responsável":"Nome completo";
- return '<h2 class="enrollQuestion" tabindex="-1">Pra onde a escola chama você?</h2>'
-  +'<p class="enrollQuestionCopy">Só agora pedimos contato: a secretaria agenda a aula experimental gratuita pelo WhatsApp.</p>'
-  +'<label for="enr-name">'+nameLabel+'</label>'
-  +'<input type="text" id="enr-name" autocomplete="name" placeholder="Nome e sobrenome" value="'+esc(enrollDraft.name)+'" oninput="enrollField(\'name\',this.value)" required aria-label="Nome e sobrenome">'
-  +'<label for="enr-whatsapp">WhatsApp (com DDD)</label>'
-  +'<input type="tel" id="enr-whatsapp" class="'+(enrollWhatsError?"invalid":(validateWhatsBR(enrollDraft.whatsapp).ok?"valid":""))+'" autocomplete="tel-national" inputmode="numeric" maxlength="15" placeholder="(86) 99999-9999" aria-describedby="enr-whatsapp-status" aria-invalid="'+(enrollWhatsError?"true":"false")+'" value="'+esc(maskWhatsBR(enrollDraft.whatsapp))+'" oninput="enrollWhatsInput(this)" onblur="enrollWhatsBlur(this)" required aria-label="WhatsApp com DDD">'
-  +enrollWhatsStatusHTML()
-  +'<div class="enrollPlace"><div><label for="enr-state">Estado</label>'
-  +'<div class="enrollSelectWrap"><select id="enr-state" autocomplete="address-level1" onchange="enrollStateChange(this.value)" required>'
-  +'<option value=""'+(enrollDraft.state?"":" selected")+'>UF</option>'
+ var kid=enrollDraft.profile==="Crianças";
+ var nameLabel=kid?"Nome completo do responsável":"Nome completo";
+ return '<h2 class="enrollQuestion" id="enr-question" tabindex="-1">Como podemos entrar em contato?</h2>'
+  +'<p class="enrollQuestionCopy">'+(kid?"A escola entrará em contato pelo WhatsApp para agendar a aula experimental gratuita da criança.":"A escola entrará em contato pelo WhatsApp para agendar sua aula experimental gratuita.")+'</p>'
+  +'<p class="enrollRequiredNote">Todos os campos são obrigatórios.</p>'
+  +'<div class="enrollField"><label for="enr-name">'+nameLabel+'</label>'
+  +'<input type="text" id="enr-name" class="'+(enrollFieldErr.name?"invalid":"")+'" autocomplete="name" placeholder="Nome e sobrenome" value="'+esc(enrollDraft.name)+'" oninput="enrollNameInput(this)" required'+enrollErrAttrs("name")+'>'
+  +enrollErrMsgHTML("name")+'</div>'
+  +'<div class="enrollField"><label for="enr-whatsapp">WhatsApp com DDD</label>'
+  +'<input type="tel" id="enr-whatsapp" class="'+(enrollWhatsError?"invalid":(validateWhatsBR(enrollDraft.whatsapp).ok?"valid":""))+'" autocomplete="tel-national" inputmode="numeric" maxlength="15" placeholder="(86) 99999-9999" aria-describedby="enr-whatsapp-status" aria-invalid="'+(enrollWhatsError?"true":"false")+'" value="'+esc(maskWhatsBR(enrollDraft.whatsapp))+'" oninput="enrollWhatsInput(this)" onblur="enrollWhatsBlur(this)" required>'
+  +enrollWhatsStatusHTML()+'</div>'
+  +'<div class="enrollPlace"><div class="enrollField"><label for="enr-state">Estado</label>'
+  +'<div class="enrollSelectWrap"><select id="enr-state" class="'+(enrollFieldErr.state?"invalid":"")+'" autocomplete="address-level1" onchange="enrollStateChange(this.value);enrollClearFieldErr(\'state\',this);enrollClearFieldErr(\'city\')" required'+enrollErrAttrs("state")+'>'
+  +'<option value=""'+(enrollDraft.state?"":" selected")+'>Selecione o estado</option>'
   +ENROLL_STATES.map(function(uf){return '<option value="'+uf+'"'+(enrollDraft.state===uf?" selected":"")+">"+uf+"</option>"}).join("")
-  +"</select>"+ENROLL_CHEVRON+"</div></div>"
-  +'<div><label for="enr-city">Cidade</label><div id="enr-city-wrap">'+enrollCityFieldHTML()+"</div></div></div>"
-  +'<label for="enr-time">Melhor horário para as aulas</label>'
-  +'<div class="enrollSelectWrap"><select id="enr-time" onchange="enrollField(\'bestTime\',this.value)" required>'
-  +'<option value=""'+(enrollDraft.bestTime?"":" selected")+'>Escolha um horário…</option>'
+  +"</select>"+ENROLL_CHEVRON+"</div>"+enrollErrMsgHTML("state")+"</div>"
+  +'<div class="enrollField"><label for="enr-city">Cidade</label><div id="enr-city-wrap">'+enrollCityFieldHTML()+"</div>"
+  +'<p class="enrollSr" id="enr-city-status" aria-live="polite"></p>'+enrollErrMsgHTML("city")+"</div></div>"
+  +'<div class="enrollField"><label for="enr-time">Melhor horário para as aulas</label>'
+  +'<div class="enrollSelectWrap"><select id="enr-time" class="'+(enrollFieldErr.bestTime?"invalid":"")+'" onchange="enrollField(\'bestTime\',this.value);if(this.value)enrollClearFieldErr(\'bestTime\',this)" required'+enrollErrAttrs("bestTime")+'>'
+  +'<option value=""'+(enrollDraft.bestTime?"":" selected")+'>Selecione um horário</option>'
   +ENROLL_TIMES.map(function(t){return '<option value="'+esc(t)+'"'+(enrollDraft.bestTime===t?" selected":"")+">"+esc(t)+"</option>"}).join("")
-  +"</select>"+ENROLL_CHEVRON+"</div>"
-  +'<button type="button" class="btn enrollContinue" onclick="enrollContinueContact()">Ver o resumo</button>';
+  +"</select>"+ENROLL_CHEVRON+"</div>"+enrollErrMsgHTML("bestTime")+"</div>"
+  +'<button type="button" class="btn enrollContinue" onclick="enrollContinueContact()">Ver o resumo <span aria-hidden="true">→</span></button>';
+}
+/* Confere o passo de contato e devolve os erros por campo (regras de antes). */
+function enrollContactErrors(){
+ var e={},name=enrollDraft.name.trim().replace(/\s+/g," "),whats=validateWhatsBR(enrollDraft.whatsapp);
+ if(name.split(" ").length<2)e.name="Digite o nome completo (nome e sobrenome), para a escola saber com quem vai falar.";
+ if(!whats.ok)e.whatsapp=whats.error;
+ if(!enrollDraft.state)e.state="Selecione o estado onde você mora.";
+ else if(enrollCitiesLoading)e.city="Aguarde um instante: as cidades do seu estado ainda estão carregando.";
+ else if(enrollDraft.city.trim().length<2)e.city=enrollCitiesFailed?"Digite a cidade onde você mora.":"Selecione a cidade onde você mora.";
+ if(!enrollDraft.bestTime)e.bestTime="Selecione o melhor horário para as aulas.";
+ return e;
 }
 function enrollContinueContact(){
- var name=enrollDraft.name.trim().replace(/\s+/g," ");
- var whats=validateWhatsBR(enrollDraft.whatsapp);
- if(name.split(" ").length<2){enrollFail("Digite o nome completo (nome e sobrenome), para a secretaria saber com quem vai falar.");return}
- if(!whats.ok){enrollWhatsFail(whats.error);return}
- enrollDraft.name=name;enrollDraft.whatsapp=whats.formatted;enrollWhatsError="";
- if(!enrollDraft.state){enrollStep=5;enrollFail("Escolha o estado onde você mora.");return}
- if(enrollCitiesLoading){enrollStep=5;enrollFail("Aguarde um instante: as cidades do seu estado ainda estão carregando.");return}
- if(enrollDraft.city.trim().length<2){enrollFail(enrollCitiesFailed?"Digite a cidade onde você mora.":"Escolha a cidade onde você mora.");return}
- if(!enrollDraft.bestTime){enrollStep=5;enrollFail("Escolha o melhor horário para as aulas.");return}
+ var e=enrollContactErrors();
+ if(Object.keys(e).length){
+  enrollStep=5;enrollError="";enrollWhatsError=e.whatsapp||"";
+  enrollFieldErr={};["name","state","city","bestTime"].forEach(function(k){if(e[k])enrollFieldErr[k]=e[k]});
+  enrollBusy=false;render();
+  var order=[["name","enr-name"],["whatsapp","enr-whatsapp"],["state","enr-state"],["city","enr-city"],["bestTime","enr-time"]];
+  for(var i=0;i<order.length;i++){if(e[order[i][0]]){var el=document.getElementById(order[i][1]);if(el){el.scrollIntoView({block:"center"});el.focus({preventScroll:true})}break}}
+  return;
+ }
+ enrollDraft.name=enrollDraft.name.trim().replace(/\s+/g," ");
+ enrollDraft.whatsapp=validateWhatsBR(enrollDraft.whatsapp).formatted;enrollWhatsError="";enrollFieldErr={};
  enrollGo(6);
 }
 function enrollSummaryHTML(){
- var rows=[
-  ["Quem vai aprender",enrollDraft.profile,0],
-  ["Idioma",enrollDraft.language,1],
-  ["Objetivo",enrollDraft.objective,2],
-  ["Nível hoje",(enrollDraft.profile==="Crianças"&&(ENROLL_LEVELS_KIDS.filter(function(l){return l.value===enrollDraft.level})[0]||{}).label)||enrollDraft.level,3],
-  ["Tempo por semana",enrollDraft.weekly,4],
-  ["Nome",enrollDraft.name,5],
-  ["WhatsApp",maskWhatsBR(enrollDraft.whatsapp),5],
-  ["Cidade",enrollDraft.city+"/"+enrollDraft.state,5],
-  ["Melhor horário",enrollDraft.bestTime,5]
+ var kid=enrollDraft.profile==="Crianças";
+ function row(label,value,step,acc){
+  return '<div><dt>'+esc(label)+'</dt><dd>'+esc(value||"—")+'</dd><button type="button" class="enrollEdit" onclick="enrollGo('+step+')" aria-label="Alterar '+esc(acc)+'">Alterar</button></div>';
+ }
+ var learn=[
+  ["Quem vai aprender",enrollDraft.profile,0,"quem vai aprender"],
+  ["Idioma",enrollDraft.language,1,"idioma"],
+  ["Objetivo",enrollKidLabel("objective",enrollDraft.objective),2,"objetivo"],
+  ["Nível atual",enrollKidLabel("level",enrollDraft.level),3,"nível atual"],
+  ["Frequência semanal",enrollDraft.weekly,4,"frequência semanal"]
  ];
- return '<h2 class="enrollQuestion" tabindex="-1">Confira antes de enviar</h2>'
+ var contact=[
+  [kid?"Nome do responsável":"Nome",enrollDraft.name,5,kid?"nome do responsável":"nome"],
+  ["WhatsApp",maskWhatsBR(enrollDraft.whatsapp),5,"WhatsApp"],
+  ["Cidade e estado",enrollDraft.city+"/"+enrollDraft.state,5,"cidade e estado"],
+  ["Melhor horário",enrollDraft.bestTime,5,"melhor horário"]
+ ];
+ return '<h2 class="enrollQuestion" id="enr-question" tabindex="-1">Confira antes de enviar</h2>'
   +'<p class="enrollQuestionCopy">Aula experimental gratuita de '+esc(enrollDraft.language)+'. O pedido não cria conta nem cobra nada.</p>'
-  +'<dl class="enrollSummary">'
-  +rows.map(function(r){return '<div><dt>'+esc(r[0])+'</dt><dd>'+esc(r[1]||"—")+'</dd><button type="button" onclick="enrollGo('+r[2]+')" aria-label="Alterar '+esc(r[0])+'">Alterar</button></div>'}).join("")
-  +"</dl>"
+  +'<div class="enrollSummaryGroups">'
+  +'<section class="enrollSummaryGroup" aria-labelledby="enr-sum-learn"><h3 id="enr-sum-learn">Sobre sua aprendizagem</h3><dl class="enrollSummary">'+learn.map(function(r){return row(r[0],r[1],r[2],r[3])}).join("")+'</dl></section>'
+  +'<section class="enrollSummaryGroup" aria-labelledby="enr-sum-contact"><h3 id="enr-sum-contact">Dados de contato</h3><dl class="enrollSummary">'+contact.map(function(r){return row(r[0],r[1],r[2],r[3])}).join("")+'</dl></section>'
+  +'</div>'
   +'<input type="text" id="enr-website" class="enrollHoney" tabindex="-1" autocomplete="off" aria-hidden="true">'
-  +'<div class="legalAccept enrollAccept"><input type="checkbox" id="enr-accept" '+(enrollDraft.accept?"checked":"")+' onchange="enrollField(\'accept\',this.checked)">'
-  +'<span><label for="enr-accept">Li e concordo com os</label> '
+  +'<div class="legalAccept enrollAccept'+(enrollFieldErr.accept?" invalid":"")+'"><input type="checkbox" id="enr-accept" '+(enrollDraft.accept?"checked":"")+' onchange="enrollField(\'accept\',this.checked);if(this.checked){enrollClearFieldErr(\'accept\',this);this.closest(\'.enrollAccept\').classList.remove(\'invalid\')}" aria-label="Li e concordo com os Termos de Uso e a Política de Privacidade." aria-describedby="enr-accept-hint'+(enrollFieldErr.accept?" enr-accept-error":"")+'" aria-invalid="'+(enrollFieldErr.accept?"true":"false")+'">'
+  +'<span><span id="enr-accept-text"><label for="enr-accept">Li e concordo com os</label> '
   +'<button type="button" class="legalInlineLink" onclick="openLegalDoc(\'termos\')">Termos de Uso</button> '
   +'<label for="enr-accept">e a</label> '
-  +'<button type="button" class="legalInlineLink" onclick="openLegalDoc(\'privacidade\')">Política de Privacidade</button>.'
-  +'<span class="legalAcceptHint">Usamos seu nome e WhatsApp só para a secretaria falar com você sobre a aula experimental. Neste aparelho, guardamos só o necessário para o pedido funcionar.</span></span></div>'
+  +'<span class="enrollNoWrap"><button type="button" class="legalInlineLink" onclick="openLegalDoc(\'privacidade\')">Política de Privacidade</button>.</span></span>'
+  +'<span class="legalAcceptHint" id="enr-accept-hint">Usamos seu nome e WhatsApp só para a escola falar com você sobre a aula experimental. Neste aparelho, guardamos só o necessário para o pedido funcionar.</span></span></div>'
+  +enrollErrMsgHTML("accept")
   +turnstileHTML("matricula")
-  +'<button class="btn enrollContinue'+(enrollBusy?" btnProgress":"")+'" type="submit" '+(enrollBusy?'disabled aria-busy="true"':"")+">"
-  +(enrollBusy?"Enviando…":"Quero minha aula grátis no WhatsApp")+"</button>";
+  +'<button class="btn enrollContinue enrollSubmit'+(enrollBusy?" btnProgress":"")+'" type="submit" '+(enrollBusy?'disabled aria-busy="true"':"")+">"
+  +(enrollBusy?"Enviando…":"Solicitar minha aula gratuita")+"</button>"
+  +'<p class="enrollSr" aria-live="polite">'+(enrollBusy?"Enviando o pedido…":"")+'</p>';
 }
 function enrollFlowHTML(){
  var body="",kid=enrollDraft.profile==="Crianças";
@@ -4036,32 +4143,37 @@ function enrollFlowHTML(){
   {value:"Espanhol",desc:"Aula ao vivo em turma pequena"}]);
  else if(enrollStep===2)body=enrollQuestionHTML((kid?"Por que a criança vai aprender ":"Por que você quer aprender ")+esc(enrollDraft.language||"")+"?","","objective",ENROLL_OBJECTIVES);
  else if(enrollStep===3)body=enrollQuestionHTML(kid?"Quanto a criança já sabe?":"Quanto você já sabe?","Sem teste agora: é só uma ideia, a escola confirma na aula experimental.","level",kid?ENROLL_LEVELS_KIDS:ENROLL_LEVELS);
- else if(enrollStep===4)body=enrollQuestionHTML("Quanto tempo por semana?","","weekly",ENROLL_WEEKLY);
+ else if(enrollStep===4)body=enrollQuestionHTML("Quantas aulas por semana?","","weekly",ENROLL_WEEKLY);
  else if(enrollStep===5)body=enrollContactHTML();
  else body=enrollSummaryHTML();
- return '<section class="showcaseSection enrollFlowSection"><div class="enrollFormHead"><h2>Agende sua aula experimental gratuita</h2>'
+ return '<section class="showcaseSection enrollFlowSection" aria-labelledby="enr-section-title"><div class="enrollFlowIn"><div class="enrollFormHead"><h2 id="enr-section-title">Agende sua aula experimental gratuita</h2>'
   +'<p class="sectionIntro">Uma pergunta por vez. Contato só no fim.</p></div>'
   +'<form class="card enrollCard enrollFlow" id="enroll-form" onsubmit="doEnrollment(event)" novalidate>'
   +enrollProgressHTML()
   +'<div class="errorBox authError'+(enrollError?" show":"")+'" id="enroll-error" role="alert" aria-live="polite">'+esc(enrollError)+"</div>"
-  +body+"</form></section>";
+  +body+"</form></div></section>";
+}
+/* Tela de confirmação (Etapa 07.1): identidade da vitrine, com o mesmo
+   cabeçalho público. "Voltar ao início" usa openEnrollment(): volta à
+   página pública, nunca ao login. */
+var ENROLL_WA_ICON='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413"/></svg>';
+function enrollDoneHTML(){
+ return '<div class="enrollWrap pubPage enrollDonePage">'+publicTopHTML()
+  +'<section class="enrollDone" aria-labelledby="enr-done-title"><div class="enrollDoneIn"><div class="card enrollSuccess">'
+  +'<div class="enrollSuccessIcon" aria-hidden="true"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>'
+  +'<h1 id="enr-done-title" tabindex="-1">Seu pedido foi registrado!</h1>'
+  +'<p class="enrollDoneLead">Falta apenas enviar a mensagem pelo WhatsApp para continuar o agendamento.</p>'
+  +'<div class="enrollNext"><h2>O que acontece agora?</h2><ol>'
+  +'<li><span class="enrollNextIcon" aria-hidden="true">'+ENROLL_WA_ICON+'</span><span>Envie a mensagem pronta pelo WhatsApp.</span></li>'
+  +'<li><span class="enrollNextIcon" aria-hidden="true">'+sbIcon("calendario")+'</span><span>A escola entrará em contato para combinar sua aula experimental gratuita.</span></li>'
+  +'</ol></div>'
+  +'<a class="btn enrollWhatsBtn" href="'+esc(schoolWhatsLink())+'" target="_blank" rel="noopener noreferrer">'+ENROLL_WA_ICON+'<span>Enviar pelo WhatsApp</span></a>'
+  +'<p class="enrollWhatsHint">Se já enviou a mensagem, não precisa enviá-la novamente.</p>'
+  +'<button type="button" class="enrollDoneBack" onclick="openEnrollment()"><span aria-hidden="true">←</span> Voltar ao início</button>'
+  +'</div></div></section></div>';
 }
 function enrollmentHTML(){
- var brand='<div class="rulesAuthBrand"><div class="sideBrand"><div class="logo">'+SCHOOL_ICON+'</div><div><strong>Small School, <br>Big Languages</strong><small>SB Idiomas · Escola online</small></div></div></div>';
- var backLabel=me?"← Voltar para a escola":"← Voltar para entrar";
- if(enrollSent){
-  return brand+'<div class="enrollWrap"><div class="rulesTop"><button type="button" class="btn secondary small" onclick="closeEnrollment()">'+backLabel+'</button></div>'
-   +'<div class="card enrollSuccess"><div class="enrollSuccessIcon" aria-hidden="true"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>'
-   +"<h1>Pedido registrado</h1>"
-   +"<p><strong>"+esc(enrollDraft.name.trim().split(/\s+/)[0]||"")+"</strong>, falta enviar a mensagem pronta no WhatsApp da escola."
-   +"</p>"
-   +'<p><a class="btn meet enrollWhatsBtn" href="'+esc(schoolWhatsLink())+'" target="_blank" rel="noopener noreferrer">Enviar pelo WhatsApp</a></p>'
-   +'<p class="enrollWhatsHint">Se já enviou, não precisa tocar de novo.</p>'
-   +"<p>A escola responde no seu WhatsApp para agendar a aula experimental gratuita de "+esc(enrollDraft.language)+".</p>"
-   +'<p style="margin-top:24px"><button type="button" class="btn secondary" style="padding:14px 26px" onclick="closeEnrollment()">'+(me?"Voltar para a escola":"Voltar para a tela de entrada")+"</button></p>"
-   +"</div></div>"
-;
- }
+ if(enrollSent)return enrollDoneHTML();
  return '<div class="enrollWrap pubPage">'+publicTopHTML()
   +showcaseHTML()
   +enrollFlowHTML()
@@ -4088,24 +4200,25 @@ function enrollWhatsFail(msg){
 }
 async function doEnrollment(ev){
  ev.preventDefault();if(enrollBusy)return;
- var name=enrollDraft.name.trim().replace(/\s+/g," ");
- var whats=validateWhatsBR(enrollDraft.whatsapp);
  if(!enrollDraft.profile){enrollStep=0;enrollFail("Escolha quem vai aprender: Crianças, Adolescentes ou Adultos.");return}
  if(!enrollDraft.language){enrollStep=1;enrollFail("Escolha o idioma que você quer estudar: Inglês ou Espanhol.");return}
  if(!enrollDraft.objective){enrollStep=2;enrollFail("Escolha o objetivo de aprender.");return}
  if(!enrollDraft.level){enrollStep=3;enrollFail("Escolha o nível que você acha que tem hoje — pode ser só uma ideia, sem compromisso.");return}
- if(!enrollDraft.weekly){enrollStep=4;enrollFail("Escolha quanto tempo por semana.");return}
- if(name.split(" ").length<2){enrollStep=5;enrollFail("Digite o nome completo (nome e sobrenome), para a secretaria saber com quem vai falar.");return}
- if(!whats.ok){enrollWhatsFail(whats.error);return}
+ if(!enrollDraft.weekly){enrollStep=4;enrollFail("Escolha quantas aulas por semana.");return}
+ /* Contato inválido (ex.: voltou pelo histórico): volta ao passo 6 com o erro em cada campo. */
+ if(Object.keys(enrollContactErrors()).length){enrollContinueContact();return}
+ var name=enrollDraft.name.trim().replace(/\s+/g," ");
+ var whats=validateWhatsBR(enrollDraft.whatsapp);
  var digits=whats.digits;
  enrollDraft.whatsapp=whats.formatted;enrollWhatsError="";
- if(!enrollDraft.state){enrollFail("Escolha o estado onde você mora.");return}
- if(enrollCitiesLoading){enrollFail("Aguarde um instante: as cidades do seu estado ainda estão carregando. Depois é só escolher a sua.");return}
  var city=enrollDraft.city.trim().replace(/\s+/g," ");
- if(city.length<2){enrollStep=5;enrollFail(enrollCitiesFailed?"Digite a cidade onde você mora.":"Escolha a cidade onde você mora.");return}
  enrollDraft.city=city;
- if(!enrollDraft.bestTime){enrollFail("Escolha o melhor horário para as suas aulas.");return}
- if(!enrollDraft.accept){enrollStep=6;enrollFail("Marque a caixinha de aceite dos Termos de Uso e da Política de Privacidade para enviar o pedido.");return}
+ if(!enrollDraft.accept){
+  enrollStep=6;enrollError="";enrollFieldErr={accept:"Marque a caixa de aceite dos Termos de Uso e da Política de Privacidade para enviar o pedido."};
+  enrollBusy=false;render();
+  var cb=document.getElementById("enr-accept");if(cb){cb.scrollIntoView({block:"center"});cb.focus({preventScroll:true})}
+  return;
+ }
  var honey=document.getElementById("enr-website");
  if(honey&&honey.value){enrollSent=true;render();window.scrollTo(0,0);return}
  enrollBusy=true;enrollError="";setFormWaiting(ev,true);
@@ -4127,12 +4240,16 @@ async function doEnrollment(ev){
   resetTurnstile("matricula");
   if(!resp.ok||!data||data.ok===false){
    var fail=new Error("enrollment-failed");
-   fail.userMessage=(data&&typeof data.error==="string"&&data.error)?data.error
-:"Não consegui enviar seu pedido agora. Confira a internet e tente de novo em instantes.";
+   /* Etapa 07.1: a mensagem do servidor só aparece se for uma frase para pessoas
+      (sem detalhes técnicos); caso contrário, vale a mensagem amigável padrão. */
+   var srvMsg=(data&&typeof data.error==="string")?data.error.trim():"";
+   var tecnica=!srvMsg||srvMsg.length>180||/[{}<>\[\]]|\b(error|exception|stack|undefined|null|sql|http|status|token|worker|supabase|captcha)\b|\b\d{3}\b/i.test(srvMsg)||!/^[A-ZÁÉÍÓÚÂÊÔÃÕÇ]/.test(srvMsg);
+   fail.userMessage=tecnica?"Não consegui enviar seu pedido agora. Confira a internet e tente de novo em instantes.":srvMsg;
    throw fail;
   }
   enrollDraft.name=name;
   enrollBusy=false;enrollSent=true;render();window.scrollTo(0,0);
+  var doneTitle=document.getElementById("enr-done-title");if(doneTitle)doneTitle.focus({preventScroll:true});
   /* Pedido gravado: abre o WhatsApp da escola com a mensagem pronta.
      Se o navegador bloquear a abertura automática, a tela de
      confirmação tem o botão grande "Enviar pelo WhatsApp". */
@@ -11159,6 +11276,170 @@ html.a11y-motion .pubHeroIn.pubHeroEnter .pubHeroArt img{animation:none!importan
  .pubPage .pubSobre h2{font-size:40px!important}
 }
 </style>
+<style id="etapa071-formulario">
+/* Etapa 07.1 — Formulário público de agendamento e tela de confirmação.
+   Escopo: .pubPage .enrollFlowSection / #enroll-form / .enrollDonePage.
+   As regras legadas usam !important em classes; aqui o #enroll-form (id)
+   garante prioridade só dentro do formulário público, sem tocar nos temas.
+   Erro #B91C1C e sucesso #15803D vêm do DESIGN_SYSTEM.md. */
+.pubPage section.enrollFlowSection{--ef-pad:20px;--ef-gap:48px;margin:0 calc(50% - 50vw)!important;padding:0 0 var(--ef-gap);background:transparent}
+.enrollFlowIn{box-sizing:border-box;max-width:calc(1280px + 2 * var(--pub-top-pad));margin:0 auto;padding:0 var(--pub-top-pad)}
+.pubPage .enrollFlowSection .enrollFormHead{text-align:center;max-width:780px;margin:0 auto 24px}
+.pubPage .enrollFlowSection .enrollFormHead h2{font:700 30px/1.15 var(--ds-font-serif)!important;letter-spacing:-.015em!important;color:var(--ds-text)!important;margin:0 0 8px}
+.pubPage .enrollFlowSection .enrollFormHead p{font:400 16px/1.6 var(--ds-font-sans)!important;color:var(--ds-text-2)!important;margin:0}
+
+/* cartão do formulário */
+.pubPage #enroll-form{box-sizing:border-box;width:100%;max-width:780px;margin:0 auto;padding:var(--ef-pad)!important;background:var(--ds-surface)!important;background-image:none!important;border:1px solid var(--ds-border)!important;border-radius:24px!important;box-shadow:0 1px 3px rgba(40,19,67,.06)!important;backdrop-filter:none!important;color:var(--ds-text)!important}
+.pubPage #enroll-form p{color:var(--ds-text-2)!important}
+.pubPage #enroll-form :is(h2,input,select,button,.errorBox){scroll-margin-top:calc(var(--pub-top-h) + 24px);scroll-margin-bottom:96px}
+
+/* navegação e progresso */
+.pubPage #enroll-form .enrollFlowTop{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin:0 0 12px}
+.pubPage #enroll-form .enrollBack{display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:0 10px 0 4px;margin-left:-4px;border:0;border-radius:var(--ds-radius-pill);background:none;color:var(--ds-primary-600);font:600 15px/1 var(--ds-font-sans);cursor:pointer}
+.pubPage #enroll-form .enrollStepLabel{font:500 14px/1.4 var(--ds-font-sans)!important;color:var(--ds-text-2)!important}
+.pubPage #enroll-form .enrollProgress{height:6px!important;border-radius:999px;background:var(--ds-primary-100)!important;background-image:none!important;overflow:hidden;margin:0 0 24px}
+.pubPage #enroll-form .enrollProgress i{display:block;height:100%;border-radius:999px;background:var(--ds-primary-600)!important;background-image:none!important}
+
+/* pergunta */
+.pubPage #enroll-form .enrollQuestion{font:700 24px/1.2 var(--ds-font-serif)!important;letter-spacing:-.01em!important;color:var(--ds-text)!important;text-align:center;margin:0 0 8px;outline-offset:6px}
+.pubPage #enroll-form .enrollQuestion:focus:not(:focus-visible){outline:none}
+.pubPage #enroll-form .enrollQuestionCopy{font:400 14px/1.6 var(--ds-font-sans)!important;color:var(--ds-text-2)!important;text-align:center;max-width:52ch;margin:0 auto 20px}
+.pubPage #enroll-form .enrollQuestion+.enrollOptions{margin-top:20px}
+
+/* opções (passos 1 a 5) */
+.pubPage #enroll-form .enrollOptions{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;max-width:560px;margin:0 auto}
+.pubPage #enroll-form .enrollOption{display:flex;align-items:center;gap:12px;box-sizing:border-box;width:100%;min-height:64px;padding:14px 16px;text-align:left;border:1px solid var(--ds-border-functional,#9382A8)!important;border-radius:16px!important;background:var(--ds-surface)!important;background-image:none!important;box-shadow:none!important;backdrop-filter:none!important;color:var(--ds-text)!important;cursor:pointer;transition:background-color .15s ease,border-color .15s ease,box-shadow .15s ease}
+.pubPage #enroll-form .enrollOptionText{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pubPage #enroll-form .enrollOption strong{font:600 16px/1.35 var(--ds-font-sans)!important;color:var(--ds-text)!important}
+.pubPage #enroll-form .enrollOption small{font:400 14px/1.45 var(--ds-font-sans)!important;color:var(--ds-text-2)!important;opacity:1!important}
+.pubPage #enroll-form .enrollOptionMark{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:999px;color:var(--ds-primary-600)}
+.pubPage #enroll-form .enrollOptionMark svg{width:20px;height:20px}
+.pubPage #enroll-form .enrollOptionCheck{display:none}
+@media(hover:hover) and (pointer:fine){.pubPage #enroll-form .enrollOption:hover{background:var(--ds-bg)!important;border-color:var(--ds-primary-600)!important}}
+.pubPage #enroll-form .enrollOption.selected{background:var(--ds-primary-100)!important;border-color:var(--ds-primary-600)!important;box-shadow:inset 0 0 0 1px var(--ds-primary-600)!important}
+.pubPage #enroll-form .enrollOption.selected .enrollOptionMark{background:var(--ds-primary-600);color:#fff}
+.pubPage #enroll-form .enrollOption.selected .enrollOptionGo{display:none}
+.pubPage #enroll-form .enrollOption.selected .enrollOptionCheck{display:block;width:16px;height:16px}
+.pubPage #enroll-form .enrollOption:focus-visible,.pubPage #enroll-form .enrollEdit:focus-visible,.pubPage #enroll-form .enrollBack:focus-visible,.pubPage #enroll-form .legalInlineLink:focus-visible{outline:3px solid var(--ds-primary-600)!important;outline-offset:3px!important}
+.pubPage #enroll-form .enrollOption:active{transform:none}
+
+/* campos (passo 6) */
+.pubPage #enroll-form .enrollRequiredNote{font:400 14px/1.5 var(--ds-font-sans)!important;color:var(--ds-text-2)!important;text-align:center;margin:-8px auto 20px}
+.pubPage #enroll-form .enrollField{margin:0 0 16px;min-width:0}
+.pubPage #enroll-form label{display:block;font:600 14px/1.4 var(--ds-font-sans)!important;color:var(--ds-text)!important;margin:0 0 6px}
+.pubPage #enroll-form :is(input[type=text],input[type=tel],select){box-sizing:border-box;width:100%!important;max-width:none!important;min-height:56px;padding:0 16px!important;border:1px solid var(--ds-border-functional,#9382A8)!important;border-radius:12px!important;background:var(--ds-surface)!important;background-image:none!important;box-shadow:none!important;color:var(--ds-text)!important;font:400 16px/1.4 var(--ds-font-sans)!important;opacity:1!important;outline:2px solid transparent;transition:border-color .15s ease,box-shadow .15s ease}
+.pubPage #enroll-form .enrollSelectWrap select{padding-right:48px!important;appearance:none;-webkit-appearance:none;text-overflow:ellipsis}
+.pubPage #enroll-form select:disabled{background:#E7E1ED!important;color:#5E546A!important;border-color:var(--ds-border)!important;cursor:not-allowed}
+.pubPage #enroll-form ::placeholder{color:#857A91;opacity:1}
+.pubPage #enroll-form :is(input[type=text],input[type=tel],select):focus{border-color:var(--ds-primary-600)!important;box-shadow:0 0 0 2px var(--ds-primary-600)!important}
+.pubPage #enroll-form :is(input,select).invalid{border-color:#B91C1C!important;box-shadow:0 0 0 1px #B91C1C!important}
+.pubPage #enroll-form :is(input,select).invalid:focus{box-shadow:0 0 0 2px #B91C1C!important}
+.pubPage #enroll-form input.valid{border-color:#15803D!important}
+.pubPage #enroll-form .enrollSelectWrap{position:relative}
+.pubPage #enroll-form .enrollSelectChevron{position:absolute;right:14px;top:50%;transform:translateY(-50%);width:24px;height:24px;pointer-events:none;color:var(--ds-primary-600)}
+.pubPage #enroll-form .enrollPlace{display:grid;grid-template-columns:minmax(0,1fr);gap:0;align-items:start}
+.pubPage #enroll-form .fieldMsg{font:500 14px/1.45 var(--ds-font-sans)!important;margin:6px 0 0;padding:0}
+.pubPage #enroll-form .fieldMsg.hint{color:var(--ds-text-2)!important}
+.pubPage #enroll-form .fieldMsg.error{color:#B91C1C!important}
+.pubPage #enroll-form .fieldMsg.error::before{content:"! ";font-weight:700}
+.pubPage #enroll-form .fieldMsg.ok{color:#15803D!important}
+.pubPage #enroll-form .errorBox{font:500 15px/1.5 var(--ds-font-sans)!important;color:#B91C1C!important;background:#FDF2F2!important;border:1px solid #B91C1C!important;border-radius:12px!important;padding:12px 16px!important}
+
+/* ações */
+.pubPage #enroll-form .enrollContinue{display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;width:100%;min-height:52px;margin:8px 0 0;padding:12px 24px!important;border:0!important;border-radius:var(--ds-radius-pill)!important;background:var(--ds-primary-600)!important;background-image:none!important;box-shadow:none!important;color:#fff!important;font:600 16px/1.25 var(--ds-font-sans)!important;opacity:1!important;cursor:pointer;transition:background-color .15s ease}
+@media(hover:hover) and (pointer:fine){.pubPage #enroll-form .enrollContinue:hover:not(:disabled){background:var(--ds-primary-700)!important}}
+.pubPage #enroll-form .enrollContinue:focus-visible{outline:3px solid var(--ds-primary-600)!important;outline-offset:3px!important}
+/* enviando/verificando: continua legível (status), sem novo clique */
+.pubPage #enroll-form .enrollContinue:disabled{background:var(--ds-primary-700)!important;color:#fff!important;cursor:progress}
+
+/* resumo (passo 7) */
+.pubPage #enroll-form .enrollSummaryGroups{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin:0 0 20px}
+.pubPage #enroll-form .enrollSummaryGroup{box-sizing:border-box;min-width:0;padding:16px;border:1px solid var(--ds-border);border-radius:16px;background:var(--ds-surface)}
+.pubPage #enroll-form .enrollSummaryGroup h3{font:600 16px/1.3 var(--ds-font-sans)!important;color:var(--ds-primary-800,#45158A)!important;margin:0 0 4px}
+.pubPage #enroll-form .enrollSummary{margin:0}
+.pubPage #enroll-form .enrollSummary>div{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--ds-border)}
+.pubPage #enroll-form .enrollSummary>div:first-child{border-top:0}
+.pubPage #enroll-form .enrollSummary dt{grid-column:1;font:400 14px/1.4 var(--ds-font-sans)!important;color:var(--ds-text-2)!important;text-transform:none!important;letter-spacing:0!important;margin:0}
+.pubPage #enroll-form .enrollSummary dd{grid-column:1;font:600 16px/1.4 var(--ds-font-sans)!important;color:var(--ds-text)!important;margin:2px 0 0;overflow-wrap:anywhere}
+.pubPage #enroll-form .enrollEdit{grid-column:2;grid-row:1 / span 2;min-height:44px;min-width:44px;padding:0 4px;border:0;background:none;color:var(--ds-primary-600);font:600 14px/1 var(--ds-font-sans);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.pubPage #enroll-form .enrollAccept{display:flex;align-items:flex-start;gap:12px;box-sizing:border-box;padding:16px;margin:0;border:1px solid var(--ds-border);border-radius:16px;background:var(--ds-bg);color:var(--ds-text)!important;font:400 15px/1.55 var(--ds-font-sans)}
+.pubPage #enroll-form .enrollAccept.invalid{border-color:#B91C1C}
+.pubPage #enroll-form .enrollAccept input[type=checkbox]{flex:0 0 auto;width:22px;height:22px;margin:1px 0 0;accent-color:var(--ds-primary-600);cursor:pointer}
+.pubPage #enroll-form .enrollAccept label{display:inline;font:400 15px/1.55 var(--ds-font-sans)!important;color:var(--ds-text)!important;margin:0;cursor:pointer}
+.pubPage #enroll-form .enrollAccept .legalInlineLink{display:inline;min-height:0;padding:0;border:0;background:none;color:var(--ds-primary-600)!important;font:600 15px/1.55 var(--ds-font-sans)!important;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.pubPage #enroll-form .enrollNoWrap{white-space:nowrap}
+.pubPage #enroll-form .legalAcceptHint{display:block;margin-top:6px;font:400 14px/1.5 var(--ds-font-sans)!important;color:var(--ds-text-2)!important}
+.pubPage #enroll-form .enrollAccept+.fieldMsg{margin:8px 0 0}
+.pubPage #enroll-form [data-turnstile]{margin-top:16px!important}
+.enrollSr{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important;border:0!important}
+
+/* tablet */
+@media(min-width:640px){
+ .pubPage section.enrollFlowSection{--ef-pad:24px;--ef-gap:64px}
+ .pubPage .enrollFlowSection .enrollFormHead{margin-bottom:32px}
+ .pubPage .enrollFlowSection .enrollFormHead h2{font-size:36px!important}
+ .pubPage #enroll-form .enrollQuestion{font-size:26px!important}
+ .pubPage #enroll-form .enrollPlace{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);column-gap:16px}
+}
+/* desktop */
+@media(min-width:1024px){
+ .pubPage section.enrollFlowSection{--ef-pad:32px;--ef-gap:80px}
+ .pubPage .enrollFlowSection .enrollFormHead{margin-bottom:40px}
+ .pubPage .enrollFlowSection .enrollFormHead h2{font-size:40px!important}
+ .pubPage #enroll-form .enrollQuestion{font-size:28px!important}
+ .pubPage #enroll-form .enrollSummaryGroups{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+
+/* tela de confirmação */
+.enrollDonePage .enrollDone{margin:0 calc(50% - 50vw);background:var(--ds-bg)}
+.enrollDonePage .enrollDoneIn{box-sizing:border-box;max-width:calc(640px + 2 * var(--pub-top-pad));margin:0 auto;padding:40px var(--pub-top-pad) 64px}
+.enrollDonePage .enrollSuccess{box-sizing:border-box;padding:32px 24px!important;text-align:center;background:var(--ds-surface)!important;background-image:none!important;border:1px solid var(--ds-border)!important;border-radius:24px!important;box-shadow:0 1px 3px rgba(40,19,67,.06)!important;color:var(--ds-text)!important}
+.enrollDonePage .enrollSuccessIcon{display:flex;align-items:center;justify-content:center;width:72px;height:72px;margin:0 auto 16px;border-radius:999px;background:rgba(21,128,61,.12)!important;background-image:none!important;box-shadow:none!important;color:#15803D!important}
+.enrollDonePage .enrollSuccess h1{font:700 30px/1.15 var(--ds-font-serif)!important;letter-spacing:-.015em;color:var(--ds-text)!important;margin:0 0 8px;outline:none}
+.enrollDonePage .enrollDoneLead{font:400 16px/1.6 var(--ds-font-sans)!important;color:var(--ds-text-2)!important;margin:0 auto 24px;max-width:42ch}
+.enrollDonePage .enrollNext{text-align:left;padding:16px 20px;margin:0 0 24px;border:1px solid var(--ds-border);border-radius:16px;background:var(--ds-bg)}
+.enrollDonePage .enrollNext h2{font:600 16px/1.35 var(--ds-font-sans)!important;color:var(--ds-text)!important;margin:0 0 8px}
+.enrollDonePage .enrollNext ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.enrollDonePage .enrollNext li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;align-items:start;font:400 15px/1.5 var(--ds-font-sans);color:var(--ds-text)}
+.enrollDonePage .enrollNextIcon{display:flex;align-items:center;justify-content:center;width:28px;height:28px;color:var(--ds-primary-600)}
+.enrollDonePage .enrollNextIcon svg{width:24px;height:24px}
+.enrollDonePage .enrollNextIcon .sbIc{--ic-line:var(--ds-primary-600);--ic-fill:var(--ds-primary-600);--ic-acc:var(--ds-primary-600)}
+.enrollDonePage .enrollWhatsBtn{display:flex;align-items:center;justify-content:center;gap:10px;box-sizing:border-box;width:100%;min-height:52px;padding:12px 24px!important;border:0!important;border-radius:var(--ds-radius-pill)!important;background:var(--ds-primary-600)!important;background-image:none!important;box-shadow:none!important;color:#fff!important;font:600 16px/1.25 var(--ds-font-sans)!important;text-decoration:none}
+.enrollDonePage .enrollWhatsBtn svg{width:22px;height:22px;flex:0 0 auto}
+@media(hover:hover) and (pointer:fine){.enrollDonePage .enrollWhatsBtn:hover{background:var(--ds-primary-700)!important}.enrollDonePage .enrollDoneBack:hover{background:var(--ds-primary-100)}}
+.enrollDonePage .enrollWhatsHint{font:400 14px/1.5 var(--ds-font-sans)!important;color:var(--ds-text-2)!important;margin:12px 0 16px}
+.enrollDonePage .enrollDoneBack{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:0;border-radius:var(--ds-radius-pill);background:none;color:var(--ds-primary-600);font:600 16px/1 var(--ds-font-sans);cursor:pointer}
+.enrollDonePage :is(.enrollWhatsBtn,.enrollDoneBack):focus-visible{outline:3px solid var(--ds-primary-600)!important;outline-offset:3px!important}
+@media(min-width:640px){.enrollDonePage .enrollDoneIn{padding:56px var(--pub-top-pad) 80px}.enrollDonePage .enrollSuccess{padding:40px 48px!important}.enrollDonePage .enrollSuccess h1{font-size:36px!important}}
+@media(prefers-reduced-motion:reduce){.pubPage #enroll-form *,.enrollDonePage *{transition:none!important}}
+
+/* Etapa 07.1 — rodada de correções */
+.pubPage #enroll-form .enrollOptionIcon{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:24px;height:24px;color:var(--ds-primary-600)}
+.pubPage #enroll-form .enrollOptionIcon svg{width:24px;height:24px;display:block}
+.pubPage #enroll-form .enrollOptionText strong,.pubPage #enroll-form .enrollOptionText small{overflow-wrap:break-word}
+/* selects: chevron simples (a regra antiga desenhava um círculo roxo atrás da seta) */
+.pubPage #enroll-form .enrollSelectChevron{display:flex!important;align-items:center;justify-content:center;right:14px!important;width:24px!important;height:24px!important;border-radius:0!important;background:none!important;background-image:none!important;box-shadow:none!important;color:var(--ds-primary-600)!important}
+.pubPage #enroll-form .enrollSelectChevron svg{width:20px!important;height:20px!important;stroke-width:2.6}
+.pubPage #enroll-form .enrollSelectWrap:has(select:disabled) .enrollSelectChevron{color:#857A91!important}
+/* aceite: a caixa tinha min-height de 56px herdado de uma regra global de input */
+.pubPage #enroll-form .enrollAccept input[type=checkbox]{width:24px!important;height:24px!important;min-height:0!important;min-width:0!important;padding:0!important;margin:0!important;align-self:flex-start}
+.pubPage #enroll-form .enrollAccept{align-items:flex-start!important}
+/* confirmação: botão na largura do conteúdo, alinhado ao painel */
+.enrollDonePage .enrollWhatsBtn{max-width:none!important;margin:0!important}
+@media(max-width:639px){
+ .pubPage #enroll-form .enrollSummaryGroup{padding:12px 14px}
+ .pubPage #enroll-form .enrollSummary>div{padding:6px 0}
+ .pubPage #enroll-form .enrollSummary dd{margin-top:0}
+ .pubPage #enroll-form .enrollSummaryGroups{gap:12px;margin-bottom:16px}
+}
+/* mobile compacto (320–359): só o título da seção diminui */
+@media(max-width:359px){
+ .pubPage .enrollFlowSection .enrollFormHead h2{font-size:26px!important}
+ .pubPage .enrollFlowSection .enrollFormHead{margin-bottom:20px;padding:0!important}
+ .pubPage #enroll-form .enrollOption{padding:14px 12px;gap:12px}
+}
+</style>
+
 
 
 
