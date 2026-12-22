@@ -130,6 +130,7 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
 | 04.1 — Transição entre Hero e públicos | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 | PR #17 (merge `e4c5e7c`) |
 | 05 — Diferenciais e metodologia | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 (versão `c625a0e3d9e5`) | PR #19 (merge `719e327`) |
 | 06 — Conheça a SB Idiomas (institucional) | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 (versão `74bbc6394ad7`) | PR #21 (merge `6b39197`) |
+| 07.1 — Formulário de agendamento | **Implementada, aguardando validação visual** (não publicada) | PR da Etapa 07.1 |
 
 **Etapa 02 — o que ficou valendo**
 
@@ -205,6 +206,14 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
 - **Transição:** espaço de 80/64/48 px entre "Como funciona" e o painel e entre o painel e o formulário; o fundo #FAF8FD da metodologia passa a ser contínuo e a dissolução no fundo da página (antes em "Como funciona") foi movida para a base da nova seção.
 - **Publicação:** merge `6b39197` (PR #21), publicado pelo fluxo `deploy_pages.py` com `index.html` e `_headers` juntos (CSP nova); versão no ar `74bbc6394ad7`.
 - **Validação em produção:** script e CSP idênticos ao `main`; capturas da seção idênticas pixel a pixel à versão aprovada (1440, 768, 390 e 320 px); 155/155 verificações da Etapa 06 nas 15 larguras; 182/182 da Etapa 05, 197/197 da seção de públicos, 145/145 do Hero e 98/98 do cabeçalho; formulário com "Quem vai aprender?" como primeira pergunta; 0 bloqueios de CSP e 0 erros de JavaScript.
+
+**Etapa 07.1 — Formulário de agendamento (implementada; aguardando validação visual)**
+
+- **Escopo:** só o formulário público (`#enroll-form`, 7 passos) e a tela de confirmação. Contratos preservados: Worker (endpoint, campos, `best_time` combinado com limite de 120), Turnstile, IBGE, campo-armadilha, histórico por passo, `schoolWhatsLink` e abertura automática do WhatsApp; dados só na memória da página.
+- **Visual:** cartão branco até 780 px, raio 24, padding 32/24/20; título da seção Fraunces 700 40/36/30; pergunta Fraunces 700 28/26/24; opções com borda funcional #9382A8, raio 16, hover #FAF8FD + borda #6924D9, selecionada #EFE5FC + borda #6924D9 + marca de confirmação; campos de 56 px, raio 12, foco 2 px #6924D9; botões pill #6924D9 (hover #5819B5); barra de progresso 6 px (100% no passo 7). Erro #B91C1C e sucesso #15803D (tokens do Design System); tons de apoio derivados: fundo da caixa de erro #FDF2F2 e círculo de sucesso #15803D a 12%.
+- **Textos alterados (só apresentação; valores internos iguais):** "Quantas aulas por semana?"; "3 aulas por semana — Para praticar com mais frequência"; "Já falo bem — Quero aprimorar meu idioma"; passo 6 "Como podemos entrar em contato?" com descrição da escola (e da criança no fluxo infantil); botão final "Solicitar minha aula gratuita"; "secretaria" → "escola" no formulário (documentos jurídicos não alterados). Fluxo infantil, objetivos: "Escola ou trabalho" aparece como "Aprendizagem escolar — Estudos e atividades da escola"; "Viagem — Usar o idioma em viagens"; "Família e amigos — Falar com quem a criança ama".
+- **Acessibilidade:** erros junto ao campo (`aria-invalid` + `aria-describedby`), limpos ao corrigir, foco no primeiro inválido; grupos de opções nomeados pela pergunta; caixa de aceite com nome completo; carregamento de cidades e envio anunciados; títulos e campos com `scroll-margin` para não ficarem sob o cabeçalho fixo.
+- **Confirmação:** mesmo cabeçalho público; "Seu pedido foi registrado!", bloco "O que acontece agora?", "Enviar pelo WhatsApp" e "Voltar ao início" (volta à página pública, nunca ao login).
 
 **Pendências registradas (para avaliação posterior, sem alterar o que está publicado)**
 
