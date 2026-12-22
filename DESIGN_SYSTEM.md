@@ -126,7 +126,7 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
 | 02 — Cabeçalho e navegação | Concluída e aprovada pela direção visual em 22/12/2026 | PR #11 |
 | 03 — Hero | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 (versão `f56eed33744e`) | PR #13 (merge `1d2e47e`) |
 | 03.1 — Refinamento artístico da Zuri | Aprovada em 22/12/2026 (Zuri da cintura para cima com símbolo de idiomas) | ver abaixo |
-| 04 — Idiomas para todas as idades (`#publicos`) | Em auditoria visual (refinamentos finais); não publicada | PR #15 |
+| 04 — Idiomas para todas as idades (`#publicos`) | Aprovada definitivamente em 22/12/2026; **aguardando publicação e validação em produção** | PR #15 |
 
 **Etapa 02 — o que ficou valendo**
 
@@ -162,6 +162,15 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
 - **Publicação:** merge `1d2e47e` (PR #13), publicado pelo fluxo `deploy_pages.py` com `index.html`, `_headers` e `/zuri-hero-final.webp` juntos; versão no ar `f56eed33744e`. A pasta `docs/` (matriz e documentos) não foi publicada.
 - **Validação em produção (22/12/2026):** script e CSP idênticos ao `main`; imagem servida como `image/webp`, 128.112 bytes, idêntica byte a byte; 145/145 verificações do Hero e 98/98 do cabeçalho nas larguras de 320 a 1920 px; estrelas só sobre áreas transparentes da Zuri; demais seções idênticas ao `main` (HTML, estilos e tamanhos); service worker ativo, imagem guardada no cache de reserva e servida também offline; 0 bloqueios de CSP e 0 erros de JavaScript.
 - **Fica para depois:** botões flutuantes (Etapa 08).
+
+**Etapa 04 — Idiomas para todas as idades (aprovação definitiva em 22/12/2026; ainda não publicada)**
+
+- **Seção:** substitui "Para quem é" mantendo o `id="publicos"` (link "Cursos" do cabeçalho). Uma escola só, três públicos; o SB Kids é citado apenas no cartão infantil; não existem SB Teens nem SB Adults.
+- **Conteúdo:** H2 "Idiomas para todas as idades"; subtítulo "Aprenda um novo idioma de acordo com seu momento de vida e seus objetivos."; cartões Crianças ("Aprendizado lúdico e interativo, com o apoio do ambiente SB Kids."), Adolescentes ("Aprendizado conectado aos seus interesses e às situações do dia a dia.") e Adultos ("Aprenda um novo idioma para a vida pessoal e profissional."); CTA único "Agendar aula experimental gratuita" (mesmo `scrollToEnrollForm()`; o formulário continua perguntando quem vai aprender).
+- **Imagens publicadas:** `pwa/zuri-kids-final.webp`, `pwa/zuri-teens-final.webp`, `pwa/zuri-adults-final.webp` — WebP q92, **640 × 722 px**, transparência preservada (alpha idêntico ao da matriz reduzida), 88 + 88 + 93 KB = **268 KB** (era 597 KB, **−55%**). Matrizes PNG 1181 × 1332 em `docs/design/zuri/zuri-{kids,teens,adults}-matriz.png` (fora do deploy).
+- **Layout aprovado:** fundo #FAF8FD, cartões #EFE5FC com raio 24 px, mesmo contêiner do cabeçalho (até 1280 px). Desktop: 3 cartões iguais, título 40 px, cartões 24 px, texto 16 px, gap 24 px, 64 px vertical. Tablet: empilhados, 36/24/16 px, gap 20 px, 48 px vertical. Mobile: empilhados, 30/20/16 px, gap 16 px, 40 px vertical, CTA na largura toda.
+- **Ilustrações exibidas:** 106 px (mobile), 158 px (tablet), 44% do cartão no desktop (163 px em 1440), 140 px quando empilhada no desktop e 124 px em 320 px. Transição aprovada: no desktop, o cartão com menos de 360 px coloca a ilustração acima do texto (até ~1200 px de tela); em 320 px também; em 320 px os três cartões têm a mesma altura (`grid-auto-rows: 1fr`, sem altura fixa).
+- **Formas orgânicas** #EFE5FC só nas margens da seção (ocultas no mobile), `aria-hidden`.
 
 **Pendências registradas (para avaliação posterior, sem alterar o que está publicado)**
 
