@@ -130,7 +130,7 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
 | 04.1 — Transição entre Hero e públicos | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 | PR #17 (merge `e4c5e7c`) |
 | 05 — Diferenciais e metodologia | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 (versão `c625a0e3d9e5`) | PR #19 (merge `719e327`) |
 | 06 — Conheça a SB Idiomas (institucional) | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 (versão `74bbc6394ad7`) | PR #21 (merge `6b39197`) |
-| 07.1 — Formulário de agendamento | **Implementada, aguardando validação visual** (não publicada) | PR da Etapa 07.1 |
+| 07.1 — Formulário de agendamento | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 (versão `e383491d2dad`, deploy `ef1bebb4`) | PR #23 (commits `9d638d4` e `4e9a3b1`; merge `9afaef7`) |
 
 **Etapa 02 — o que ficou valendo**
 
@@ -207,7 +207,7 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
 - **Publicação:** merge `6b39197` (PR #21), publicado pelo fluxo `deploy_pages.py` com `index.html` e `_headers` juntos (CSP nova); versão no ar `74bbc6394ad7`.
 - **Validação em produção:** script e CSP idênticos ao `main`; capturas da seção idênticas pixel a pixel à versão aprovada (1440, 768, 390 e 320 px); 155/155 verificações da Etapa 06 nas 15 larguras; 182/182 da Etapa 05, 197/197 da seção de públicos, 145/145 do Hero e 98/98 do cabeçalho; formulário com "Quem vai aprender?" como primeira pergunta; 0 bloqueios de CSP e 0 erros de JavaScript.
 
-**Etapa 07.1 — Formulário de agendamento (implementada; aguardando validação visual)**
+**Etapa 07.1 — Formulário de agendamento (concluída: aprovada, publicada e validada em produção em 22/12/2026)**
 
 - **Escopo:** só o formulário público (`#enroll-form`, 7 passos) e a tela de confirmação. Contratos preservados: Worker (endpoint, campos, `best_time` combinado com limite de 120), Turnstile, IBGE, campo-armadilha, histórico por passo, `schoolWhatsLink` e abertura automática do WhatsApp; dados só na memória da página.
 - **Visual:** cartão branco até 780 px, raio 24, padding 32/24/20; título da seção Fraunces 700 40/36/30; pergunta Fraunces 700 28/26/24; opções com borda funcional #9382A8, raio 16, hover #FAF8FD + borda #6924D9, selecionada #EFE5FC + borda #6924D9 + marca de confirmação; campos de 56 px, raio 12, foco 2 px #6924D9; botões pill #6924D9 (hover #5819B5); barra de progresso 6 px (100% no passo 7). Erro #B91C1C e sucesso #15803D (tokens do Design System); tons de apoio derivados: fundo da caixa de erro #FDF2F2 e círculo de sucesso #15803D a 12%.
@@ -215,6 +215,16 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
 - **Acessibilidade:** erros junto ao campo (`aria-invalid` + `aria-describedby`), limpos ao corrigir, foco no primeiro inválido; grupos de opções nomeados pela pergunta; caixa de aceite com nome completo; carregamento de cidades e envio anunciados; títulos e campos com `scroll-margin` para não ficarem sob o cabeçalho fixo.
 - **Confirmação:** mesmo cabeçalho público; "Seu pedido foi registrado!", bloco "O que acontece agora?", "Enviar pelo WhatsApp" e "Voltar ao início" (volta à página pública, nunca ao login). O botão do WhatsApp ocupa toda a largura do conteúdo, alinhado às bordas do painel "O que acontece agora?".
 - **Rodada de correções:** ícones outline locais (SVG 24 px, #6924D9, 12 px até o texto, `aria-hidden`) nas opções dos passos 1–5, sem alterar o sprite compartilhado. Mapeamento: Crianças (criança), Adolescentes e Família e amigos (grupo), Adultos (pessoa), idiomas (balão de conversa, sem bandeiras), Falar com confiança (estrela), Escola ou trabalho (maleta; livro no fluxo infantil), Viagem (avião), Gosto de aprender (capelo), níveis (círculo, barras, tendência, alvo), frequências (calendário) e Ainda não sei (interrogação). Selects com chevron simples #6924D9 (neutro #857A91 quando desabilitado), sem o círculo antigo e com 48 px reservados à direita. Caixa de aceite de 24 px alinhada à primeira linha do texto. Falhas do servidor só mostram a mensagem recebida quando ela é uma frase para pessoas; caso contrário, aparece a mensagem amigável padrão. Mobile compacto (até 359 px): título da seção com 26 px, sem a margem lateral antiga, e "Selecione o estado" na Cidade desabilitada.
+- **Publicação:** PR #23, implementação `9d638d4` e rodada de correções `4e9a3b1` (commit aprovado), merge `9afaef7`. Publicado pelo fluxo `deploy_pages.py` com `index.html` e `_headers` juntos; versão no ar `e383491d2dad` (deploy `ef1bebb4`). A versão `6dc3d26ef296` informada antes da publicação estava errada: a verificação local usou um substituto do blake3, já que o pacote não pode ser instalado. Em produção, `index.html`, script principal e CSP são idênticos byte a byte ao commit `9afaef7`.
+- **Validação em produção:**
+  - formulário: 319/319 verificações (15 larguras; fluxos de crianças e adultos; ícones; selects habilitado, desabilitado e carregando; validações; aceite; verificando, enviando e falha do servidor, inclusive com resposta técnica; confirmação);
+  - CTAs, adolescentes e resumo: 14/14 (os CTAs da página levam ao formulário visível abaixo do cabeçalho em 1440 e 390 px; fluxo de adolescentes completo; edição pelo resumo mantém os dados);
+  - regressão: cabeçalho 98/98, Hero 145/145, públicos 197/197, Etapa 05 182/182, Etapa 06 155/155; DOM das seções idêntico ao `main` (12/12);
+  - área logada (login, 7 temas, Kids, Configurações): 22 de 24 capturas idênticas pixel a pixel; nas outras 2 (390 px) há diferença de no máximo 2/255 em 42 pixels do logotipo, apenas ruído de renderização, com o arquivo idêntico;
+  - 0 bloqueios de CSP e 0 erros de JavaScript.
+
+  Worker, IBGE, Turnstile e WhatsApp foram simulados, sem pedidos nem mensagens reais. Na primeira rodada da verificação de CTAs, um clique no link "Enviar pelo WhatsApp" pode ter aberto a página pública do link do WhatsApp em uma aba nova, sem enviar mensagem. O teste foi corrigido para interceptar todas as abas e não clicar no link.
+- **Limitações conhecidas preservadas:** zoom de 200% simulado (720 × 450 px, densidade 2); hover e foco capturados com a tela visível; ícones das opções próprios do formulário (fora do sprite); revisão dos botões flutuantes (acessibilidade e WhatsApp) continua pendente para a Etapa 08.
 
 **Pendências registradas (para avaliação posterior, sem alterar o que está publicado)**
 
