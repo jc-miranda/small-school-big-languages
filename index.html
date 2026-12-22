@@ -11020,7 +11020,7 @@ html.a11y-motion .pubHeroIn.pubHeroEnter .pubHeroArt img{animation:none!importan
 
 .pubIdadesList{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .pubIdadesCard{container-type:inline-size;background:var(--ds-primary-100);border-radius:24px;min-width:0}
-.pubIdadesCardIn{display:grid;grid-template-columns:minmax(0,96px) minmax(0,1fr);gap:16px;align-items:center;height:100%;box-sizing:border-box;padding:16px 20px 16px 16px}
+.pubIdadesCardIn{display:grid;grid-template-columns:minmax(0,106px) minmax(0,1fr);gap:16px;align-items:center;height:100%;box-sizing:border-box;padding:16px 20px 16px 16px}
 .pubIdadesFig{margin:0;min-width:0}
 .pubIdadesFig img{display:block;width:100%;height:auto;object-fit:contain}
 .pubIdadesBody{min-width:0}
@@ -11029,8 +11029,10 @@ html.a11y-motion .pubHeroIn.pubHeroEnter .pubHeroArt img{animation:none!importan
 /* cartão estreito (ex.: 320 px): ilustração em cima, texto embaixo */
 @container (max-width:299px){
  .pubIdadesCardIn{grid-template-columns:minmax(0,1fr);justify-items:center;align-content:start;text-align:center;gap:8px;padding:20px 20px 24px}
- .pubIdadesFig{width:112px}
+ .pubIdadesFig{width:124px}
 }
+/* 320 px: as três linhas da grade ficam com a altura do maior cartão (1fr), sem altura fixa */
+@media(max-width:339px){.pubIdadesList{grid-auto-rows:1fr}}
 
 .pubIdadesCta{display:flex;justify-content:center;margin-top:24px}
 .pubIdades .pubBtnLg{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-height:48px;max-width:100%;padding:12px 24px;border:0;border-radius:var(--ds-radius-pill);background:var(--ds-primary-600);color:#fff;font:600 15px/1.25 var(--ds-font-sans);text-align:center;white-space:normal;cursor:pointer;transition:transform .14s var(--ds-ease-out),background-color .15s ease}
@@ -11046,7 +11048,7 @@ html.a11y-motion .pubHeroIn.pubHeroEnter .pubHeroArt img{animation:none!importan
  .pubPage .pubIdades h2{font-size:36px!important}
  .pubIdadesHead p{font-size:17px}
  .pubIdadesList{gap:20px}
- .pubIdadesCardIn{grid-template-columns:minmax(0,144px) minmax(0,1fr);gap:24px;padding:20px 32px 20px 24px}
+ .pubIdadesCardIn{grid-template-columns:minmax(0,158px) minmax(0,1fr);gap:24px;padding:20px 32px 20px 24px}
  .pubPage .pubIdades h3{font-size:24px!important;margin-bottom:8px}
  .pubIdadesCta{margin-top:32px}
  .pubIdades .pubBtnLg{width:auto}
@@ -11058,15 +11060,15 @@ html.a11y-motion .pubHeroIn.pubHeroEnter .pubHeroArt img{animation:none!importan
  .pubPage .pubIdades h2{font-size:40px!important}
  .pubIdadesHead p{font-size:18px}
  .pubIdadesList{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
- .pubIdadesCardIn{grid-template-columns:minmax(0,40%) minmax(0,1fr);gap:16px;padding:24px 24px 24px 16px}
+ .pubIdadesCardIn{grid-template-columns:minmax(0,44%) minmax(0,1fr);gap:16px;padding:24px 24px 24px 16px}
  .pubIdades .pubBtnLg{font-size:16px}
  .pubIdadesCta{margin-top:40px}
 }
-/* desktop estreito: se o cartão ficar com menos de 340 px, ilustração em cima */
+/* desktop estreito: se o cartão ficar com menos de 360 px, ilustração em cima */
 @media(min-width:1024px){
- @container (max-width:339px){
+ @container (max-width:359px){
   .pubIdadesCardIn{grid-template-columns:minmax(0,1fr);justify-items:center;align-content:start;text-align:center;gap:12px;padding:24px}
-  .pubIdadesFig{width:128px}
+  .pubIdadesFig{width:140px}
  }
 }
 @media(prefers-reduced-motion:reduce){.pubIdades .pubBtnLg{transition:none}.pubIdades .pubBtnLg:active{transform:none}}

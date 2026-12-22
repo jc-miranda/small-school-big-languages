@@ -126,6 +126,7 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
 | 02 — Cabeçalho e navegação | Concluída e aprovada pela direção visual em 22/12/2026 | PR #11 |
 | 03 — Hero | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 (versão `f56eed33744e`) | PR #13 (merge `1d2e47e`) |
 | 03.1 — Refinamento artístico da Zuri | Aprovada em 22/12/2026 (Zuri da cintura para cima com símbolo de idiomas) | ver abaixo |
+| 04 — Idiomas para todas as idades (`#publicos`) | Em auditoria visual (refinamentos finais); não publicada | PR #15 |
 
 **Etapa 02 — o que ficou valendo**
 
@@ -161,6 +162,11 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
 - **Publicação:** merge `1d2e47e` (PR #13), publicado pelo fluxo `deploy_pages.py` com `index.html`, `_headers` e `/zuri-hero-final.webp` juntos; versão no ar `f56eed33744e`. A pasta `docs/` (matriz e documentos) não foi publicada.
 - **Validação em produção (22/12/2026):** script e CSP idênticos ao `main`; imagem servida como `image/webp`, 128.112 bytes, idêntica byte a byte; 145/145 verificações do Hero e 98/98 do cabeçalho nas larguras de 320 a 1920 px; estrelas só sobre áreas transparentes da Zuri; demais seções idênticas ao `main` (HTML, estilos e tamanhos); service worker ativo, imagem guardada no cache de reserva e servida também offline; 0 bloqueios de CSP e 0 erros de JavaScript.
 - **Fica para depois:** botões flutuantes (Etapa 08).
+
+**Pendências registradas (para avaliação posterior, sem alterar o que está publicado)**
+
+- **Etapa 08 — botões flutuantes:** os botões de acessibilidade e de WhatsApp (canto inferior) sobrepõem conteúdo em algumas larguras, inclusive sobre os cartões da seção de públicos no celular e no tablet. Revisão prevista para a Etapa 08.
+- **Cor do texto do Hero:** uma regra global antiga (`p, .muted, small, label { color: var(--muted) !important }`) faz o subtítulo e o texto de apoio do Hero publicado aparecerem em #463A63, em vez do #62566F especificado. O contraste é maior (não há problema de acessibilidade), mas diverge do token. A seção publicada não foi alterada; a correção depende de decisão da direção visual.
 
 ## 12. Referência-mestra
 
