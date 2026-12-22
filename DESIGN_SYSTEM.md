@@ -124,8 +124,8 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
 |---|---|---|
 | 01 — Design System | Aprovado em 22/12/2026 | este documento |
 | 02 — Cabeçalho e navegação | Concluída e aprovada pela direção visual em 22/12/2026 | PR #11 |
-| 03 — Hero | Levantamento aprovado; aguardando proposta de alta fidelidade e especificação | — |
-| 03.1 — Refinamento artístico da Zuri | Decidido em 22/12/2026; novas ilustrações em produção pela direção visual | ver abaixo |
+| 03 — Hero | Aprovada visualmente (definitiva) em 22/12/2026; **aguardando publicação e validação em produção** | PR #13 |
+| 03.1 — Refinamento artístico da Zuri | Aprovada em 22/12/2026 (Zuri da cintura para cima com símbolo de idiomas) | ver abaixo |
 
 **Etapa 02 — o que ficou valendo**
 
@@ -146,6 +146,19 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
 - As novas ilustrações passam por refinamento artístico, preservando proporções, rosto, cores, expressões e personalidade (seção 6).
 - A criação das novas ilustrações é responsabilidade do ChatGPT (direção visual), com aprovação do responsável pelo projeto. O Claude não gera, corrige nem amplia imagens da Zuri.
 - Nenhuma imagem existente é excluída fisicamente nesta etapa; a troca no site só acontece com as novas ilustrações aprovadas e dentro da especificação da etapa correspondente.
+- **Aprovação (22/12/2026):** aprovada a nova Zuri da cintura para cima, de moletom lilás, segurando um livro com o símbolo de idiomas (Aa/文), produzida pela direção visual.
+
+**Etapa 03 — Hero (aprovação visual definitiva em 22/12/2026; ainda não publicada)**
+
+- **Imagem publicada:** `pwa/zuri-hero-final.webp` (caminho público `/zuri-hero-final.webp`), WebP com perda **q92** escolhida pela direção visual: 1116 × 1259 px, transparência preservada integralmente (canal alpha idêntico ao da matriz), **128 KB** (128.112 bytes), **83,5% menor** que a versão sem perda (777 KB). Sem diferença perceptível nos contornos, olhos, livro, símbolo de idiomas e moletom (comparações ampliadas 3× em fundo claro e escuro).
+- **Matriz sem perda:** `docs/design/zuri/zuri-hero-final-matriz-lossless.webp` (777 KB, pixels idênticos ao PNG matriz do pacote), fora dos arquivos publicados (`docs/` não entra no deploy).
+- **Conteúdo:** H1 "Pequenas turmas, grandes idiomas."; lead "Inglês e espanhol online, ao vivo e em turmas pequenas."; CTA "Agendar aula experimental gratuita" (mesmo `scrollToEnrollForm()`); apoio "A escola chama no WhatsApp para agendar."; alt "Zuri, mascote da SB Idiomas, segurando um livro aberto".
+- **Layout:** faixa de ponta a ponta no fundo #FAF8FD, conteúdo no mesmo contêiner do cabeçalho (até 1280 px; margens 20/32/48/64 px). Desktop (≥1024): `minmax(0,1.05fr) minmax(0,1fr)`, gap 48 px, Zuri até 500 px. Tablet (640–1023): duas colunas iguais, gap 24 px. Mobile (≤639): uma coluna, CTA antes da Zuri, Zuri centralizada até 350 px; o texto do CTA pode quebrar em 2 linhas em 320 px.
+- **Tipografia responsiva aprovada:** H1 Fraunces 700 — 56 px a partir de 1200 px; **redução fluida de 56 até 48 px entre 1024 e 1199 px** (mantém o título em 2 linhas); 32–40 px no tablet; 32–36 px no mobile. Lead Inter 400 18 px (desktop) e 16 px; CTA Inter 600 16/15 px, pill #6924D9 (hover #5819B5), mínimo 48 px.
+- **Elementos decorativos aprovados:** formas orgânicas (#EFE5FC) e onda inferior (#E0CDF9) em camada própria; três traços roxos (#6924D9) no canto superior esquerdo do título (30/22/16 px); três estrelas de quatro pontas ao redor da Zuri (#8547E8, #6924D9, #A477EF), posicionadas em % da imagem somente sobre áreas transparentes. Todos em SVG simples, sem animação, `aria-hidden` e sem clique.
+- **Corrigido:** recorte de título/CTA em 320–334 px e da Zuri em 821–975 px.
+- **Cache:** o service worker usa rede primeiro e o servidor envia `max-age=0, must-revalidate`; a imagem é nova em produção, sem versão anterior em cache.
+- **Pendente:** publicação (com `index.html` e `_headers` juntos) e validação em produção. Botões flutuantes ficam para a Etapa 08.
 
 ## 12. Referência-mestra
 
