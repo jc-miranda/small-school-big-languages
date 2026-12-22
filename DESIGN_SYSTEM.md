@@ -115,3 +115,22 @@ Cada etapa: análise atual → proposta → aprovação → implementação pelo
 ## 10. Pendências de verificação
 
 A aparência atual do site publicado e os tokens efetivamente existentes no código ainda não foram validados. As cores e fontes são decisões de design aprovadas, não uma extração certificada da identidade anterior. Validar ativos originais da Zuri, fontes carregadas, compatibilidade dos breakpoints e contraste antes de implementar. Não iniciar mudanças globais apenas com este documento.
+
+## 11. Registro de etapas
+
+| Etapa | Situação | Referência |
+|---|---|---|
+| 01 — Design System | Aprovado em 22/12/2026 | este documento |
+| 02 — Cabeçalho e navegação | Concluída e aprovada pela direção visual em 22/12/2026 | PR #11 |
+| 03 — Hero | Aguardando proposta de alta fidelidade e especificação | — |
+
+**Etapa 02 — o que ficou valendo**
+
+- Cabeçalho público fixo: 80 px (desktop, ≥1024), 72 px (tablet, 640–1023), 64 px (mobile, ≤639). Conteúdo até 1280 px; margens 48/64 px (desktop), 32 px (tablet), 20 px (mobile).
+- Marca: `pwa/icon-512.png` + "SB Idiomas" em Fraunces 700 (24/22/18 px; 14 px com ícone de 32 px abaixo de 360 px).
+- Navegação: Início, Cursos (`#publicos`), Como funciona (`#como-funciona`), em Inter 15 px 500, centralizada no desktop; seção ativa marcada por traço e peso, não só por cor.
+- Ações: Entrar (login existente) e Aula grátis (matrícula existente, pill #6924D9, hover #5819B5, 48 px). No mobile, Entrar fica dentro do menu, com destaque; Aula grátis só na barra.
+- Menu hambúrguer abaixo de 1024 px, com `aria-expanded`/`aria-controls`; fecha ao escolher item, ao clicar fora e com Esc (foco volta ao botão).
+- Links de seção rolam sem criar âncora no histórico (corrige o Voltar após Cursos → Entrar).
+- Tokens `--ds-*` declarados em `:root` e usados só no cabeçalho; os sete temas da área logada não foram alterados.
+- Pendente para etapas futuras: alinhar a largura das demais seções (hoje 1200 px) ao contêiner de 1280 px.
