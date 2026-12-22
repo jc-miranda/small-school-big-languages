@@ -129,6 +129,7 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
 | 04 — Idiomas para todas as idades (`#publicos`) | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 (versão `410b93e36f11`) | PR #15 (merge `862a648`) |
 | 04.1 — Transição entre Hero e públicos | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 | PR #17 (merge `e4c5e7c`) |
 | 05 — Diferenciais e metodologia | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 (versão `c625a0e3d9e5`) | PR #19 (merge `719e327`) |
+| 06 — Conheça a SB Idiomas (institucional) | **Aguardando aprovação visual** (implementada; não publicada) | PR da Etapa 06 |
 
 **Etapa 02 — o que ficou valendo**
 
@@ -195,6 +196,13 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
 - **Publicação:** merge `719e327` (PR #19), publicado pelo fluxo `deploy_pages.py` com `index.html` e `_headers` juntos (CSP nova); versão no ar `c625a0e3d9e5`.
 - **Validação em produção:** script e CSP idênticos ao `main`; 182/182 verificações da Etapa 05 nas 15 larguras; âncora `#como-funciona` e cabeçalho fixo funcionando (link leva à seção abaixo do cabeçalho e fica marcado); formulário com "Quem vai aprender?" como primeira pergunta; 145/145 do Hero, 197/197 da seção de públicos e 98/98 do cabeçalho; seção de públicos, formulário, FAQ e rodapé idênticos ao `main`; 0 bloqueios de CSP e 0 erros de JavaScript.
 - **Verificação da Zuri Adultos (390 px):** a ausência numa captura de página inteira foi do método de captura (imagem com `decoding="async"` ainda não decodificada), não do site; o mesmo ocorria na versão 04.1. Para visitantes, as três ilustrações aparecem em todas as larguras. As capturas passaram a aguardar a decodificação das imagens.
+
+**Etapa 06 — Conheça a SB Idiomas (aguardando aprovação visual)**
+
+- **Seção:** `section.pubSobre`, entre "Como funciona" e o formulário de agendamento. Título "Conheça a SB Idiomas" e o texto institucional aprovado; sem botões, ícones, fotos, cartões, ilustrações da Zuri ou idiomas específicos; nenhum item novo no menu.
+- **Painel:** fundo #EFE5FC, raio 24 px, sem sombra; título Fraunces 700 40/36/30 px #281343 centralizado; texto Inter 400 16 px/1.6 #62566F centralizado, até 720 px; espaçamento interno 40×48 (desktop), 32×32 (tablet) e 24×20 px (celular); altura definida pelo conteúdo; mesmo contêiner das etapas aprovadas.
+- **Formas orgânicas** #E0CDF9 (55% de opacidade) só em CSS (`::before`/`::after`), nos cantos inferiores, limitadas à faixa do espaçamento inferior do painel (nunca atrás do texto).
+- **Transição:** espaço de 80/64/48 px entre "Como funciona" e o painel e entre o painel e o formulário; o fundo #FAF8FD da metodologia passa a ser contínuo e a dissolução no fundo da página (antes em "Como funciona") foi movida para a base da nova seção.
 
 **Pendências registradas (para avaliação posterior, sem alterar o que está publicado)**
 

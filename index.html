@@ -3891,7 +3891,12 @@ function showcaseHTML(){
   +'<li><h3>Aula experimental gratuita</h3><p>Preencha o pedido. A escola chama no WhatsApp para agendar.</p></li>'
   +'<li><h3>Nível</h3><p>Na aula experimental, confirmamos seu nível.</p></li>'
   +'<li><h3>Aulas e prática</h3><p>Se continuar, você entra na turma e pratica na plataforma entre as aulas.</p></li>'
-  +'</ol></div></section>';
+  +'</ol></div></section>'
+  /* Etapa 06: seção institucional (texto aprovado; sem botões, ícones ou imagens) */
+  +'<section class="pubSobre" aria-labelledby="pub-sobre-title"><div class="pubSobreIn"><div class="pubSobrePanel">'
+  +'<h2 id="pub-sobre-title">Conheça a SB Idiomas</h2>'
+  +'<p>Acreditamos que aprender um idioma é descobrir novas culturas, conectar-se com pessoas e ampliar horizontes. Queremos tornar essa jornada uma experiência acolhedora, significativa e prazerosa.</p>'
+  +'</div></div></section>';
 }
 function publicFooterHTML(){
  return '<footer class="pubFoot"><div class="pubInner"><p class="pubFootBig">Small School, Big Languages</p>'
@@ -11121,6 +11126,40 @@ html.a11y-motion .pubHeroIn.pubHeroEnter .pubHeroArt img{animation:none!importan
  .pubHowSteps p{max-width:30ch;margin:0 auto}
 }
 </style>
+<style id="etapa06-institucional">
+/* Etapa 06 — "Conheça a SB Idiomas" (.pubSobre), entre "Como funciona" e o
+   formulário. Painel compacto #EFE5FC, raio 24 px, formas orgânicas em CSS
+   (só decorativas, recortadas no próprio painel). Mesmo contêiner das etapas
+   aprovadas. A dissolução do fundo antes do formulário passa de .pubHow para cá. */
+.pubPage .pubHow{background:var(--ds-bg)}
+.pubPage .pubSobre{--pub-sobre-gap:48px;display:block;margin:0 calc(50% - 50vw);padding:0;background:linear-gradient(to bottom,var(--ds-bg) 0,var(--ds-bg) calc(100% - var(--pub-sobre-gap)),transparent 100%)}
+.pubSobreIn{box-sizing:border-box;max-width:calc(1280px + 2 * var(--pub-top-pad));margin:0 auto;padding:0 var(--pub-top-pad) var(--pub-sobre-gap)}
+.pubSobrePanel{position:relative;isolation:isolate;overflow:hidden;box-sizing:border-box;padding:24px 20px;background:var(--ds-primary-100);border-radius:24px;text-align:center}
+.pubSobrePanel::before,.pubSobrePanel::after{content:"";position:absolute;z-index:-1;pointer-events:none;background:var(--ds-primary-200,#E0CDF9);opacity:.55}
+/* as formas ficam só na faixa do espaçamento inferior do painel: nunca atrás do texto */
+.pubSobrePanel::before{left:-44px;bottom:-56px;width:120px;height:80px;border-radius:62% 38% 55% 45% / 58% 52% 48% 42%}
+.pubSobrePanel::after{right:-36px;bottom:-56px;width:100px;height:80px;border-radius:45% 55% 40% 60% / 55% 45% 55% 45%}
+.pubPage .pubSobre h2{font:700 30px/1.15 var(--ds-font-serif)!important;letter-spacing:-.015em;color:var(--ds-text)!important;margin:0 auto 12px;max-width:none;text-wrap:balance}
+/* !important só aqui: a regra global antiga "p{color:var(--muted)!important}" escureceria o texto */
+.pubSobrePanel p{font:400 16px/1.6 var(--ds-font-sans);color:var(--ds-text-2)!important;margin:0 auto;max-width:720px;text-wrap:pretty}
+/* tablet (640–1023) */
+@media(min-width:640px){
+ .pubPage .pubSobre{--pub-sobre-gap:64px}
+ .pubSobrePanel{padding:32px}
+ .pubSobrePanel::before{left:-56px;bottom:-88px;width:180px;height:120px}
+ .pubSobrePanel::after{right:-48px;bottom:-98px;width:150px;height:130px}
+ .pubPage .pubSobre h2{font-size:36px!important;margin-bottom:16px}
+}
+/* desktop (a partir de 1024) */
+@media(min-width:1024px){
+ .pubPage .pubSobre{--pub-sobre-gap:80px}
+ .pubSobrePanel{padding:40px 48px}
+ .pubSobrePanel::before{bottom:-80px}
+ .pubSobrePanel::after{bottom:-90px}
+ .pubPage .pubSobre h2{font-size:40px!important}
+}
+</style>
+
 
 
 
