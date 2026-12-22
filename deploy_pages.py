@@ -67,6 +67,9 @@ ASSETS = [
     ("/og-capa.jpg", (ROOT/"pwa/og-capa.jpg").read_bytes(), "image/jpeg"),  # só para compartilhar link
     ("/zuri-boas-vindas.webp", (ROOT/"pwa/zuri-boas-vindas.webp").read_bytes(), "image/webp"),
     ("/zuri-hero-final.webp", (ROOT/"pwa/zuri-hero-final.webp").read_bytes(), "image/webp"),  # Etapa 03 (Hero)
+    ("/zuri-kids-final.webp", (ROOT/"pwa/zuri-kids-final.webp").read_bytes(), "image/webp"),  # Etapa 04 (públicos)
+    ("/zuri-teens-final.webp", (ROOT/"pwa/zuri-teens-final.webp").read_bytes(), "image/webp"),  # Etapa 04 (públicos)
+    ("/zuri-adults-final.webp", (ROOT/"pwa/zuri-adults-final.webp").read_bytes(), "image/webp"),  # Etapa 04 (públicos)
     ("/zuri-hero-nova.webp", (ROOT/"pwa/zuri-hero-nova.webp").read_bytes(), "image/webp"),
     ("/zuri-livro.webp", (ROOT/"pwa/zuri-livro.webp").read_bytes(), "image/webp"),
     ("/zuri-fone.webp", (ROOT/"pwa/zuri-fone.webp").read_bytes(), "image/webp"),
