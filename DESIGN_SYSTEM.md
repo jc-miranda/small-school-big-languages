@@ -195,7 +195,7 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
 **Pendências registradas (para avaliação posterior, sem alterar o que está publicado)**
 
 - **Etapa 08 — botões flutuantes:** os botões de acessibilidade e de WhatsApp (canto inferior) sobrepõem conteúdo em algumas larguras, inclusive sobre os cartões da seção de públicos no celular e no tablet. Revisão prevista para a Etapa 08.
-- **Forma lilás da seção de públicos (Etapa 04):** a forma do canto inferior direito termina cortada em linha reta na borda da seção; com o fundo contínuo da Etapa 05 o corte fica mais visível. A decoração da Etapa 04 não foi alterada; ajuste depende de decisão da direção de arte.
+- **Etapa 08 — forma lilás da seção de públicos:** a forma do canto inferior direito da seção de públicos (Etapa 04) termina cortada em linha reta na borda da seção; com o fundo contínuo da Etapa 05 o corte fica mais visível. Correção atribuída à Etapa 08 pela direção de arte; a decoração da Etapa 04 não foi alterada.
 - **Cor do texto do Hero:** uma regra global antiga (`p, .muted, small, label { color: var(--muted) !important }`) faz o subtítulo e o texto de apoio do Hero publicado aparecerem em #463A63, em vez do #62566F especificado. O contraste é maior (não há problema de acessibilidade), mas diverge do token. A seção publicada não foi alterada; a correção depende de decisão da direção visual.
 
 ## 12. Referência-mestra
