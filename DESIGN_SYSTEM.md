@@ -127,6 +127,7 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
 | 03 — Hero | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 (versão `f56eed33744e`) | PR #13 (merge `1d2e47e`) |
 | 03.1 — Refinamento artístico da Zuri | Aprovada em 22/12/2026 (Zuri da cintura para cima com símbolo de idiomas) | ver abaixo |
 | 04 — Idiomas para todas as idades (`#publicos`) | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 (versão `410b93e36f11`) | PR #15 (merge `862a648`) |
+| 04.1 — Transição entre Hero e públicos | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 | PR #17 (merge `e4c5e7c`) |
 
 **Etapa 02 — o que ficou valendo**
 
@@ -173,6 +174,14 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
 - **Formas orgânicas** #EFE5FC só nas margens da seção (ocultas no mobile), `aria-hidden`.
 - **Publicação:** merge `862a648` (PR #15), publicado pelo fluxo `deploy_pages.py` com `index.html`, `_headers` e as três imagens juntos; versão no ar `410b93e36f11`. A pasta `docs/` não foi publicada.
 - **Validação em produção (22/12/2026):** script e CSP idênticos ao `main`; as três imagens servidas como `image/webp`, idênticas byte a byte (87.576, 88.262 e 92.506 bytes); 197/197 verificações da seção nas 15 larguras, 145/145 do Hero e 98/98 do cabeçalho; formulário de agendamento funcionando (pergunta "Quem vai aprender?" mantida); demais seções idênticas ao `main`; service worker ativo, imagens no cache de reserva e disponíveis offline; 0 bloqueios de CSP e 0 erros de JavaScript.
+
+**Etapa 04.1 — Transição entre o Hero e a seção de públicos (concluída em 22/12/2026)**
+
+- **Ajuste:** no desktop (≥1024 px), o `padding-bottom` do `.pubHeroIn` passou de 48–64 px para **36 px**; o `padding-top` continua 48–64 px. Espaço entre a base da Zuri e a crista da onda: 34 px (1024), 44 px (1280) e 50 px (≥1440) → **~22 px** em todas as larguras desktop.
+- **Forma orgânica lilás** atrás da Zuri: `top`/`bottom` compensados com `calc()` para manter exatamente o desenho anterior (ela é medida em % da altura do Hero).
+- **Sem mudança:** tablet e celular (11–27 px), imagens, textos, CTA, onda (forma, cores e altura), tokens e a seção de públicos.
+- **Publicação:** merge `e4c5e7c` (PR #17), publicado pelo fluxo `deploy_pages.py`; só CSS do `index.html` mudou (CSP e `_headers` inalterados; o script `app.js` continua na versão `410b93e36f11`).
+- **Validação em produção:** medidas iguais às aprovadas nas 8 larguras (1920, 1440, 1280, 1024, 821, 768, 390, 320); capturas idênticas pixel a pixel à versão aprovada; 145/145 verificações do Hero, 197/197 da seção e 98/98 do cabeçalho; formulário de agendamento funcionando; demais seções idênticas ao `main`; 0 bloqueios de CSP e 0 erros de JavaScript.
 
 **Pendências registradas (para avaliação posterior, sem alterar o que está publicado)**
 
