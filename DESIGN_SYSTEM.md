@@ -124,7 +124,7 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
 |---|---|---|
 | 01 — Design System | Aprovado em 22/12/2026 | este documento |
 | 02 — Cabeçalho e navegação | Concluída e aprovada pela direção visual em 22/12/2026 | PR #11 |
-| 03 — Hero | Aprovada visualmente (definitiva) em 22/12/2026; **aguardando publicação e validação em produção** | PR #13 |
+| 03 — Hero | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 (versão `f56eed33744e`) | PR #13 (merge `1d2e47e`) |
 | 03.1 — Refinamento artístico da Zuri | Aprovada em 22/12/2026 (Zuri da cintura para cima com símbolo de idiomas) | ver abaixo |
 
 **Etapa 02 — o que ficou valendo**
@@ -148,7 +148,7 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
 - Nenhuma imagem existente é excluída fisicamente nesta etapa; a troca no site só acontece com as novas ilustrações aprovadas e dentro da especificação da etapa correspondente.
 - **Aprovação (22/12/2026):** aprovada a nova Zuri da cintura para cima, de moletom lilás, segurando um livro com o símbolo de idiomas (Aa/文), produzida pela direção visual.
 
-**Etapa 03 — Hero (aprovação visual definitiva em 22/12/2026; ainda não publicada)**
+**Etapa 03 — Hero (concluída: aprovada, publicada e validada em produção em 22/12/2026)**
 
 - **Imagem publicada:** `pwa/zuri-hero-final.webp` (caminho público `/zuri-hero-final.webp`), WebP com perda **q92** escolhida pela direção visual: 1116 × 1259 px, transparência preservada integralmente (canal alpha idêntico ao da matriz), **128 KB** (128.112 bytes), **83,5% menor** que a versão sem perda (777 KB). Sem diferença perceptível nos contornos, olhos, livro, símbolo de idiomas e moletom (comparações ampliadas 3× em fundo claro e escuro).
 - **Matriz sem perda:** `docs/design/zuri/zuri-hero-final-matriz-lossless.webp` (777 KB, pixels idênticos ao PNG matriz do pacote), fora dos arquivos publicados (`docs/` não entra no deploy).
@@ -158,7 +158,9 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
 - **Elementos decorativos aprovados:** formas orgânicas (#EFE5FC) e onda inferior (#E0CDF9) em camada própria; três traços roxos (#6924D9) no canto superior esquerdo do título (30/22/16 px); três estrelas de quatro pontas ao redor da Zuri (#8547E8, #6924D9, #A477EF), posicionadas em % da imagem somente sobre áreas transparentes. Todos em SVG simples, sem animação, `aria-hidden` e sem clique.
 - **Corrigido:** recorte de título/CTA em 320–334 px e da Zuri em 821–975 px.
 - **Cache:** o service worker usa rede primeiro e o servidor envia `max-age=0, must-revalidate`; a imagem é nova em produção, sem versão anterior em cache.
-- **Pendente:** publicação (com `index.html` e `_headers` juntos) e validação em produção. Botões flutuantes ficam para a Etapa 08.
+- **Publicação:** merge `1d2e47e` (PR #13), publicado pelo fluxo `deploy_pages.py` com `index.html`, `_headers` e `/zuri-hero-final.webp` juntos; versão no ar `f56eed33744e`. A pasta `docs/` (matriz e documentos) não foi publicada.
+- **Validação em produção (22/12/2026):** script e CSP idênticos ao `main`; imagem servida como `image/webp`, 128.112 bytes, idêntica byte a byte; 145/145 verificações do Hero e 98/98 do cabeçalho nas larguras de 320 a 1920 px; estrelas só sobre áreas transparentes da Zuri; demais seções idênticas ao `main` (HTML, estilos e tamanhos); service worker ativo, imagem guardada no cache de reserva e servida também offline; 0 bloqueios de CSP e 0 erros de JavaScript.
+- **Fica para depois:** botões flutuantes (Etapa 08).
 
 ## 12. Referência-mestra
 
