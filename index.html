@@ -39,7 +39,7 @@
 <script>document.title="Small School, Big Languages";</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
 :root{
@@ -3752,12 +3752,87 @@ function setPublicProfile(profile){
    uma linha, título editorial, Zuri recortada no bloco roxo, públicos em
    linhas largas, diferenciais em lista e como funciona em linha do tempo.
    Só textos que a escola já afirma; nada de número, preço ou nome. */
+/* Etapa 02 (Design System v1.0): cabeçalho público fixo no topo.
+   Desktop (>=1024): marca, navegação centralizada e ações à direita.
+   Tablet: Entrar e Aula grátis visíveis + menu. Celular: Aula grátis +
+   menu, com Entrar dentro do menu. Só âncoras que já existem; Entrar e
+   Aula grátis chamam as mesmas funções de antes. */
+var pubMenuOpen=false,pubTopBound=false,pubTopRaf=0;
+var PUB_NAV=[["topo","Início","#"],["publicos","Cursos","#publicos"],["como-funciona","Como funciona","#como-funciona"]];
+function pubNavLinksHTML(){
+ return PUB_NAV.map(function(n){
+  var click=n[0]==="topo"?'pubMenuClose();pubGoTop();return false':'pubMenuClose();pubGoSection(\''+n[0]+'\');return false';
+  return '<a href="'+n[2]+'" data-pub-sec="'+n[0]+'" onclick="'+click+'">'+n[1]+'</a>';
+ }).join("");
+}
 function publicTopHTML(){
- return '<header class="pubTop"><a class="pubBrand" href="#" onclick="window.scrollTo({top:0,behavior:\'smooth\'});return false">'
+ pubMenuOpen=false;
+ setTimeout(pubTopSync,0);
+ var burger='<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path class="pubMenuL1" d="M4 7h16"/><path class="pubMenuL2" d="M4 12h16"/><path class="pubMenuL3" d="M4 17h16"/></svg>';
+ return '<header class="pubTop" id="pub-top"><div class="pubTopIn">'
+  +'<a class="pubBrand" href="#" aria-label="SB Idiomas, ir para o início" onclick="pubMenuClose();pubGoTop();return false">'
   +'<span class="pubLogo" aria-hidden="true"><img src="/icon-512.png" alt="" width="44" height="44"></span><b>SB Idiomas</b></a>'
-  +'<nav class="pubNav" aria-label="Nesta página"><a href="#publicos">Cursos</a><a href="#como-funciona">Como funciona</a></nav>'
-  +'<div class="pubRight"><button type="button" class="pubLogin" onclick="closeEnrollment()">Entrar</button>'
-  +'<button type="button" class="pubBtn" onclick="scrollToEnrollForm()">Aula grátis</button></div></header>';
+  +'<nav class="pubNav" aria-label="Principal">'+pubNavLinksHTML()+'</nav>'
+  +'<div class="pubRight"><button type="button" class="pubLogin" onclick="pubMenuClose();closeEnrollment()">Entrar</button>'
+  +'<button type="button" class="pubBtn" onclick="pubMenuClose();scrollToEnrollForm()">Aula grátis</button>'
+  +'<button type="button" class="pubMenuBtn" id="pub-menu-btn" aria-expanded="false" aria-controls="pub-menu" aria-label="Abrir menu" onclick="pubMenuToggle()">'+burger+'</button></div></div>'
+  +'<div class="pubMenu" id="pub-menu" hidden><div class="pubMenuIn">'
+  +'<nav class="pubMenuNav" aria-label="Menu">'+pubNavLinksHTML()+'</nav>'
+  +'<div class="pubMenuActions"><button type="button" class="pubMenuLogin" onclick="pubMenuClose();closeEnrollment()">Entrar</button></div>'
+  +'</div></div></header>';
+}
+function pubGoTop(){
+ var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+ window.scrollTo({top:0,behavior:reduce?"auto":"smooth"});
+}
+/* Rola até a seção sem criar entrada de âncora no histórico: assim o
+   "voltar" do navegador depois de Entrar continua levando à vitrine. */
+function pubGoSection(id){
+ var el=document.getElementById(id);if(!el)return;
+ var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+ el.scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});
+}
+function pubMenuToggle(){if(pubMenuOpen)pubMenuClose(true);else pubMenuOpenNow()}
+function pubMenuOpenNow(){
+ var m=document.getElementById("pub-menu"),b=document.getElementById("pub-menu-btn"),t=document.getElementById("pub-top");
+ if(!m||!b)return;
+ pubMenuOpen=true;m.hidden=false;t.classList.add("menuOpen");
+ b.setAttribute("aria-expanded","true");b.setAttribute("aria-label","Fechar menu");
+}
+function pubMenuClose(focusBtn){
+ var m=document.getElementById("pub-menu"),b=document.getElementById("pub-menu-btn"),t=document.getElementById("pub-top");
+ if(!pubMenuOpen||!m||!b){pubMenuOpen=false;return}
+ pubMenuOpen=false;m.hidden=true;t.classList.remove("menuOpen");
+ b.setAttribute("aria-expanded","false");b.setAttribute("aria-label","Abrir menu");
+ if(focusBtn===true)b.focus();
+}
+function pubTopUpdate(){
+ var top=document.getElementById("pub-top");if(!top)return;
+ top.classList.toggle("isScrolled",window.scrollY>4);
+ /* Seção ativa: a que cruza a linha logo abaixo do cabeçalho. */
+ var line=top.offsetHeight+120,cur="";
+ var first=document.getElementById("publicos");
+ if(first&&first.getBoundingClientRect().top>line)cur="topo";
+ ["publicos","como-funciona"].forEach(function(id){
+  var el=document.getElementById(id);if(!el)return;
+  var r=el.getBoundingClientRect();if(r.top<=line&&r.bottom>line)cur=id;
+ });
+ top.querySelectorAll("[data-pub-sec]").forEach(function(a){
+  var on=a.getAttribute("data-pub-sec")===cur;
+  a.classList.toggle("isActive",on);
+  if(on)a.setAttribute("aria-current","location");else a.removeAttribute("aria-current");
+ });
+}
+function pubTopSync(){
+ if(!document.getElementById("pub-top"))return;
+ if(!pubTopBound){
+  pubTopBound=true;
+  window.addEventListener("scroll",function(){if(!pubTopRaf)pubTopRaf=requestAnimationFrame(function(){pubTopRaf=0;pubTopUpdate()})},{passive:true});
+  window.addEventListener("resize",function(){if(window.innerWidth>=1024)pubMenuClose(false);pubTopUpdate()});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&pubMenuOpen)pubMenuClose(true)});
+  document.addEventListener("click",function(e){if(pubMenuOpen&&!(e.target.closest&&e.target.closest("#pub-top")))pubMenuClose(false)});
+ }
+ pubTopUpdate();
 }
 function showcaseHTML(){
  setTimeout(function(){window.sbZuriShown=true},0);
@@ -10538,17 +10613,9 @@ body:has(#enroll-form input:focus,#enroll-form select:focus)>#sbA11yBtn,body:has
 body:has(.pubPage) .wrap#app{max-width:1200px;margin:0 auto!important;padding-bottom:0!important}
 .pubPage{max-width:none!important;--pRoxo:#6D28D9;--pRoxo2:#4C1D95;--pTinta:#241536;--pTinta2:#4B3D6B;--pLav:#EDE9FE;--pLil:#C9B8FF;--pLinha:#D8CAF7;--pSerif:Fraunces,Newsreader,Georgia,serif;--pEase:cubic-bezier(.23,1,.32,1);color:var(--pTinta);font-size:17px}
 .pubPage h1,.pubPage h2,.pubPage h3{color:var(--pTinta)}
-.pubTop{display:flex;align-items:center;gap:32px;padding:10px 0 6px}
-.pubBrand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--pTinta)}
-.pubLogo{width:44px;height:44px;border-radius:12px;overflow:hidden;display:block}.pubLogo img{width:100%;height:100%;object-fit:cover;display:block}
-.pubBrand b{font:600 22px/1 var(--pSerif);letter-spacing:-.01em;white-space:nowrap;color:var(--pTinta)!important}
-.pubNav{display:flex;gap:28px;margin-left:16px}
-.pubNav a{text-decoration:none;font-weight:500;color:var(--pTinta2)!important}
-.pubRight{margin-left:auto;display:flex;align-items:center;gap:22px}
-.pubLogin{border:0;background:none;font:600 16px/1 Inter,system-ui,sans-serif;color:var(--pTinta);cursor:pointer;padding:10px 4px}
 .pubBtn{border:0;border-radius:999px;background:var(--pRoxo);color:#fff;font:600 16px/1 Inter,system-ui,sans-serif;padding:15px 22px;cursor:pointer;white-space:nowrap;transition:transform .14s var(--pEase),background-color .15s ease}
 .pubBtn:active{transform:scale(.97)}
-@media(hover:hover) and (pointer:fine){.pubBtn:hover{background:var(--pRoxo2)}.pubNav a:hover,.pubLogin:hover{color:var(--pRoxo)}}
+@media(hover:hover) and (pointer:fine){.pubBtn:hover{background:var(--pRoxo2)}}
 .pubBtnLg{padding:18px 26px}
 /* Hero */
 .pubHero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.9fr);gap:40px;align-items:end;padding-top:56px}
@@ -10600,7 +10667,6 @@ body:has(.pubPage) .wrap#app{max-width:1200px;margin:0 auto!important;padding-bo
 .pubFootRow button{border:0;background:none;color:var(--pLav);font:500 16px/1 Inter,system-ui,sans-serif;cursor:pointer;padding:6px 0}
 .pubFootRow .pubFootBtn{margin-left:auto;background:#fff;color:var(--pRoxo2);border-radius:999px;padding:15px 22px;font-weight:600}
 @media(max-width:820px){
- .pubTop{gap:12px}.pubNav{display:none}.pubLogo{width:36px;height:36px}.pubBrand b{font-size:19px}.pubRight{gap:12px}.pubRight .pubBtn{padding:11px 16px;font-size:15px}
  .pubHero{grid-template-columns:1fr;gap:0;padding-top:28px}
  .pubHero h1{font-size:58px!important;margin-bottom:20px}
  .pubLead{font-size:18px;margin-bottom:24px}
@@ -10761,7 +10827,6 @@ html[data-theme="violeta"] body .btn.dangerGhost,html[data-theme="grafite"] body
 .pubPage .faqItem p{font-size:15px;font-weight:400;padding:0 20px 16px}
 /* G) grade de 4px nos botões */
 .pubBtn,.pubFootRow .pubFootBtn{padding:16px 24px}
-.pubRight .pubBtn{padding:12px 20px}
 /* I) botões flutuantes menores e discretos na vitrine */
 body:has(.pubPage)>#sbA11yBtn,body:has(.pubPage) .waFloat{width:44px!important;height:44px!important;box-shadow:0 2px 8px rgba(36,21,54,.14)!important}
 body:has(.pubPage) .waFloat svg,body:has(.pubPage)>#sbA11yBtn svg{width:22px!important;height:22px!important}
@@ -10769,11 +10834,118 @@ body:has(.pubPage) .waFloat svg,body:has(.pubPage)>#sbA11yBtn svg{width:22px!imp
  .pubHero h1{font-size:44px!important;max-width:none}
  .pubSecHead h2,.pubWhy h2,.pubHow h2,.pubPage .enrollFormHead h2,.pubPage .showcaseSection:has(.faqList)>h2{font-size:32px!important}
  .pubRowTitle{font-size:32px}
- .pubRight .pubBtn{padding:8px 16px}
 }
 </style>
 <style id="cookies-rodape-2026-12-21">
 .pubFootNote{margin:0 0 20px;color:#EDE9FE!important;font-size:15px;line-height:1.5;max-width:60ch}
 </style>
+<style id="etapa02-cabecalho">
+/* Etapa 02 — Cabeçalho público (Design System v1.0).
+   Tokens --ds-* são novos e só usados aqui: nada muda fora do cabeçalho.
+   Os sete temas da área logada não são tocados (a vitrine tem cores fixas). */
+:root{--ds-primary-900:#281343;--ds-primary-800:#45158A;--ds-primary-700:#5819B5;--ds-primary-600:#6924D9;--ds-primary-100:#EFE5FC;--ds-bg:#FAF8FD;--ds-surface:#FFFFFF;--ds-text:#281343;--ds-text-2:#62566F;--ds-border:#DED3EA;--ds-radius-md:12px;--ds-radius-pill:999px;--ds-font-serif:Fraunces,Georgia,serif;--ds-font-sans:Inter,Arial,sans-serif;--ds-ease-out:cubic-bezier(.23,1,.32,1)}
+/* o cabeçalho encosta no topo da janela (sem a faixa de 10–12px do contêiner) */
+body:has(.pubPage) .wrap#app{padding-top:0!important}
+.pubPage{--pub-top-h:64px;--pub-top-pad:20px}
+@media(min-width:640px){.pubPage{--pub-top-h:72px;--pub-top-pad:32px}}
+@media(min-width:1024px){.pubPage{--pub-top-h:80px;--pub-top-pad:48px}}
+@media(min-width:1440px){.pubPage{--pub-top-pad:64px}}
+/* âncoras não ficam escondidas atrás do cabeçalho fixo */
+.pubPage #publicos,.pubPage #como-funciona,.pubPage #enroll-form{scroll-margin-top:calc(var(--pub-top-h) + 16px)}
+
+.pubTop{position:sticky;top:0;z-index:60;display:block;margin:0 calc(50% - 50vw);padding:0;background:var(--ds-bg);box-shadow:none;transition:background-color .2s ease,box-shadow .2s ease}
+.pubTop.isScrolled,.pubTop.menuOpen{background:var(--ds-surface);box-shadow:inset 0 -1px 0 var(--ds-border),0 8px 24px -18px rgba(40,19,67,.35)}
+.pubTopIn{box-sizing:content-box;height:var(--pub-top-h);max-width:1280px;margin:0 auto;padding:0 var(--pub-top-pad);display:flex;align-items:center;gap:12px}
+
+/* marca */
+.pubTop .pubBrand{display:flex;align-items:center;gap:10px;min-height:44px;min-width:44px;text-decoration:none;color:var(--ds-text);border-radius:var(--ds-radius-md);flex:0 0 auto}
+.pubTop .pubLogo{display:block;width:36px;height:36px;border-radius:10px;overflow:hidden;flex:0 0 auto}
+.pubTop .pubLogo img{width:100%;height:100%;object-fit:cover;display:block}
+.pubTop .pubBrand b{font:700 18px/1 var(--ds-font-serif);letter-spacing:-.01em;white-space:nowrap;color:var(--ds-text)!important}
+
+/* navegação na barra (só desktop) */
+.pubTop .pubNav{display:none}
+.pubTop .pubNav a,.pubTop .pubMenuNav a{position:relative;text-decoration:none;color:var(--ds-text)!important;font:500 15px/1 var(--ds-font-sans);border-radius:8px}
+.pubTop .pubNav a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 2px}
+.pubTop .pubNav a::after{content:"";position:absolute;left:2px;right:2px;bottom:6px;height:2px;border-radius:2px;background:var(--ds-primary-600);transform:scaleX(0);transform-origin:left center;transition:transform .2s var(--ds-ease-out)}
+.pubTop .pubNav a.isActive{font-weight:600}
+.pubTop .pubNav a.isActive::after{transform:scaleX(1)}
+
+/* ações */
+.pubTop .pubRight{margin-left:auto;display:flex;align-items:center;gap:8px}
+.pubTop .pubLogin{display:none;align-items:center;min-height:44px;padding:0 14px;border:0;border-radius:var(--ds-radius-pill);background:none;color:var(--ds-text);font:600 15px/1 var(--ds-font-sans);cursor:pointer}
+.pubTop .pubBtn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border:0;border-radius:var(--ds-radius-pill);background:var(--ds-primary-600);color:#fff;font:600 15px/1 var(--ds-font-sans);white-space:nowrap;cursor:pointer}
+
+/* botão do menu */
+.pubMenuBtn{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;padding:0;flex:0 0 auto;border:1px solid var(--ds-border);border-radius:var(--ds-radius-pill);background:var(--ds-surface);color:var(--ds-text);cursor:pointer}
+.pubMenuBtn svg path{stroke:currentColor;stroke-width:2;stroke-linecap:round;fill:none;transform-origin:12px 12px;transition:transform .2s var(--ds-ease-out),opacity .15s ease}
+.pubTop.menuOpen .pubMenuBtn{border-color:var(--ds-primary-600);color:var(--ds-primary-600)}
+.pubTop.menuOpen .pubMenuL1{transform:translateY(5px) rotate(45deg)}
+.pubTop.menuOpen .pubMenuL2{opacity:0}
+.pubTop.menuOpen .pubMenuL3{transform:translateY(-5px) rotate(-45deg)}
+
+/* menu expandido */
+.pubMenu{position:absolute;left:0;right:0;top:100%;background:var(--ds-surface);box-shadow:inset 0 1px 0 var(--ds-border),0 24px 40px -24px rgba(40,19,67,.4);border-radius:0 0 24px 24px}
+.pubMenu[hidden]{display:none}
+.pubMenu:not([hidden]){animation:pubMenuIn .2s var(--ds-ease-out)}
+@keyframes pubMenuIn{from{opacity:0;transform:translateY(-6px)}}
+.pubMenuIn{box-sizing:content-box;max-width:1280px;margin:0 auto;padding:8px var(--pub-top-pad) 24px}
+.pubMenuNav{display:flex;flex-direction:column}
+.pubTop .pubMenuNav a{display:flex;align-items:center;min-height:56px;padding:0 4px 0 16px;font-size:17px;box-shadow:inset 0 -1px 0 var(--ds-border);border-radius:0}
+.pubTop .pubMenuNav a::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:3px;background:var(--ds-primary-600);opacity:0}
+.pubTop .pubMenuNav a.isActive{font-weight:600}
+.pubTop .pubMenuNav a.isActive::before{opacity:1}
+.pubMenuActions{display:flex;flex-direction:column;gap:12px;margin-top:20px}
+.pubMenuLogin{min-height:48px;border:2px solid var(--ds-primary-600);border-radius:var(--ds-radius-pill);background:var(--ds-surface);color:var(--ds-primary-600);font:600 16px/1 var(--ds-font-sans);cursor:pointer}
+
+/* hover só em quem tem mouse; cor de hover #5819B5 */
+@media(hover:hover) and (pointer:fine){
+ .pubTop .pubNav a:hover,.pubTop .pubMenuNav a:hover,.pubTop .pubLogin:hover{color:var(--ds-primary-700)!important}
+ .pubTop .pubLogin:hover{background:var(--ds-primary-100)}
+ .pubTop .pubBtn:hover{background:var(--ds-primary-700)}
+ .pubMenuBtn:hover{border-color:var(--ds-primary-600);color:var(--ds-primary-700)}
+ .pubMenuLogin:hover{background:var(--ds-primary-100);color:var(--ds-primary-700);border-color:var(--ds-primary-700)}
+}
+.pubTop .pubBtn:active,.pubMenuBtn:active,.pubMenuLogin:active,.pubTop .pubLogin:active{transform:scale(.97)}
+.pubTop .pubBtn,.pubMenuBtn,.pubMenuLogin,.pubTop .pubLogin{transition:transform .14s var(--ds-ease-out),background-color .15s ease,color .15s ease,border-color .15s ease}
+
+/* foco por teclado */
+.pubTop a:focus-visible,.pubTop button:focus-visible{outline:3px solid var(--ds-primary-600)!important;outline-offset:3px;box-shadow:none}
+
+/* tablet: 640–1023 */
+@media(min-width:640px){
+ .pubTop .pubLogo{width:40px;height:40px;border-radius:11px}
+ .pubTop .pubBrand{gap:12px}
+ .pubTop .pubBrand b{font-size:22px}
+ .pubTop .pubLogin{display:inline-flex}
+ .pubTop .pubBtn{padding:0 22px}
+ .pubMenuActions{display:none}
+}
+/* desktop: a partir de 1024 */
+@media(min-width:1024px){
+ .pubTopIn{display:grid;grid-template-columns:1fr auto 1fr;gap:24px}
+ .pubTop .pubLogo{width:44px;height:44px;border-radius:12px}
+ .pubTop .pubBrand{justify-self:start}
+ .pubTop .pubBrand b{font-size:24px}
+ .pubTop .pubNav{display:flex;gap:32px;justify-self:center}
+ .pubTop .pubRight{justify-self:end;gap:12px}
+ .pubTop .pubBtn{padding:0 24px}
+ .pubMenuBtn,.pubMenu{display:none!important}
+}
+/* celular compacto (até 359px): marca e ações reduzidas para o nome caber */
+@media(max-width:359px){
+ .pubTop .pubBrand{gap:6px}
+ .pubTop .pubLogo{width:32px;height:32px;border-radius:9px}
+ .pubTop .pubBrand b{font-size:14px}
+ .pubTop .pubRight{gap:6px}
+ .pubTop .pubBtn{padding:0 12px;font-size:13px}
+ .pubMenuBtn{width:44px;height:44px}
+}
+@media(prefers-reduced-motion:reduce){
+ .pubTop,.pubTop *,.pubMenu{transition:none!important;animation:none!important}
+ .pubTop .pubBtn:active,.pubMenuBtn:active,.pubMenuLogin:active,.pubTop .pubLogin:active{transform:none}
+}
+</style>
+
 </body>
 </html>
