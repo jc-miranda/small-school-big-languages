@@ -3841,13 +3841,23 @@ function showcaseHTML(){
   {k:"teens",h:"Adolescentes",lead:"Inglês e Espanhol para ganhar confiança.",txt:"Conversação desde o começo e prática entre as aulas."},
   {k:"adultos",h:"Adultos",lead:"Do nível que você está, sem turma lotada.",txt:"Aula ao vivo e prática guiada entre as aulas."}
  ];
- return '<section class="pubHero">'
-  +'<div class="pubHeroText"><h1>Pequenas turmas, grandes idiomas</h1>'
-  +'<p class="pubLead">Inglês e Espanhol online, ao vivo e em turma pequena.</p>'
-  +'<div class="pubCta"><button type="button" class="pubBtn pubBtnLg" onclick="scrollToEnrollForm()">Quero uma aula experimental grátis</button>'
+ return '<section class="pubHero" aria-labelledby="pub-hero-title">'
+  +'<div class="pubHeroDeco" aria-hidden="true">'
+  +'<svg class="pubHeroBlob" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false"><path d="M40 3C60-4 85 5 94 24c9 19 3 37 5 55 2 15-7 22-27 21H24C7 100-2 87 2 71 6 55 18 51 16 35 14 19 23 9 40 3Z"/></svg>'
+  +'<svg class="pubHeroWave" viewBox="0 0 1440 64" preserveAspectRatio="none" focusable="false"><path d="M0 40C240 6 430 8 650 30s430 32 790-2V64H0Z"/></svg>'
+  +'</div>'
+  +'<div class="pubHeroIn'+(window.sbZuriShown?"":" pubHeroEnter")+'">'
+  +'<div class="pubHeroText"><svg class="pubHeroSpark" viewBox="0 0 30 28" aria-hidden="true" focusable="false"><path d="M3 19l9 3.5M9 6l6 8.5M21 2l1 9.5"/></svg>'
+  +'<h1 id="pub-hero-title">Pequenas turmas, grandes idiomas.</h1>'
+  +'<p class="pubLead">Inglês e espanhol online, ao vivo e em turmas pequenas.</p>'
+  +'<div class="pubCta"><button type="button" class="pubBtn pubBtnLg" onclick="scrollToEnrollForm()">Agendar aula experimental gratuita</button>'
   +'<small>A escola chama no WhatsApp para agendar.</small></div></div>'
-  +'<div class="pubPlate'+(window.sbZuriShown?"":" pubZuriIn")+'"><img src="/zuri-boas-vindas.webp" alt="Zuri, mascote da SB Kids, acenando" fetchpriority="high"></div>'
-  +'</section>'
+  +'<div class="pubHeroArt"><div class="pubHeroFig"><img src="/zuri-hero-final.webp" alt="Zuri, mascote da SB Idiomas, segurando um livro aberto" width="1116" height="1259" fetchpriority="high">'
+  +'<svg class="pubHeroStar pubHeroStar1" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 0C12.9 6.6 17.4 11.1 24 12 17.4 12.9 12.9 17.4 12 24 11.1 17.4 6.6 12.9 0 12 6.6 11.1 11.1 6.6 12 0Z"/></svg>'
+  +'<svg class="pubHeroStar pubHeroStar2" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 0C12.9 6.6 17.4 11.1 24 12 17.4 12.9 12.9 17.4 12 24 11.1 17.4 6.6 12.9 0 12 6.6 11.1 11.1 6.6 12 0Z"/></svg>'
+  +'<svg class="pubHeroStar pubHeroStar3" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 0C12.9 6.6 17.4 11.1 24 12 17.4 12.9 12.9 17.4 12 24 11.1 17.4 6.6 12.9 0 12 6.6 11.1 11.1 6.6 12 0Z"/></svg>'
+  +'</div></div>'
+  +'</div></section>'
   +'<section class="pubAud" id="publicos"><div class="pubInner">'
   +'<div class="pubSecHead"><h2>Para quem é</h2><p>Escolha quem vai aprender. A aula experimental é gratuita para todos.</p></div>'
   +rows.map(function(r){
@@ -10616,15 +10626,7 @@ body:has(.pubPage) .wrap#app{max-width:1200px;margin:0 auto!important;padding-bo
 .pubBtn{border:0;border-radius:999px;background:var(--pRoxo);color:#fff;font:600 16px/1 Inter,system-ui,sans-serif;padding:15px 22px;cursor:pointer;white-space:nowrap;transition:transform .14s var(--pEase),background-color .15s ease}
 .pubBtn:active{transform:scale(.97)}
 @media(hover:hover) and (pointer:fine){.pubBtn:hover{background:var(--pRoxo2)}}
-.pubBtnLg{padding:18px 26px}
 /* Hero */
-.pubHero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.9fr);gap:40px;align-items:end;padding-top:56px}
-.pubHero h1{font:650 clamp(56px,8.4vw,120px)/.92 var(--pSerif)!important;letter-spacing:-.035em;margin:0 0 32px;text-wrap:balance}
-.pubLead{font-size:21px;line-height:1.5;color:var(--pTinta2);margin:0 0 32px;max-width:30ch}
-.pubCta{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:72px}
-.pubCta small{color:var(--pTinta2);font-size:15px;line-height:1.4;max-width:24ch}
-.pubPlate{position:relative;background:var(--pLav);border-radius:32px 32px 0 0;height:420px}
-.pubPlate img{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);height:458px;width:auto;max-width:none}
 /* Públicos: faixa branca de ponta a ponta */
 .pubAud{background:#fff;margin:0 calc(50% - 50vw);padding:96px 0 40px}
 .pubInner{width:min(1176px,calc(100vw - 24px));margin:0 auto}
@@ -10667,12 +10669,6 @@ body:has(.pubPage) .wrap#app{max-width:1200px;margin:0 auto!important;padding-bo
 .pubFootRow button{border:0;background:none;color:var(--pLav);font:500 16px/1 Inter,system-ui,sans-serif;cursor:pointer;padding:6px 0}
 .pubFootRow .pubFootBtn{margin-left:auto;background:#fff;color:var(--pRoxo2);border-radius:999px;padding:15px 22px;font-weight:600}
 @media(max-width:820px){
- .pubHero{grid-template-columns:1fr;gap:0;padding-top:28px}
- .pubHero h1{font-size:58px!important;margin-bottom:20px}
- .pubLead{font-size:18px;margin-bottom:24px}
- .pubCta{margin-bottom:40px}.pubBtnLg{width:100%;justify-content:center}
- .pubPlate{height:290px;margin:0 calc(50% - 50vw);border-radius:28px 28px 0 0}
- .pubPlate img{height:330px;bottom:16px}
  .pubAud{padding:64px 0 24px}
  .pubSecHead{display:block}.pubSecHead p{margin-top:12px}
  .pubRow,.pubRowKids{grid-template-columns:1fr;gap:10px;padding:26px 0}
@@ -10806,9 +10802,6 @@ html[data-theme="violeta"] body .btn.dangerGhost,html[data-theme="grafite"] body
 .pubPage p,.pubPage li,.pubPage small,.pubPage span,.pubPage button,.pubPage label{letter-spacing:0}
 .pubPage b,.pubPage strong{font-weight:600}
 /* A) título do hero */
-.pubHero h1{font:500 clamp(44px,5.6vw,72px)/1.04 Fraunces,Georgia,serif!important;letter-spacing:-.03em;max-width:12ch;margin:0 0 24px}
-.pubLead{font-size:18px;line-height:1.55;margin:0 0 32px}
-.pubCta small{font-size:13px;line-height:1.5}
 /* E) um tamanho para todos os títulos de seção */
 .pubSecHead h2,.pubWhy h2,.pubHow h2,.pubPage .enrollFormHead h2,.pubPage .showcaseSection:has(.faqList)>h2{font:500 44px/1.08 Fraunces,Georgia,serif!important;letter-spacing:-.02em}
 .pubPage .enrollFormHead p,.pubPage .sectionIntro{font-size:15px;font-weight:400;margin:8px auto 0}
@@ -10831,7 +10824,6 @@ html[data-theme="violeta"] body .btn.dangerGhost,html[data-theme="grafite"] body
 body:has(.pubPage)>#sbA11yBtn,body:has(.pubPage) .waFloat{width:44px!important;height:44px!important;box-shadow:0 2px 8px rgba(36,21,54,.14)!important}
 body:has(.pubPage) .waFloat svg,body:has(.pubPage)>#sbA11yBtn svg{width:22px!important;height:22px!important}
 @media(max-width:820px){
- .pubHero h1{font-size:44px!important;max-width:none}
  .pubSecHead h2,.pubWhy h2,.pubHow h2,.pubPage .enrollFormHead h2,.pubPage .showcaseSection:has(.faqList)>h2{font-size:32px!important}
  .pubRowTitle{font-size:32px}
 }
@@ -10946,6 +10938,84 @@ body:has(.pubPage) .wrap#app{padding-top:0!important}
  .pubTop .pubBtn:active,.pubMenuBtn:active,.pubMenuLogin:active,.pubTop .pubLogin:active{transform:none}
 }
 </style>
+<style id="etapa03-hero">
+/* Etapa 03 — Hero (Design System v1.0 + ETAPA_03_HERO.md).
+   Escopo: só .pubHero e descendentes. Faixa de ponta a ponta, conteúdo
+   alinhado ao cabeçalho (mesmo contêiner de 1280px e mesmas margens).
+   Formas orgânicas só decorativas, atrás do conteúdo; o recorte (overflow)
+   fica apenas na camada decorativa. */
+.pubPage .pubHero{position:relative;isolation:isolate;display:block;margin:0 calc(50% - 50vw);padding:0;background:var(--ds-bg)}
+.pubHeroDeco{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.pubHeroDeco svg{position:absolute;display:block}
+.pubHeroBlob{fill:var(--ds-primary-100)}
+.pubHeroWave{fill:var(--ds-primary-200,#E0CDF9)}
+.pubHeroDeco .pubHeroBlob{right:-12%;top:6%;bottom:-6%;width:66%}
+.pubHeroDeco .pubHeroWave{left:0;bottom:0;width:100%;height:56px}
+
+.pubHeroIn{box-sizing:border-box;max-width:calc(1280px + 2 * var(--pub-top-pad));margin:0 auto;padding:32px var(--pub-top-pad);display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:center}
+.pubHeroText{min-width:0}
+
+.pubPage .pubHero h1{font:700 clamp(32px,calc(1.25vw + 28px),36px)/1.12 var(--ds-font-serif)!important;letter-spacing:-.02em;color:var(--ds-text)!important;margin:0 0 24px;max-width:none;text-wrap:balance;overflow-wrap:break-word}
+.pubHero .pubLead{font:400 16px/1.55 var(--ds-font-sans);color:var(--ds-text-2);margin:0 0 24px;max-width:32em;text-wrap:pretty}
+.pubHero .pubCta{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin:0}
+.pubHero .pubCta small{font:400 13px/1.5 var(--ds-font-sans);color:var(--ds-text-2);max-width:none}
+
+/* CTA: pill #6924D9, quebra linha se faltar espaço (nunca corta) */
+.pubHero .pubBtnLg{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:48px;max-width:100%;padding:12px 24px;border:0;border-radius:var(--ds-radius-pill);background:var(--ds-primary-600);color:#fff;font:600 15px/1.25 var(--ds-font-sans);text-align:center;white-space:normal;cursor:pointer;transition:transform .14s var(--ds-ease-out),background-color .15s ease}
+.pubHero .pubBtnLg:focus-visible{outline:3px solid var(--ds-primary-600)!important;outline-offset:3px!important}
+.pubHero .pubBtnLg:active{transform:scale(.97)}
+@media(hover:hover) and (pointer:fine){.pubHero .pubBtnLg:hover{background:var(--ds-primary-700)}}
+
+/* Zuri: arquivo 1116×1259, sem ampliar além do tamanho original */
+.pubHeroArt{min-width:0;display:flex;justify-content:center}
+.pubHeroFig{position:relative;width:min(100%,350px)}
+.pubHeroFig img{display:block;width:100%;height:auto;object-fit:contain}
+/* Decoração (Etapa 03, refinamento 1): só SVG, cores da paleta, sem animação,
+   aria-hidden e sem clique. Estrelas em % da imagem, dentro das áreas
+   transparentes ao redor da Zuri (nunca sobre ela). */
+.pubHeroText{position:relative}
+.pubHeroSpark{position:absolute;left:-17px;top:-19px;width:16px;height:15px;pointer-events:none;overflow:visible}
+.pubHeroSpark path{fill:none;stroke:var(--ds-primary-600);stroke-width:3;stroke-linecap:round}
+.pubHeroStar{position:absolute;display:block;pointer-events:none;aspect-ratio:1}
+.pubHeroStar1{left:5%;top:19%;width:6%;fill:var(--ds-primary-500,#8547E8)}
+.pubHeroStar2{left:90%;top:41%;width:5.5%;fill:var(--ds-primary-600)}
+.pubHeroStar3{left:91%;top:66%;width:4%;fill:var(--ds-primary-400,#A477EF)}
+.pubHeroIn.pubHeroEnter .pubHeroArt img{animation:pubHeroZuriIn .42s cubic-bezier(.23,1,.32,1) .12s both}
+@keyframes pubHeroZuriIn{from{opacity:0;transform:translateY(14px) scale(.98)}}
+
+/* celular (até 639): uma coluna, CTA antes da imagem, botão na largura toda */
+@media(max-width:639px){
+ .pubHero .pubCta{align-items:stretch}
+ .pubHero .pubBtnLg{width:100%}
+ .pubHeroDeco .pubHeroBlob{left:-30%;right:auto;top:auto;bottom:-4%;width:160%;height:58%}
+ .pubHeroDeco .pubHeroWave{height:40px}
+}
+/* tablet (640–1023): duas colunas iguais */
+@media(min-width:640px){
+ .pubHeroIn{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;padding-block:clamp(32px,calc(4.18vw + 5.2px),48px)}
+ .pubPage .pubHero h1{font-size:clamp(32px,calc(2.089vw + 18.63px),40px)!important;line-height:1.1}
+ .pubHero .pubLead{font-size:16px}
+ .pubHeroFig{width:100%;max-width:500px}
+ .pubHeroSpark{left:-26px;top:-24px;width:22px;height:20px}
+}
+/* desktop (a partir de 1024) */
+@media(min-width:1024px){
+ .pubHeroIn{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:48px;padding-block:clamp(48px,calc(3.85vw + 8.6px),64px)}
+ /* 56px a partir de 1200; entre 1024 e 1199 reduz até 48px para o título caber em 2 linhas */
+ .pubPage .pubHero h1{font-size:clamp(48px,calc(4.545vw + 1.45px),56px)!important;line-height:1.08}
+ .pubHero .pubLead{font-size:18px;margin-bottom:32px}
+ .pubHero .pubBtnLg{font-size:16px}
+ .pubHeroSpark{left:-38px;top:-30px;width:30px;height:28px}
+ .pubHeroDeco .pubHeroBlob{right:-6%;top:5%;bottom:-8%;width:60%}
+ .pubHeroDeco .pubHeroWave{height:64px}
+}
+@media(prefers-reduced-motion:reduce){
+ .pubHeroIn.pubHeroEnter .pubHeroArt img{animation:none!important}
+ .pubHero .pubBtnLg{transition:none}.pubHero .pubBtnLg:active{transform:none}
+}
+html.a11y-motion .pubHeroIn.pubHeroEnter .pubHeroArt img{animation:none!important}
+</style>
+
 
 </body>
 </html>
