@@ -1737,7 +1737,7 @@ function legalAcceptHTML(){
   +'<button type="button" class="legalInlineLink" onclick="openLegalDoc(\'termos\')">Termos de Uso</button> '
   +'<label for="legal-accept">e a</label> '
   +'<button type="button" class="legalInlineLink" onclick="openLegalDoc(\'privacidade\')">Política de Privacidade</button>.'
-  +'<span class="legalAcceptHint" id="legal-accept-hint">Marque a caixinha para liberar a entrada. O aceite fica lembrado neste aparelho.</span></span></div>';
+  +'<span class="legalAcceptHint" id="legal-accept-hint">Marque a caixinha para liberar a entrada. Guardamos neste aparelho só o necessário para manter você conectado com segurança.</span></span></div>';
 }
 /* Dois caminhos da entrada, grandes e claros no topo do cartão:
    quem já é aluno entra (caminho principal); quem chegou agora
@@ -3420,7 +3420,7 @@ var LEGAL_DOCS={
    "As aulas ao vivo <strong>não são gravadas pela escola</strong> sem aviso e combinação prévia com a turma."]},
   {icon:"",short:"Cookies",title:"Cookies e armazenamento neste aparelho",items:[
    "Usamos <strong>cookies e armazenamento local necessários</strong> para entrar na conta, manter a segurança, enviar o pedido de matrícula e lembrar sua escolha de cookies.",
-   "Preferências como <strong>tema de cores</strong> são opcionais: você pode aceitar, recusar ou configurar no aviso de cookies e mudar depois pelo botão <strong>Cookies</strong>.",
+   "Preferências como <strong>tema de cores</strong> só são guardadas quando você escolhe um tema. Para ver ou mudar suas escolhas, use o link <strong>Cookies</strong> no rodapé.",
    "Não usamos cookies de publicidade nem rastreadores de marketing."]},
   {icon:"",short:"Mudanças",title:"Mudanças nesta Política e contato",items:[
    "Esta Política pode ser atualizada quando a escola mudar a forma de tratar os dados. Mudanças importantes são avisadas no portal, com novo aceite na entrada.",
@@ -3796,6 +3796,7 @@ function showcaseHTML(){
 }
 function publicFooterHTML(){
  return '<footer class="pubFoot"><div class="pubInner"><p class="pubFootBig">Small School, Big Languages</p>'
+  +'<p class="pubFootNote">Sem cookies de publicidade. Guardamos só o necessário para entrar e manter a segurança.</p>'
   +'<div class="pubFootRow"><button type="button" onclick="openLegalDoc(\'termos\')">Termos de Uso</button>'
   +'<button type="button" onclick="openLegalDoc(\'privacidade\')">Política de Privacidade</button>'
   +'<button type="button" onclick="if(window.sbOpenCookies)sbOpenCookies()">Cookies</button>'
@@ -3918,7 +3919,7 @@ function enrollSummaryHTML(){
   +'<button type="button" class="legalInlineLink" onclick="openLegalDoc(\'termos\')">Termos de Uso</button> '
   +'<label for="enr-accept">e a</label> '
   +'<button type="button" class="legalInlineLink" onclick="openLegalDoc(\'privacidade\')">Política de Privacidade</button>.'
-  +'<span class="legalAcceptHint">Usamos seu nome e WhatsApp só para a secretaria falar com você sobre a aula experimental.</span></span></div>'
+  +'<span class="legalAcceptHint">Usamos seu nome e WhatsApp só para a secretaria falar com você sobre a aula experimental. Neste aparelho, guardamos só o necessário para o pedido funcionar.</span></span></div>'
   +turnstileHTML("matricula")
   +'<button class="btn enrollContinue'+(enrollBusy?" btnProgress":"")+'" type="submit" '+(enrollBusy?'disabled aria-busy="true"':"")+">"
   +(enrollBusy?"Enviando…":"Quero minha aula grátis no WhatsApp")+"</button>";
@@ -9210,6 +9211,7 @@ function themeCardHTML(){
 async function setTheme(id){
  var t=themeById(id);if(!t)return;
  applyTheme(t.id,true);render();
+ toast("Sua escolha de tema fica salva neste aparelho");
  if(!sb||!me)return;
  try{
   var r=await sb.from("profiles").update({theme:t.id}).eq("id",me.id).select("id,display_name,institutional_email,photo_path,created_at,theme").single();
@@ -10195,7 +10197,7 @@ function show(configuring){
  };
 }
 window.sbCookieConsent=read();
-if(!window.sbCookieConsent)show(false);
+/* Sem aviso automático: o site só guarda o necessário. A janela abre pelo link "Cookies". */
 })();
 </script>
 
@@ -10769,6 +10771,9 @@ body:has(.pubPage) .waFloat svg,body:has(.pubPage)>#sbA11yBtn svg{width:22px!imp
  .pubRowTitle{font-size:32px}
  .pubRight .pubBtn{padding:8px 16px}
 }
+</style>
+<style id="cookies-rodape-2026-12-21">
+.pubFootNote{margin:0 0 20px;color:#EDE9FE!important;font-size:15px;line-height:1.5;max-width:60ch}
 </style>
 </body>
 </html>
