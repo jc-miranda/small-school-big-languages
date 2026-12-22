@@ -1,0 +1,117 @@
+# SB Idiomas — Design System v1.0
+
+**Status:** aprovado pelo responsável do projeto em 22/12/2026.
+
+## 1. Propósito e governança
+
+Referência visual para Small School, Big Languages. A identidade deve ser acolhedora, educacional, divertida sem infantilização excessiva, moderna e inclusiva. A proposta visual enviada pelo responsável é a referência de direção artística.
+
+ChatGPT responde pela direção visual e UX/UI; Claude pela implementação; o responsável aprova as decisões. Não alterar fluxos, regras de negócio, rotas ou funcionalidades existentes sem autorização. Não inventar professores, alunos, depoimentos, funcionalidades ou garantias de fluência. Auditar os componentes e tokens existentes antes de aplicar mudanças. Este documento não autoriza uma reformulação global imediata.
+
+## 2. Cores
+
+| Token | HEX |
+|---|---|
+| Primary 900 | #281343 |
+| Primary 800 | #45158A |
+| Primary 700 | #5819B5 |
+| Primary 600 | #6924D9 |
+| Primary 500 | #8547E8 |
+| Primary 400 | #A477EF |
+| Primary 300 | #C6A5F5 |
+| Primary 200 | #E0CDF9 |
+| Primary 100 | #EFE5FC |
+| Background | #FAF8FD |
+| Surface | #FFFFFF |
+| Surface Lilac | #EFE5FC |
+| Text Primary | #281343 |
+| Text Secondary | #62566F |
+| Border | #DED3EA |
+| Success | #15803D |
+| Warning | #A16207 |
+| Error | #B91C1C |
+| Info | #2563EB |
+
+Primary 600 é a cor de ações principais; Primary 800 para destaques e ícones; Primary 900 para títulos e rodapé. Cores funcionais não substituem a identidade roxa. Validar contraste de cada combinação; não usar somente cor para comunicar estados.
+
+## 3. Tipografia
+
+Fraunces para títulos institucionais, com fallback Georgia, serif. Inter para textos, menus, botões, formulários e interfaces administrativas, com fallback Arial, sans-serif.
+
+| Token | Desktop | Mobile | Peso |
+|---|---:|---:|---:|
+| Display | 64px | 40px | 700 |
+| H1 | 56px | 36px | 700 |
+| H2 | 40px | 30px | 700 |
+| H3 | 28px | 24px | 600 |
+| H4 | 22px | 20px | 600 |
+| Body Large | 18px | 18px | 400 |
+| Body | 16px | 16px | 400 |
+| Body Small | 14px | 14px | 400 |
+| Caption | 12px | 12px | 500 |
+
+Usar Inter 500/600 para controles e 400 para texto corrido. Evitar truncar conteúdo essencial.
+
+## 4. Espaçamentos e layout
+
+Escala: 4, 8, 12, 16, 24, 32, 48, 64, 80, 96 px. Ícone/texto: 8px; elementos relacionados: 12px; campos: 16px; padding e gap de cards: 24px; título/conteúdo: 32px; seções mobile: 48px; desktop: 80px. Largura máxima de conteúdo recomendada: 1280px; margens laterais desktop: 48–64px; mobile: 20px. Ajustar sem gerar rolagem horizontal.
+
+Raios: pequeno 8px, médio 12px, grande 24px, pill 999px. Sombras suaves e discretas.
+
+## 5. Componentes
+
+- Botão primário: fundo #6924D9, texto branco, pill, altura mínima 48px.
+- Secundário: contorno e texto #6924D9, fundo transparente ou branco, pill.
+- Terciário: fundo #EFE5FC, texto #45158A.
+- Desabilitado: fundo #E7E1ED, texto #857A91; comportamento realmente desabilitado.
+- Campos: fundo branco, borda #DED3EA, raio 12px; foco com borda 2px #6924D9; rótulo persistente; erro com mensagem textual. Ajustar borda padrão se necessário para contraste não textual.
+- Cards: fundo branco ou lilás suave, raio 24px, padding 24px; borda discreta quando necessária. Cards de curso com dimensões consistentes.
+- Iconografia: Lucide Icons, família consistente; ícones decorativos não substituem rótulos essenciais.
+- Estados de hover, foco, pressionado, carregamento e erro devem ser definidos na especificação de cada componente antes da implementação.
+
+## 6. Zuri
+
+Preservar características originais: proporções, rosto, cores, expressões e personalidade. Não substituir por mascotes genéricas. Preferir ativos oficiais existentes, WebP ou PNG transparente quando disponíveis.
+
+| Contexto | Presença |
+|---|---|
+| Home / SB Kids | Alta |
+| SB Teens / SB Adults | Moderada |
+| Login / matrícula | Discreta |
+| Administração | Mínima |
+| Incentivo | Contextual |
+
+Kids: curiosidade e aventura; Teens: cotidiano e estudo; Adults: comunicação e tecnologia. Novas poses dependem de aprovação visual.
+
+## 7. Responsividade
+
+| Faixa | Largura |
+|---|---|
+| Mobile | até 639px |
+| Tablet | 640–1023px |
+| Desktop | 1024–1439px |
+| Desktop amplo | a partir de 1440px |
+
+Home: menu horizontal desktop e hambúrguer mobile; hero duas colunas desktop/tablet e vertical mobile; cursos 3/2/1 colunas; diferenciais 3/2/2; metodologia horizontal/grid/vertical; inscrição e FAQ lado a lado no desktop e empilhados nos demais. Validar breakpoints contra a estrutura atual antes de alterar código.
+
+## 8. Acessibilidade
+
+Meta WCAG AA: contraste textual de 4,5:1 para texto normal e 3:1 para texto grande; contraste não textual de 3:1 quando aplicável. Navegação por teclado, foco visível, semântica, textos alternativos adequados, áreas de toque de pelo menos 44×44px como padrão do projeto, respeito a movimento reduzido. Testar zoom, reflow e estados de interação. A aprovação visual não constitui certificação de conformidade.
+
+## 9. Fluxo de trabalho
+
+1. Design System (aprovado conceitualmente).
+2. Cabeçalho e navegação.
+3. Hero.
+4. Cursos.
+5. Diferenciais e metodologia.
+6. Institucional.
+7. Inscrição, FAQ e rodapé.
+8. Validação responsiva integral da home.
+9. Páginas internas e área do aluno.
+
+Cada etapa: análise atual → proposta → aprovação → implementação pelo Claude → capturas desktop/tablet/mobile → auditoria visual → aprovação final. Preservar acesso à área do aluno, matrícula e demais funcionalidades existentes.
+
+## 10. Pendências de verificação
+
+A aparência atual do site publicado e os tokens efetivamente existentes no código ainda não foram validados. As cores e fontes são decisões de design aprovadas, não uma extração certificada da identidade anterior. Validar ativos originais da Zuri, fontes carregadas, compatibilidade dos breakpoints e contraste antes de implementar. Não iniciar mudanças globais apenas com este documento.
