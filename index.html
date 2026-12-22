@@ -3847,11 +3847,16 @@ function showcaseHTML(){
   +'<svg class="pubHeroWave" viewBox="0 0 1440 64" preserveAspectRatio="none" focusable="false"><path d="M0 40C240 6 430 8 650 30s430 32 790-2V64H0Z"/></svg>'
   +'</div>'
   +'<div class="pubHeroIn'+(window.sbZuriShown?"":" pubHeroEnter")+'">'
-  +'<div class="pubHeroText"><h1 id="pub-hero-title">Pequenas turmas, grandes idiomas.</h1>'
+  +'<div class="pubHeroText"><svg class="pubHeroSpark" viewBox="0 0 30 28" aria-hidden="true" focusable="false"><path d="M3 19l9 3.5M9 6l6 8.5M21 2l1 9.5"/></svg>'
+  +'<h1 id="pub-hero-title">Pequenas turmas, grandes idiomas.</h1>'
   +'<p class="pubLead">Inglês e espanhol online, ao vivo e em turmas pequenas.</p>'
   +'<div class="pubCta"><button type="button" class="pubBtn pubBtnLg" onclick="scrollToEnrollForm()">Agendar aula experimental gratuita</button>'
   +'<small>A escola chama no WhatsApp para agendar.</small></div></div>'
-  +'<div class="pubHeroArt"><img src="/zuri-hero-final.webp" alt="Zuri, mascote da SB Idiomas, segurando um livro aberto" width="1116" height="1259" fetchpriority="high"></div>'
+  +'<div class="pubHeroArt"><div class="pubHeroFig"><img src="/zuri-hero-final.webp" alt="Zuri, mascote da SB Idiomas, segurando um livro aberto" width="1116" height="1259" fetchpriority="high">'
+  +'<svg class="pubHeroStar pubHeroStar1" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 0C12.9 6.6 17.4 11.1 24 12 17.4 12.9 12.9 17.4 12 24 11.1 17.4 6.6 12.9 0 12 6.6 11.1 11.1 6.6 12 0Z"/></svg>'
+  +'<svg class="pubHeroStar pubHeroStar2" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 0C12.9 6.6 17.4 11.1 24 12 17.4 12.9 12.9 17.4 12 24 11.1 17.4 6.6 12.9 0 12 6.6 11.1 11.1 6.6 12 0Z"/></svg>'
+  +'<svg class="pubHeroStar pubHeroStar3" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 0C12.9 6.6 17.4 11.1 24 12 17.4 12.9 12.9 17.4 12 24 11.1 17.4 6.6 12.9 0 12 6.6 11.1 11.1 6.6 12 0Z"/></svg>'
+  +'</div></div>'
   +'</div></section>'
   +'<section class="pubAud" id="publicos"><div class="pubInner">'
   +'<div class="pubSecHead"><h2>Para quem é</h2><p>Escolha quem vai aprender. A aula experimental é gratuita para todos.</p></div>'
@@ -10963,7 +10968,18 @@ body:has(.pubPage) .wrap#app{padding-top:0!important}
 
 /* Zuri: arquivo 1116×1259, sem ampliar além do tamanho original */
 .pubHeroArt{min-width:0;display:flex;justify-content:center}
-.pubHeroArt img{display:block;width:min(100%,350px);height:auto;object-fit:contain}
+.pubHeroFig{position:relative;width:min(100%,350px)}
+.pubHeroFig img{display:block;width:100%;height:auto;object-fit:contain}
+/* Decoração (Etapa 03, refinamento 1): só SVG, cores da paleta, sem animação,
+   aria-hidden e sem clique. Estrelas em % da imagem, dentro das áreas
+   transparentes ao redor da Zuri (nunca sobre ela). */
+.pubHeroText{position:relative}
+.pubHeroSpark{position:absolute;left:-17px;top:-19px;width:16px;height:15px;pointer-events:none;overflow:visible}
+.pubHeroSpark path{fill:none;stroke:var(--ds-primary-600);stroke-width:3;stroke-linecap:round}
+.pubHeroStar{position:absolute;display:block;pointer-events:none;aspect-ratio:1}
+.pubHeroStar1{left:5%;top:19%;width:6%;fill:var(--ds-primary-500,#8547E8)}
+.pubHeroStar2{left:90%;top:41%;width:5.5%;fill:var(--ds-primary-600)}
+.pubHeroStar3{left:91%;top:66%;width:4%;fill:var(--ds-primary-400,#A477EF)}
 .pubHeroIn.pubHeroEnter .pubHeroArt img{animation:pubHeroZuriIn .42s cubic-bezier(.23,1,.32,1) .12s both}
 @keyframes pubHeroZuriIn{from{opacity:0;transform:translateY(14px) scale(.98)}}
 
@@ -10979,7 +10995,8 @@ body:has(.pubPage) .wrap#app{padding-top:0!important}
  .pubHeroIn{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;padding-block:clamp(32px,calc(4.18vw + 5.2px),48px)}
  .pubPage .pubHero h1{font-size:clamp(32px,calc(2.089vw + 18.63px),40px)!important;line-height:1.1}
  .pubHero .pubLead{font-size:16px}
- .pubHeroArt img{width:100%;max-width:500px}
+ .pubHeroFig{width:100%;max-width:500px}
+ .pubHeroSpark{left:-26px;top:-24px;width:22px;height:20px}
 }
 /* desktop (a partir de 1024) */
 @media(min-width:1024px){
@@ -10988,6 +11005,7 @@ body:has(.pubPage) .wrap#app{padding-top:0!important}
  .pubPage .pubHero h1{font-size:clamp(48px,calc(4.545vw + 1.45px),56px)!important;line-height:1.08}
  .pubHero .pubLead{font-size:18px;margin-bottom:32px}
  .pubHero .pubBtnLg{font-size:16px}
+ .pubHeroSpark{left:-38px;top:-30px;width:30px;height:28px}
  .pubHeroDeco .pubHeroBlob{right:-6%;top:5%;bottom:-8%;width:60%}
  .pubHeroDeco .pubHeroWave{height:64px}
 }
