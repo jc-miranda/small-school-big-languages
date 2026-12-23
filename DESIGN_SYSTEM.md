@@ -132,6 +132,7 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
 | 06 — Conheça a SB Idiomas (institucional) | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 (versão `74bbc6394ad7`) | PR #21 (merge `6b39197`) |
 | 07.1 — Formulário de agendamento | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 (versão `e383491d2dad`, deploy `ef1bebb4`) | PR #23 (commits `9d638d4` e `4e9a3b1`; merge `9afaef7`) |
 | 07.2 — FAQ e rodapé | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 (versão `262730c54dcd`, deploy `49bfb3a1`) | PR #25 (commits `350a4b9` e `22fcebd`; merge `81e3466`) |
+| 08 — Revisão integrada e acabamento | **Implementada, aguardando validação visual** (não publicada) | PR da Etapa 08 |
 
 **Etapa 02 — o que ficou valendo**
 
@@ -266,6 +267,58 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
   - 0 bloqueios de CSP e 0 erros de JavaScript.
 
   Os serviços externos foram interceptados em todo o navegador, inclusive em novas abas: nenhuma aba nova, nenhum acesso ao WhatsApp e nenhum pedido real.
+
+**Etapa 08 — Revisão integrada e acabamento (implementada; aguardando validação visual)**
+
+- **Base:** auditoria `RELATORIO-auditoria-etapa08.md` e decisões aprovadas pela escola. Bloco CSS `etapa08-acabamento`, escopo da página pública; a tela de confirmação fica de fora.
+- **Públicos:**
+  - forma superior removida;
+  - forma inferior mantida, com máscara em degradê que zera a opacidade exatamente na base da seção, sem recorte;
+  - onda, estrelas e traço do Hero preservados.
+- **WhatsApp flutuante:** retirado temporariamente da página pública (inclusive da confirmação), por decisão da escola.
+  - `waFloatHTML()` continua no código para reativação.
+  - O WhatsApp do formulário (destino, mensagem, abertura e botão da confirmação) e o suporte da área logada não mudaram.
+- **Botão de acessibilidade público:**
+  - 44 × 44 px, fundo #FFFFFF, ícone #6924D9, borda #DED3EA, sombra suave;
+  - 16 px da esquerda e da base mais `env(safe-area-inset-*)`, independente do tema salvo;
+  - painel acima do botão, limitado à altura da tela;
+  - a linha de tema claro/escuro some só na página pública;
+  - o foco vai ao primeiro controle visível;
+  - ocultação com campo focado e com o painel de cookies preservada.
+- **Rodapé:**
+  - sem a faixa clara de 92 px nem a reserva dupla em 640 px; o #45158A vai até o fim da página;
+  - reserva inferior só para o botão de acessibilidade: 72 px + área segura, e 40 px a partir de 1440.
+- **Hero responsivo (ajuste final):**
+  - 320–639: composição vertical, H1 36 px;
+  - 640–819: vertical, H1 40 px, Zuri até 360 px;
+  - 820–1023: duas colunas, H1 40–44 px;
+  - 1024–1199: duas colunas, H1 48–56 px;
+  - a partir de 1200: duas colunas, H1 56 px;
+  - título em até 3 linhas, nunca uma palavra por linha; na composição vertical, ordem título, subtítulo, CTA, apoio e Zuri;
+  - subtítulo e apoio em #62566F;
+  - subtítulo "Aprenda idiomas online, com aulas ao vivo e em turmas pequenas.".
+- **Comunicação:**
+  - título "SB Idiomas — Small School, Big Languages" (estático e JavaScript);
+  - descrição institucional nova em meta, Open Graph, Twitter, manifesto e `llms.txt`;
+  - e-mail retirado do `llms.txt`;
+  - opções reais do formulário (inglês e espanhol) e informações do SB Kids preservadas.
+  - Etapa 08.1, nova capa oficial de compartilhamento, aprovada pela direção visual e pela escola:
+    - arquivo `pwa/og-capa-v2.jpg`, JPEG 1200 × 630 px, 195.912 bytes, SHA-256 `6aad18c5d2e08d1767ad1a422bfd80b3f116448f3c9c44dcd17a8d01d3430306`;
+    - feito a partir da arte aprovada (SHA-256 `4156f9f0…d9bac1`), com uma única correção pedida pela direção visual: o ícone redesenhado no canto superior esquerdo foi trocado pelo asset oficial do cabeçalho (`pwa/icon-512.png`), reduzido para 89 × 89 px na mesma posição, com os cantos do cabeçalho (12/44), sem IA; o resto da composição não foi editado (só a recompressão JPEG, qualidade 95, PSNR 48 dB fora da área do logotipo);
+    - publicada em `/og-capa-v2.jpg` (`deploy_pages.py`, `image/jpeg`); o nome novo evita o cache das plataformas;
+    - `og:image` e `twitter:image` apontam para ela, com textos alternativos novos;
+    - a capa anterior (`/og-capa.jpg`) continua publicada para os compartilhamentos já feitos;
+    - uso exclusivo em prévias de link.
+  - Etapa 08.2, miniatura quadrada (análise técnica aprovada):
+    - os metadados mantêm só a capa horizontal `og-capa-v2.jpg`, com uma única tag `og:image`, sem página ou URL alternativa de compartilhamento;
+    - nenhuma plataforma documenta a escolha automática da imagem pelo formato da prévia. O Open Graph só define que a primeira tag tem preferência; Facebook, WhatsApp, LinkedIn, Telegram e X não documentam o uso de uma segunda imagem para prévias compactas. Por isso uma segunda tag poderia trocar a capa horizontal sem garantia de benefício;
+    - aceita-se o recorte que cada plataforma faz nas miniaturas compactas;
+    - a capa quadrada (1200 × 1200, sem o ícone do logotipo) fica reservada para materiais institucionais, redes sociais e campanhas, fora dos metadados do site.
+- **Formulário:**
+  - sem a animação antiga de entrada;
+  - perguntas internas em H3, com aparência, `id` e foco iguais;
+  - fundo da página pública #FAF8FD contínuo.
+- **Acessibilidade:** link "Pular para o conteúdo" como primeiro elemento focalizável. Leva o foco ao título do Hero, abaixo do cabeçalho fixo.
 
 **Pendências registradas (para avaliação posterior, sem alterar o que está publicado)**
 

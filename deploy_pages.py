@@ -64,7 +64,8 @@ ASSETS = [
     ("/icon-maskable-512.png", (ROOT/"pwa/icon-maskable-512.png").read_bytes(), "image/png"),
     ("/avatar-professor.webp", (ROOT/"pwa/avatar-professor.webp").read_bytes(), "image/webp"),
     ("/avatar-aluno.webp", (ROOT/"pwa/avatar-aluno.webp").read_bytes(), "image/webp"),
-    ("/og-capa.jpg", (ROOT/"pwa/og-capa.jpg").read_bytes(), "image/jpeg"),  # só para compartilhar link
+    ("/og-capa.jpg", (ROOT/"pwa/og-capa.jpg").read_bytes(), "image/jpeg"),  # capa antiga: mantida para compartilhamentos já feitos
+    ("/og-capa-v2.jpg", (ROOT/"pwa/og-capa-v2.jpg").read_bytes(), "image/jpeg"),  # Etapa 08.1: capa oficial de compartilhamento
     ("/zuri-boas-vindas.webp", (ROOT/"pwa/zuri-boas-vindas.webp").read_bytes(), "image/webp"),
     ("/zuri-hero-final.webp", (ROOT/"pwa/zuri-hero-final.webp").read_bytes(), "image/webp"),  # Etapa 03 (Hero)
     ("/zuri-kids-final.webp", (ROOT/"pwa/zuri-kids-final.webp").read_bytes(), "image/webp"),  # Etapa 04 (públicos)
