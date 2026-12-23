@@ -31,6 +31,18 @@ o script para com código 2 sem consultar o banco):
     tabela do device-mapper (o que normalmente exige root). Partição ou arquivo
     de swap comum, ou qualquer caso que não dê para comprovar, impede a
     execução. Não existe opção para contornar;
+      * swap gerenciada pelo anfitrião de uma máquina virtual (disco virtual
+        ou arquivo de apoio fora do alcance do sistema convidado) é tratada
+        como NÃO VERIFICÁVEL e recusada. Só uma garantia formal da
+        infraestrutura, seguida de uma mudança revisada neste script, poderia
+        mudar isso;
+      * criptografia do diretório pessoal ou de outros volumes (por exemplo,
+        LUKS2 no /home) NÃO comprova a criptografia da swap e não é considerada;
+  - memória suficiente, medida a cada execução: o menor valor entre
+    MemAvailable e o que sobra no cgroup (memory.max − memory.current, em toda
+    a hierarquia) precisa ser de pelo menos SB_BACKUP_MIN_MEMORIA_MB (padrão e
+    mínimo: 160 MB). Pressão de memória alta (PSI "full avg10" ≥ 5%) também
+    impede a execução;
   - pasta de destino própria (dono = usuário atual), sem link simbólico, fora
     de repositório Git, com espaço livre mínimo;
   - nenhuma outra execução em andamento.
@@ -71,6 +83,11 @@ Arquivos
   - backup-AAAA-MM-DDTHH-MM-SSZ-<id>[-INCOMPLETO].json.age   (600)
   - <arquivo>.verificado.json: comprovante (600), só para backups completos;
     não contém dados, só hashes, contagens e as impressões das chaves.
+    O comprovante atesta que o arquivo cifrado está íntegro e foi gerado de
+    uma exportação completa. NÃO garante que a restauração funcione: isso só
+    o teste de restauração comprova.
+  - Se o processo falhar entre a criação do .age e a do comprovante, o .age
+    fica SEM comprovante: nunca é considerado válido nem entra na rotação.
   - Gravação temporária (.tmp, já cifrada) + link atômico: nunca sobrescreve.
   - Rotação DESLIGADA por padrão: nada é apagado. Com SB_BACKUP_ROTACAO=N,
     mantém os N backups .age comprovados (hash do cifrado conferido) e os N
@@ -86,6 +103,8 @@ Variáveis de ambiente
   SB_BACKUP_ROTACAO         número de backups a manter (padrão: rotação desligada).
   SB_BACKUP_MAX_RESPOSTA_MB teto de cada resposta do conector (padrão 8).
   SB_BACKUP_MIN_LIVRE_MB    espaço livre mínimo na pasta (padrão 200).
+  SB_BACKUP_MIN_MEMORIA_MB  memória mínima disponível (padrão e mínimo 160; só
+                            pode ser aumentada).
 
 Códigos de saída: 0 completo; 1 incompleto ou falha durante a exportação;
 2 condição obrigatória não atendida (nada consultado); 3 outra execução em andamento.
@@ -141,6 +160,16 @@ NAO_INCLUI = [
 PROC_SWAPS = "/proc/swaps"
 SYS_BLOCK = "/sys/block"
 DMSETUP = "/usr/sbin/dmsetup"
+# Caminhos consultados na verificação da memória.
+PROC_MEMINFO = "/proc/meminfo"
+PROC_PRESSAO = "/proc/pressure/memory"
+PROC_SELF_CGROUP = "/proc/self/cgroup"
+CGROUP_RAIZ = "/sys/fs/cgroup"
+# Pico medido nos testes (script + conector + age, dados fictícios de ~7 MB):
+# ~68–71 MB com o teto padrão de 8 MB por resposta. O mínimo exigido é mais
+# que o dobro, para cobrir variação, o processamento JSON e outros processos.
+MIN_MEMORIA_MB = 160
+PRESSAO_MAX_FULL_AVG10 = 5.0
 
 SUFIXO_ARQUIVO = ".json.age"
 SUFIXO_COMPROVANTE = ".verificado.json"
@@ -337,6 +366,9 @@ def verificar_swap():
             raise FalhaCondicao("linha de swap inesperada; proteção não comprovada")
         nome, tipo = partes[0].replace("\\040", " "), partes[1]
         if tipo != "partition":
+            if not os.path.exists(nome):
+                raise FalhaCondicao("há swap em arquivo de apoio inacessível a este sistema (gerenciada "
+                                    "externamente); a proteção não pode ser verificada")
             raise FalhaCondicao("há swap em ARQUIVO; desligue-a ou proteja-a antes do backup")
         base = os.path.basename(os.path.realpath(nome)) if nome.startswith("/dev/") else ""
         if not base or "/" in base:
@@ -353,10 +385,13 @@ def verificar_swap():
         elif re.fullmatch(r"dm-\d+", base):
             verificar_dm_crypt(base)
             dispositivos.append("dm-crypt")
+        elif re.fullmatch(r"(vd|xvd|hd)[a-z]+\d*", base):
+            raise FalhaCondicao("há swap em disco virtual (provavelmente gerenciada pelo anfitrião); "
+                                "a criptografia não pode ser verificada por este sistema")
         else:
             raise FalhaCondicao("há swap em partição de disco sem criptografia comprovada; "
                                 "desligue-a ou criptografe-a antes do backup")
-    return dispositivos or ["sem swap"]
+    return ["swap: " + (", ".join(dispositivos) or "nenhuma")]
 
 
 def verificar_dm_crypt(base):
@@ -380,6 +415,69 @@ def verificar_dm_crypt(base):
         campos = ln.split()
         if len(campos) < 5 or campos[2] != "crypt" or "null" in campos[3].lower():
             raise FalhaCondicao("a swap em device-mapper não está inteiramente cifrada; proteção não comprovada")
+
+
+def _ler(caminho):
+    with open(caminho, encoding="ascii") as f:
+        return f.read()
+
+
+def memoria_cgroup_livre():
+    """Menor folga (memory.max − memory.current) na hierarquia do cgroup v2; None se não se aplica."""
+    try:
+        linhas = _ler(PROC_SELF_CGROUP).splitlines()
+    except (OSError, UnicodeDecodeError):
+        return None
+    caminho = next((ln[3:] for ln in linhas if ln.startswith("0::")), None)
+    if caminho is None:
+        return None
+    folgas = []
+    atual = pathlib.PurePosixPath(caminho)
+    while True:
+        pasta = pathlib.Path(CGROUP_RAIZ) / str(atual).lstrip("/")
+        try:
+            maximo = _ler(pasta / "memory.max").strip()
+            usado = int(_ler(pasta / "memory.current").strip())
+            if maximo != "max":
+                folgas.append(max(0, int(maximo) - usado))
+        except (OSError, ValueError, UnicodeDecodeError):
+            pass
+        if str(atual) in ("/", ""):
+            break
+        atual = atual.parent
+    return min(folgas) if folgas else None
+
+
+def verificar_memoria():
+    """Recusa a execução se a memória disponível AGORA não for suficiente."""
+    exigido = inteiro_env("SB_BACKUP_MIN_MEMORIA_MB", MIN_MEMORIA_MB, MIN_MEMORIA_MB)
+    try:
+        disponivel = None
+        for ln in _ler(PROC_MEMINFO).splitlines():
+            if ln.startswith("MemAvailable:"):
+                disponivel = int(ln.split()[1]) * 1024
+        if disponivel is None:
+            raise ValueError
+    except (OSError, ValueError, UnicodeDecodeError, IndexError):
+        raise FalhaCondicao("não consegui medir a memória disponível") from None
+    cg = memoria_cgroup_livre()
+    efetiva = disponivel if cg is None else min(disponivel, cg)
+    efetiva_mb = efetiva // (1024 * 1024)
+    if efetiva_mb < exigido:
+        origem = "limite do cgroup" if cg is not None and cg < disponivel else "memória do sistema"
+        raise FalhaCondicao(f"memória disponível insuficiente agora ({efetiva_mb} MB; mínimo {exigido} MB; "
+                            f"medida pelo {origem})")
+    try:
+        for ln in _ler(PROC_PRESSAO).splitlines():
+            if ln.startswith("full "):
+                avg10 = float(dict(c.split("=") for c in ln.split()[1:])["avg10"])
+                if avg10 >= PRESSAO_MAX_FULL_AVG10:
+                    raise FalhaCondicao(f"pressão de memória alta agora (PSI full avg10 = {avg10:.1f}%)")
+    except FalhaCondicao:
+        raise
+    except (OSError, ValueError, KeyError, UnicodeDecodeError):
+        pass  # PSI indisponível: a verificação de MemAvailable e do cgroup continua valendo
+    return efetiva_mb
 
 
 def dentro_de_repositorio(pasta):
@@ -1049,6 +1147,12 @@ def executar(pasta, age_bin, age_versao, destinatarios, manter, limite, avisos_s
             "sha256_conteudo": cif.h_conteudo.hexdigest(), "conteudo_bytes": [cif.conteudo_ini, cif.conteudo_fim],
             "destinatarios_impressao": [impressao(d) for d in destinatarios], "age_versao": age_versao,
             "consistencia": consistencia, "contagens": contagens,
+            "observacao": ("atesta a integridade do arquivo cifrado e que a exportação terminou completa; "
+                           "não garante que a restauração funcione (só o teste de restauração comprova)"),
+            "limitacoes_consistencia": (None if consistencia.startswith("instantâneo") else
+                                        "tabelas exportadas em consultas separadas (instantes diferentes); "
+                                        "páginas detectam inserções e exclusões, mas não atualizações de "
+                                        "registros já lidos"),
         })
     rot = rotacionar(pasta, completo, manter)
     eu, filhos = memoria_mb()
@@ -1057,7 +1161,7 @@ def executar(pasta, age_bin, age_versao, destinatarios, manter, limite, avisos_s
     if erros:
         print("falhas:", erros, file=sys.stderr)
     print(f"cifrado para 2 destinatários (impressões {', '.join(impressao(d) for d in destinatarios)}); "
-          f"age {age_versao}; swap: {', '.join(avisos_swap)}")
+          f"age {age_versao}; {'; '.join(avisos_swap)}")
     print(f"rotação: {'desligada' if manter is None else f'mantém {manter}'} | completos comprovados: {rot['validos']}"
           f" | apagados: {rot['apagados']} | sem comprovante (mantidos): {rot['sem_confirmacao']}"
           f" | outros arquivos de backup (mantidos): {rot['outros']}")
@@ -1076,6 +1180,7 @@ def main():
             age_bin, age_versao = localizar_age()
             destinatarios = ler_destinatarios(age_bin)
             protecao = verificar_swap()
+            memoria_ok = verificar_memoria()
             manter = inteiro_env("SB_BACKUP_ROTACAO", None, 1)
             limite = inteiro_env("SB_BACKUP_MAX_RESPOSTA_MB", MAX_RESPOSTA_MB_PADRAO, 1) * 1024 * 1024
             pasta, avisos = preparar_pasta()
@@ -1092,7 +1197,8 @@ def main():
         if trava is None:
             print("outra execução do backup está em andamento; nada foi feito", file=sys.stderr)
             return 3
-        return executar(pasta, age_bin, age_versao, destinatarios, manter, limite, protecao)
+        return executar(pasta, age_bin, age_versao, destinatarios, manter, limite,
+                        protecao + [f"memória disponível no início: {memoria_ok} MB"])
     except FalhaCripto as e:
         print(f"erro: {e}. Nenhum arquivo foi gravado e nenhum backup válido foi apagado.", file=sys.stderr)
         return 1

@@ -26,6 +26,25 @@ WRAPPER = r"""
 import importlib.util, os, resource, signal, sys
 spec = importlib.util.spec_from_file_location("bk", sys.argv[1]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
 m.PROC_SWAPS, m.SYS_BLOCK, m.DMSETUP = sys.argv[2], sys.argv[3], sys.argv[4]
+for nome, var in (("PROC_MEMINFO", "TESTE_MEMINFO"), ("PROC_PRESSAO", "TESTE_PRESSAO"),
+                  ("PROC_SELF_CGROUP", "TESTE_SELF_CGROUP"), ("CGROUP_RAIZ", "TESTE_CGROUP_RAIZ")):
+    if os.environ.get(var):
+        setattr(m, nome, os.environ[var])
+falha = os.environ.get("TESTE_FALHA")
+if falha == "memoria":  # MemoryError na 4ª leitura de resposta do conector
+    _orig, _n = m.json.loads, [0]
+    def _loads(*a, **k):
+        _n[0] += 1
+        if _n[0] == 4:
+            raise MemoryError()
+        return _orig(*a, **k)
+    m.json.loads = _loads
+elif falha == "comprovante-erro":
+    def _quebra(*a, **k):
+        raise OSError("disco falhou ao gravar o comprovante")
+    m.gravar_comprovante = _quebra
+elif falha == "comprovante-morte":
+    m.gravar_comprovante = lambda *a, **k: os._exit(137)
 if os.environ.get("TESTE_FSIZE"):
     signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
     resource.setrlimit(resource.RLIMIT_FSIZE, (int(os.environ["TESTE_FSIZE"]),) * 2)
@@ -73,6 +92,16 @@ def swap_simulada(tipo="zram"):
         linhas.append("/dev/nvme0n1p4                          partition\t7710716\t0\t-1")
     elif tipo == "arquivo":
         linhas.append("/swapfile                               file\t\t1048572\t0\t-2")
+    elif tipo == "arquivo-externo":
+        linhas.append("/var/lib/anfitriao/nao-existe.swap     file\t\t1048572\t355328\t-2")
+    elif tipo == "muse":
+        # Cenário do diagnóstico do Muse: swap de 1 GB num disco virtual do anfitrião,
+        # com o /home em LUKS2 (dm-crypt legítimo), que NÃO protege a swap.
+        linhas.append("/dev/vdb                                partition\t1048572\t355328\t-2")
+        (blk / "dm-0" / "dm").mkdir(parents=True)
+        (blk / "dm-0" / "dm" / "uuid").write_text("CRYPT-LUKS2-0123456789abcdef-home\n")
+        (blk / "dm-0" / "dm" / "name").write_text("home\n")
+        dmsetup.write_text("#!/bin/sh\necho '0 2097144 crypt aes-xts-plain64 :64:logon:cryptsetup:x 0 253:0 4096'\n")
     elif tipo.startswith("dm"):
         linhas.append("/dev/dm-0                               partition\t1048572\t0\t-2")
         (blk / "dm-0" / "dm").mkdir(parents=True)
@@ -88,6 +117,23 @@ def swap_simulada(tipo="zram"):
 
 
 SWAP_OK = swap_simulada("zram")
+
+
+def memoria_simulada(disponivel_mb=4000, full_avg10=0.0, cg_max=None, cg_atual=0):
+    base = pathlib.Path(tempfile.mkdtemp(prefix="mem-", dir=RAIZ))
+    (base / "meminfo").write_text(f"MemTotal:  8000000 kB\nMemFree:  100000 kB\nMemAvailable:  {disponivel_mb * 1024} kB\n")
+    (base / "pressure").write_text(f"some avg10=0.00 avg60=0.00 avg300=0.00 total=1\nfull avg10={full_avg10:.2f} avg60=0.00 avg300=0.00 total=1\n")
+    (base / "self_cgroup").write_text("0::/maquina/servico\n")
+    cg = base / "cg" / "maquina" / "servico"; cg.mkdir(parents=True)
+    (cg / "memory.max").write_text("max\n"); (cg / "memory.current").write_text("1000\n")
+    pai = base / "cg" / "maquina"
+    (pai / "memory.max").write_text(("max" if cg_max is None else str(cg_max * 1024 * 1024)) + "\n")
+    (pai / "memory.current").write_text(str(cg_atual * 1024 * 1024) + "\n")
+    return {"TESTE_MEMINFO": str(base / "meminfo"), "TESTE_PRESSAO": str(base / "pressure"),
+            "TESTE_SELF_CGROUP": str(base / "self_cgroup"), "TESTE_CGROUP_RAIZ": str(base / "cg")}
+
+
+MEM_OK = memoria_simulada()
 
 
 def db(extra=None, n_profiles=5):
@@ -116,6 +162,7 @@ def rodar(base, modos="", swap=SWAP_OK, dest=None, destinatarios=DEST_OK, age=No
                SB_BACKUP_MIN_LIVRE_MB="1", FAKE_DB=str(base / "db.json"), FAKE_MODE=modos,
                FAKE_STATE=str(base / "state.json"), FAKE_LOG=str(base / "chamadas.log"), TMPDIR=str(TMPDIR))
     if delay: env["FAKE_DELAY"] = str(delay)
+    env.update(MEM_OK)
     if extra_env:
         for k, v in extra_env.items():
             if v is None: env.pop(k, None)
@@ -597,6 +644,69 @@ def _():
     j = json.loads((SCRIPT.parent / ".well-known" / "ard.json").read_text(encoding="utf-8"))
     assert "email" not in json.dumps(j)
     return "inalterado por este PR"
+
+
+@teste("S1. Swap do Muse (disco virtual do anfitrião + /home em LUKS2) e arquivo externo")
+def _():
+    msgs = {}
+    for tipo, trecho in (("muse", "disco virtual"), ("arquivo-externo", "inacessível")):
+        b = cenario(); p = rodar(b, swap=swap_simulada(tipo))
+        assert p.returncode == 2 and chamadas(b) == 0 and arquivos(b / "bk") == [], (tipo, p.returncode, p.stderr)
+        assert trecho in p.stderr, (tipo, p.stderr)
+        msgs[tipo] = trecho
+    return "swap gerenciada pelo anfitrião recusada como não verificável, mesmo com o /home em LUKS2; arquivo de apoio inacessível recusado; conector nunca chamado"
+
+
+@teste("M1. Memória insuficiente, cgroup e pressão (antes do conector)")
+def _():
+    casos = {"pouca memória (120 MB)": memoria_simulada(120),
+             "cgroup com folga de 100 MB": memoria_simulada(4000, cg_max=300, cg_atual=200),
+             "pressão alta (full avg10 = 20%)": memoria_simulada(4000, full_avg10=20.0),
+             "meminfo ilegível": dict(MEM_OK, TESTE_MEMINFO=str(RAIZ / "nao-existe"))}
+    for nome, mem in casos.items():
+        b = cenario(); p = rodar(b, extra_env=mem)
+        assert p.returncode == 2 and chamadas(b) == 0 and arquivos(b / "bk") == [], (nome, p.returncode, p.stderr)
+    b = cenario(); p = rodar(b, extra_env=memoria_simulada(4000, cg_max=2000, cg_atual=100)); assert p.returncode == 0
+    b = cenario(); p = rodar(b, extra_env={"SB_BACKUP_MIN_MEMORIA_MB": "100"}); assert p.returncode == 2 and chamadas(b) == 0
+    b = cenario(); p = rodar(b, extra_env=dict(memoria_simulada(300), SB_BACKUP_MIN_MEMORIA_MB="500")); assert p.returncode == 2
+    b = cenario(); p = rodar(b, extra_env=memoria_simulada(235)); assert p.returncode == 0, p.stderr
+    return "pouca memória, cgroup apertado, pressão alta e meminfo ilegível: saída 2 sem conector; mínimo não pode ser reduzido abaixo de 160 MB, só aumentado; 235 MB (valor do Muse) passa quando medidos no momento"
+
+
+@teste("M2. Falta de memória no meio da exportação (MemoryError) e encerramento inesperado")
+def _():
+    b = cenario(); d = b / "bk"; assert rodar(b).returncode == 0; valido = {n: (d / n).read_bytes() for n in arquivos(d)}
+    p = rodar(b, extra_env={"TESTE_FALHA": "memoria"})
+    assert p.returncode == 1 and "MemoryError" in p.stderr, (p.returncode, p.stderr[-200:])
+    assert {n: (d / n).read_bytes() for n in arquivos(d)} == valido and not [n for n in arquivos(d) if n.endswith(".tmp")]
+    time.sleep(0.5); assert processos_com(str(FAKE)) == [] and processos_com(P1) == []
+    return "MemoryError durante a exportação: saída 1, nada gravado, nenhum subprocesso sobrando, válido intacto (encerramento abrupto coberto em G6)"
+
+
+@teste("I1. Falha entre o arquivo cifrado e o comprovante")
+def _():
+    out = []
+    for falha in ("comprovante-erro", "comprovante-morte"):
+        b = cenario(); d = b / "bk"
+        p = rodar(b, extra_env={"TESTE_FALHA": falha})
+        assert p.returncode in (1, 137), (falha, p.returncode)
+        ages = [n for n in arquivos(d) if n.endswith(".json.age")]
+        assert len(ages) == 1 and completos(d) == [], (falha, arquivos(d))
+        spec = importlib.util.spec_from_file_location("bk", SCRIPT); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+        assert m.comprovado(d / ages[0]) is None
+        for _ in range(3): assert rodar(b, extra_env={"SB_BACKUP_ROTACAO": "1"}).returncode == 0; time.sleep(1.05)
+        assert (d / ages[0]).exists() and len(completos(d)) == 1, arquivos(d)
+        out.append(f"{falha}: saída {p.returncode}")
+    return "; ".join(out) + " — o .age sem comprovante nunca conta como válido e nunca é apagado pela rotação"
+
+
+@teste("I2. Comprovante não promete restauração")
+def _():
+    b = cenario(); d = b / "bk"; rodar(b); c = comprovante(d, completos(d)[0])
+    assert "não garante que a restauração funcione" in c["observacao"] and c["limitacoes_consistencia"] is None
+    b = cenario(); d = b / "bk"; rodar(b, "snapfail"); c = comprovante(d, completos(d)[0])
+    assert "não atualizações" in c["limitacoes_consistencia"]
+    return "observação explícita no comprovante; limitação de consistência registrada quando não há instantâneo único"
 
 
 @teste("G12. Nada aberto no disco nem nos logs")
