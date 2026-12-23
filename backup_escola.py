@@ -12,9 +12,9 @@ do esquema public. Ficam de fora:
     Workers e segredos.
 
 Criptografia
-  - Os dados passam direto da memória para o `age`, cifrados para DOIS
-    destinatários públicos (a chave da escola e a de recuperação). Só o texto
-    cifrado toca o disco: o temporário, o arquivo final e os incompletos.
+  - Os REGISTROS ESCOLARES passam direto da memória para o `age`, cifrados para
+    DOIS destinatários públicos (a chave da escola e a de recuperação). Eles
+    só tocam o disco cifrados: no temporário, no arquivo final e nos incompletos.
   - Formato suportado: SOMENTE destinatários X25519 clássicos (age1 + 58
     caracteres). Destinatários pós-quânticos (age1pq1…), de plugins
     (age1<plugin>1…) e chaves SSH são recusados antes de qualquer consulta,
@@ -22,8 +22,27 @@ Criptografia
     por padrão, mas o age-keygen 1.4.x gera chaves pós-quânticas por padrão;
     nele, gere chaves clássicas com `age-keygen -pq=false`. O suporte
     pós-quântico pode ser avaliado numa intervenção futura e independente.
-  - Não existe caminho que grave os dados em texto aberto. Se a criptografia
+  - Não existe caminho que grave os registros em texto aberto. Se a criptografia
     falhar, nada é publicado.
+
+O que fica em TEXTO ABERTO (metadados operacionais, sem registros escolares)
+  - O comprovante <arquivo>.verificado.json (600) e o temporário dele: nome do
+    arquivo, id, data e hora, projeto, status, versão do age, impressões (12
+    caracteres do SHA-256) das duas chaves públicas, os três hashes, tamanhos,
+    nomes das tabelas e a quantidade de registros de cada uma, a descrição da
+    consistência e as tabelas paginadas.
+  - A trava .backup.lock (vazia).
+  - Os logs (stdout/stderr): nomes de arquivos de backup, nomes das tabelas,
+    contagens, categorias de erro, impressões das chaves, versão do age,
+    memória e o diagnóstico da rotação (só nomes de arquivo). Nunca registros,
+    chaves, tokens, a resposta do conector ou o stderr dos subprocessos.
+  - Contagens e nomes de tabelas são metadados (revelam, por exemplo, quantos
+    perfis existem): o comprovante e os logs também devem ficar em local
+    protegido.
+  - Fora deste script: os registros existem em texto aberto na memória do
+    script, do conector e da conexão TLS durante a exportação (por isso a
+    swap protegida é obrigatória) e, depois, sempre que a escola
+    descriptografar um backup.
   - As chaves privadas ficam só com a escola. Este script nunca lê, recebe nem
     guarda chave privada; uma linha de chave privada na configuração faz o
     script parar antes de qualquer consulta.
@@ -35,10 +54,16 @@ o script para com código 2 sem consultar o banco):
     (codificação e checksum);
   - caminhos confiáveis: a pasta de destino, o arquivo de destinatários, o
     `age`, o conector e o Python, e TODAS as pastas acima deles, precisam
-    pertencer ao usuário atual ou ao root, sem link simbólico, e não podem
-    ser graváveis por outros usuários (exceções: pasta do root com sticky
-    bit, como /tmp; pasta gravável só pelo grupo privado do próprio usuário).
-    O script nunca muda permissões de pastas acima da pasta de destino;
+    pertencer ao usuário atual ou ao root e não podem ser graváveis por outros
+    usuários (exceções: pasta do root com sticky bit, como /tmp; pasta gravável
+    só pelo grupo privado do próprio usuário). A pasta de destino e o arquivo de
+    destinatários não aceitam link simbólico em nenhum ponto do caminho. Para o
+    `age`, o conector e o Python, links são resolvidos componente por
+    componente: cada pasta percorrida (inclusive a que contém o link) é
+    validada e cada link precisa ser do usuário ou do root, de modo que links
+    do sistema (como /bin -> usr/bin) passam e links em pastas que terceiros
+    podem alterar não. O caminho real validado é o executado. O script nunca
+    muda permissões de pastas acima da pasta de destino;
   - swap comprovadamente protegida: sem swap, swap só em zram SEM
     armazenamento de apoio em disco, ou swap em dm-crypt comprovado pela
     tabela do device-mapper (o que normalmente exige root). Partição ou arquivo
@@ -277,6 +302,9 @@ ESTADO = {"etapa": "preparacao", "arquivo": None, "temporario": None, "temporari
 
 FILHOS = set()
 PID_PRINCIPAL = os.getpid()
+# Caminhos reais já validados (R40): são os executados, nunca o caminho original.
+PYTHON_EXEC = None
+CONECTOR_EXEC = None
 
 
 def _libc():
@@ -489,10 +517,50 @@ def verificar_hierarquia(caminho, nome):
                                 "de pastas acima da pasta de backup)")
 
 
+def resolver_confiavel(caminho, nome):
+    """Resolve o caminho componente por componente. Cada pasta percorrida (inclusive a que contém um
+    link simbólico) precisa ser confiável, e cada link precisa ser do usuário ou do root. Links do
+    sistema em pastas do root (como /bin -> usr/bin) passam; links em pastas que terceiros podem
+    alterar, não. Devolve o caminho real, que é o caminho usado depois."""
+    uid = os.getuid()
+    pendente = list(pathlib.PurePosixPath(os.path.abspath(caminho)).parts[1:])
+    atual, saltos = "/", 0
+    if not _pasta_confiavel(os.lstat("/"), uid):
+        raise FalhaCondicao(f"{nome}: a pasta raiz não é confiável")
+    while pendente:
+        parte = pendente.pop(0)
+        if parte in ("", "."):
+            continue
+        if parte == "..":
+            atual = os.path.dirname(atual) or "/"
+            continue
+        prox = os.path.join(atual, parte)
+        try:
+            st = os.lstat(prox)
+        except OSError:
+            raise FalhaCondicao(f"{nome} não encontrado") from None
+        if stat.S_ISLNK(st.st_mode):
+            saltos += 1
+            if saltos > 40:
+                raise FalhaCondicao(f"{nome}: links simbólicos demais no caminho")
+            if st.st_uid not in (uid, 0):
+                raise FalhaCondicao(f"{nome}: o caminho passa por um link simbólico de outro usuário")
+            alvo = os.readlink(prox)
+            if alvo.startswith("/"):
+                atual = "/"
+            pendente = [x for x in pathlib.PurePosixPath(alvo).parts if x != "/"] + pendente
+            continue
+        if pendente and not _pasta_confiavel(st, uid):
+            raise FalhaCondicao(f"{nome}: uma pasta do caminho pode ser alterada por outros usuários ou "
+                                "pertence a outro usuário (ajuste manualmente; o backup não muda permissões "
+                                "de pastas acima da pasta de backup)")
+        atual = prox
+    return atual
+
+
 def arquivo_confiavel(caminho, nome, executavel=False):
-    """Arquivo comum, do usuário ou do root, sem escrita por outros, em pastas confiáveis."""
-    real = os.path.realpath(caminho)
-    verificar_hierarquia(os.path.dirname(real), nome)
+    """Arquivo comum, do usuário ou do root, sem escrita por outros, num caminho confiável (R40)."""
+    real = resolver_confiavel(caminho, nome)
     try:
         st = os.lstat(real)
     except OSError:
@@ -984,7 +1052,8 @@ def sql(consulta, limite):
     """Executa uma consulta pelo conector; o prazo cobre escrita, leitura e fim (R35)."""
     prazo = time.monotonic() + TEMPO_CONSULTA
     try:
-        p = iniciar([sys.executable, caminho_conector(), "POST", f"/v1/projects/{REF}/database/query", "-"],
+        p = iniciar([PYTHON_EXEC or sys.executable, CONECTOR_EXEC or caminho_conector(), "POST",
+                     f"/v1/projects/{REF}/database/query", "-"],
                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     except OSError:
         raise FalhaConsulta("não consegui executar o conector com as proteções obrigatórias") from None
@@ -1204,7 +1273,7 @@ class Exportador:
 # ---------- Criptografia ----------
 
 class Cifrador:
-    """Recebe o texto em pedaços e entrega ao age; só o cifrado vai para o disco."""
+    """Recebe os registros em pedaços e entrega ao age; só o cifrado vai para o disco."""
 
     def __init__(self, age_bin, destinatarios, pasta, tmp):
         self.pasta = pasta
@@ -1378,39 +1447,51 @@ def _sha256_nome(pasta_fd, nome):
     return h.hexdigest()
 
 
+# Motivos que tornam o inventário inconfiável (impedem exclusões na rotação).
+MOTIVOS_INCONSISTENCIA = ("falha de acesso", "desapareceu durante a validação")
+
+
 def _avaliar_em(pasta_fd, nome):
-    """(dados do comprovante ou None, motivo). O motivo não traz conteúdo, só a categoria."""
+    """(dados do comprovante ou None, motivo). O motivo não traz conteúdo, só a categoria:
+    ok | sem comprovante | comprovante inválido (...) | cifrado não corresponde (...) |
+    não é arquivo comum | falha de acesso | desapareceu durante a validação."""
+    def _falha(e):
+        return None, ("desapareceu durante a validação" if isinstance(e, FileNotFoundError) else "falha de acesso")
     comp = nome + SUFIXO_COMPROVANTE
     try:
         st_arq = os.stat(nome, dir_fd=pasta_fd, follow_symlinks=False)
-    except OSError:
-        return None, "arquivo ilegível"
+    except OSError as e:
+        return _falha(e)
     try:
         st_comp = os.stat(comp, dir_fd=pasta_fd, follow_symlinks=False)
     except FileNotFoundError:
         return None, "sem comprovante"
-    except OSError:
-        return None, "comprovante ilegível"
+    except OSError as e:
+        return _falha(e)
     if not stat.S_ISREG(st_arq.st_mode) or not stat.S_ISREG(st_comp.st_mode):
         return None, "não é arquivo comum"
     try:
         with os.fdopen(os.open(comp, os.O_RDONLY | O_NOFOLLOW | O_CLOEXEC, dir_fd=pasta_fd), "rb") as f:
-            d = json.loads(f.read(65536).decode("utf-8"))
-    except (OSError, ValueError):
-        return None, "comprovante ilegível"
+            bruto = f.read(65536)
+    except OSError as e:
+        return _falha(e)
+    try:
+        d = json.loads(bruto.decode("utf-8"))
+    except ValueError:
+        return None, "comprovante inválido (JSON)"
     if not isinstance(d, dict) or d.get("formato") != FORMATO:
-        return None, "formato do comprovante"
+        return None, "comprovante inválido (formato)"
     if d.get("status") != "completo" or "INCOMPLETO" in nome:
-        return None, "status"
+        return None, "comprovante inválido (status)"
     if d.get("arquivo") != nome:
-        return None, "nome no comprovante"
+        return None, "comprovante inválido (nome)"
     if d.get("bytes_cifrado") != st_arq.st_size:
-        return None, "tamanho do cifrado"
+        return None, "cifrado não corresponde (tamanho)"
     try:
         if _sha256_nome(pasta_fd, nome) != d.get("sha256_cifrado"):
-            return None, "hash do cifrado"
-    except OSError:
-        return None, "arquivo ilegível"
+            return None, "cifrado não corresponde (hash)"
+    except OSError as e:
+        return _falha(e)
     return d, "ok"
 
 
@@ -1446,8 +1527,12 @@ def inventario(pasta, motivos=None, erros=None):
                 outros += 1
             continue
         d, motivo = _avaliar_em(pasta.fd, nome)
-        if motivos is not None and motivo not in ("ok", "sem comprovante", "status"):
+        if motivos is not None and motivo not in ("ok", "sem comprovante", "comprovante inválido (status)"):
             motivos[motivo] = motivos.get(motivo, 0) + 1
+        if motivo in MOTIVOS_INCONSISTENCIA:
+            if erros is not None:
+                erros.append(nome)  # validação interrompida por acesso: inventário inconfiável
+            continue
         if d is not None:
             validos.append((str(d.get("gerado_em", "")), nome))
         elif nome.endswith("-INCOMPLETO" + SUFIXO_ARQUIVO):
@@ -1463,20 +1548,20 @@ def nomes_backup(pasta):
 
 def rotacionar(pasta, completo_agora, manter, novo, diag):
     """Rotação com reconhecimento explícito do backup novo e conferência final independente."""
+    if manter is None:
+        # Rotação desligada (padrão): não recalcula hashes de backups antigos (R41). O backup novo já
+        # foi conferido logo depois do comprovante, em executar().
+        nomes = nomes_backup(pasta)
+        return {"desligada": True, "arquivos_age": len(nomes)}
     motivos, erros = {}, []
     validos, incompletos, sem_confirmacao, outros = inventario(pasta, motivos, erros)
     nomes_validos = sorted(n for _, n in validos)
     diag["inventario_rotacao"] = {"comprovados": nomes_validos, "incompletos": sorted(incompletos),
                                   "sem_comprovante": sorted(sem_confirmacao), "nao_consultaveis": sorted(erros),
                                   "novo_presente": novo in nomes_validos or novo in incompletos}
-    resumo = {"validos": len(validos), "apagados": 0, "sem_confirmacao": len(sem_confirmacao),
-              "outros": outros, "rejeitados": motivos}
-    if manter is None:
-        diag["selecionados"] = diag["removidos"] = []
-        return resumo
     if erros:
-        raise FalhaRotacao("inventário inconsistente (arquivos listados que não puderam ser consultados); "
-                           "nenhuma exclusão foi feita")
+        raise FalhaRotacao("inventário inconfiável antes das exclusões (arquivos que não puderam ser consultados "
+                           "ou que sumiram durante a validação); nenhuma exclusão foi feita")
     if (completo_agora and novo not in nomes_validos) or (not completo_agora and novo not in incompletos):
         raise FalhaRotacao("o backup recém-publicado não aparece no inventário (listagem desatualizada?); "
                            "nenhuma exclusão foi feita")
@@ -1484,7 +1569,8 @@ def rotacionar(pasta, completo_agora, manter, novo, diag):
     if completo_agora:
         antigos = [n for _, n in sorted(validos) if n != novo]  # o novo nunca é apagado
         selecionados += antigos[:max(0, len(validos) - manter)]
-    selecionados += [n for n in sorted(incompletos) if n != novo][:max(0, len(incompletos) - manter)]
+    sel_incompletos = [n for n in sorted(incompletos) if n != novo][:max(0, len(incompletos) - manter)]
+    selecionados += sel_incompletos
     diag["selecionados"] = selecionados
     diag["removidos"] = []
     for nome in selecionados:
@@ -1493,18 +1579,38 @@ def rotacionar(pasta, completo_agora, manter, novo, diag):
         diag["removidos"].append(nome)
         if pasta.existe(nome + SUFIXO_COMPROVANTE):
             pasta.apagar(nome + SUFIXO_COMPROVANTE)
-    # Conferência final por uma enumeração nova e independente.
-    final_validos, final_incompletos, _, _ = inventario(pasta)
+    # Conferência final por uma enumeração nova e independente (R39).
+    erros_final = []
+    final_validos, final_incompletos, final_sem, _ = inventario(pasta, None, erros_final)
     final_nomes = sorted(n for _, n in final_validos)
+    presentes = set(final_nomes) | set(final_incompletos) | set(final_sem)
     esperado = min(manter, len(validos)) if completo_agora else len(validos)
-    diag["inventario_final"] = {"comprovados": final_nomes, "incompletos": sorted(final_incompletos)}
+    esperado_incompletos = len(incompletos) - len(sel_incompletos)
+    preservados = (set(nomes_validos) | set(incompletos) | set(sem_confirmacao)) - set(selecionados)
+    diag["inventario_final"] = {"comprovados": final_nomes, "incompletos": sorted(final_incompletos),
+                                "sem_comprovante": sorted(final_sem), "nao_consultaveis": sorted(erros_final)}
     diag["retencao_efetiva"] = len(final_nomes)
     diag["retencao_esperada_nesta_execucao"] = esperado
-    if len(final_nomes) != esperado or (completo_agora and novo not in final_nomes):
-        raise FalhaRotacao(f"retenção não confirmada (esperados {esperado} backups comprovados, "
-                           f"encontrados {len(final_nomes)})")
-    resumo.update(validos=len(final_nomes), apagados=len(diag["removidos"]))
-    return resumo
+    removidos = len(diag["removidos"])
+    if erros_final:
+        raise FalhaRotacao(f"conferência final inconfiável depois das exclusões ({removidos} arquivo(s) já "
+                           "removido(s)); a retenção não pôde ser confirmada")
+    divergencias = []
+    if len(final_nomes) != esperado:
+        divergencias.append(f"comprovados: esperados {esperado}, encontrados {len(final_nomes)}")
+    if len(final_incompletos) != esperado_incompletos:
+        divergencias.append(f"incompletos: esperados {esperado_incompletos}, encontrados {len(final_incompletos)}")
+    if completo_agora and novo not in final_nomes:
+        divergencias.append("backup novo ausente")
+    if any(n in presentes for n in diag["removidos"]):
+        divergencias.append("arquivo removido ainda presente")
+    if not preservados <= presentes:
+        divergencias.append(f"{len(preservados - presentes)} arquivo(s) que deveriam ser preservados não foram encontrados")
+    if divergencias:
+        raise FalhaRotacao(f"retenção não confirmada depois das exclusões ({removidos} arquivo(s) removido(s)): "
+                           + "; ".join(divergencias))
+    return {"desligada": False, "validos": len(final_nomes), "apagados": removidos, "sem_confirmacao": len(final_sem),
+            "outros": outros, "rejeitados": motivos}
 
 
 def limpar_temporarios(pasta):
@@ -1680,6 +1786,9 @@ def executar(pasta, age_bin, age_versao, destinatarios, manter, limite, avisos_s
                            "não garante que a restauração funcione (só o teste de restauração comprova)"),
             "limitacoes_consistencia": limitacoes,
         })
+        d_novo, motivo_novo = _avaliar_em(pasta.fd, nome)
+        if d_novo is None:
+            raise FalhaCripto(f"o comprovante do backup novo não foi confirmado ({motivo_novo})")
         ESTADO["etapa"] = "comprovado"
     diag["depois_do_comprovante"] = nomes_backup(pasta)
     diag["novo_presente_depois"] = nome in diag["depois_do_comprovante"]
@@ -1694,10 +1803,13 @@ def executar(pasta, age_bin, age_versao, destinatarios, manter, limite, avisos_s
         print("falhas:", erros, file=sys.stderr)
     print(f"cifrado para 2 destinatários (impressões {', '.join(impressao(d) for d in destinatarios)}); "
           f"age {age_versao}; {'; '.join(avisos_swap)}")
-    print(f"rotação: {'desligada' if manter is None else f'mantém {manter}'} | completos comprovados: {rot['validos']}"
-          f" | apagados: {rot['apagados']} | sem comprovante (mantidos): {rot['sem_confirmacao']}"
-          f" | outros arquivos de backup (mantidos): {rot['outros']}"
-          + (f" | comprovante presente mas recusado: {rot['rejeitados']}" if rot["rejeitados"] else ""))
+    if rot["desligada"]:
+        print(f"rotação: desligada | arquivos .age na pasta: {rot['arquivos_age']} (backups antigos não são "
+              "reverificados com a rotação desligada; o novo foi conferido)")
+    else:
+        print(f"rotação: mantém {manter} | completos comprovados: {rot['validos']} | apagados: {rot['apagados']}"
+              f" | sem comprovante (mantidos): {rot['sem_confirmacao']} | outros arquivos de backup (mantidos): {rot['outros']}"
+              + (f" | comprovante presente mas recusado: {rot['rejeitados']}" if rot["rejeitados"] else ""))
     if manter is not None:
         print("diagnóstico da rotação:", json.dumps(diag, ensure_ascii=False))
     print(f"memória (pico): processo {eu} MB; maior subprocesso {filhos} MB; árvore inteira {VIGIA.pico_arvore:.1f} MB; "
@@ -1720,8 +1832,8 @@ def descrever_falha():
                 "na próxima execução; " + nada_apagado)
     if e["etapa"] == "publicado":
         if e["completo"]:
-            return (f"o arquivo cifrado {e['arquivo']} foi gravado, mas SEM comprovante: não é um backup válido "
-                    "e não entra na rotação; " + nada_apagado)
+            return (f"o arquivo cifrado {e['arquivo']} foi gravado, mas SEM comprovante válido: não é um backup "
+                    "válido e não entra na rotação; " + nada_apagado)
         return f"{e['arquivo']} é um backup INCOMPLETO cifrado (sem comprovante); " + nada_apagado
     if e["etapa"] in ("comprovado", "rotacao"):
         return (f"o backup {e['arquivo']} foi gravado{' e comprovado' if e['completo'] else ' (incompleto)'}, "
@@ -1738,8 +1850,9 @@ def main():
     try:
         try:
             endurecer_processo()
-            arquivo_confiavel(sys.executable, "o interpretador Python", executavel=True)
-            arquivo_confiavel(caminho_conector(), "o conector")
+            global PYTHON_EXEC, CONECTOR_EXEC
+            PYTHON_EXEC = arquivo_confiavel(sys.executable, "o interpretador Python", executavel=True)
+            CONECTOR_EXEC = arquivo_confiavel(caminho_conector(), "o conector")
             age_bin, age_versao = localizar_age()
             destinatarios = ler_destinatarios(age_bin)
             protecao = verificar_swap()

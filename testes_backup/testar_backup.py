@@ -89,6 +89,46 @@ elif falha == "final-divergente":
             r[0].append(("9999", "backup-2099-01-01T00-00-00Z-ffffffffffff.json.age"))
         return r
     m.inventario = _inv2
+elif falha in ("hash-negado-antigo", "desaparece-antigo"):
+    _sha = m._sha256_nome
+    def _sha_falha(fd, nome):
+        nomes = sorted(x for x in os.listdir(fd) if x.endswith(".json.age"))
+        if nomes and nome == nomes[0]:
+            raise (PermissionError if falha == "hash-negado-antigo" else FileNotFoundError)("simulado")
+        return _sha(fd, nome)
+    m._sha256_nome = _sha_falha
+elif falha == "final-erro":
+    _inv = m.inventario; _n = [0]
+    def _inv_f(pasta, *a, **k):
+        _n[0] += 1
+        r = _inv(pasta, *a, **k)
+        if _n[0] == 2 and len(a) > 1 and a[1] is not None:
+            a[1].append("backup-simulado-nao-consultavel.json.age")
+        return r
+    m.inventario = _inv_f
+elif falha == "apaga-preservado":
+    _ap2 = m.Pasta.apagar
+    def _ap_extra(self, nome):
+        _ap2(self, nome)
+        if not nome.endswith(".json.age"):
+            return  # só nas exclusões da rotação
+        orfaos = [x for x in self.listar() if x.endswith("cccccccccccc.json.age")]
+        for x in orfaos:
+            _ap2(self, x)  # some um arquivo que devia ser preservado (simulado)
+    m.Pasta.apagar = _ap_extra
+elif falha == "contar-hash":
+    _sha3 = m._sha256_nome; _c = [0]
+    def _sha_c(fd, nome):
+        _c[0] += 1
+        return _sha3(fd, nome)
+    m._sha256_nome = _sha_c
+    import atexit
+    atexit.register(lambda: print(f"[teste] cálculos de hash de backups: {_c[0]}", file=sys.stderr))
+elif falha == "comprovante-novo-invalido":
+    _g = m.gravar_comprovante
+    def _g_inv(pasta, destino, dados):
+        return _g(pasta, destino, dict(dados, sha256_cifrado="0" * 64))
+    m.gravar_comprovante = _g_inv
 elif falha == "troca-pasta":
     _desc = m.Exportador.descobrir_tabelas
     def _trocar(self):
@@ -1161,7 +1201,7 @@ def _():
     sobras = [n for n in arquivos(b / "bk") if n.endswith(".tmp")]
     assert len(sobras) == 1 and not (b / "bk" / sobras[0]).read_bytes().strip(b"\0"), "temporário com conteúdo aberto"; casos.append("tmp")
     b = cenario(); p = rodar(b, extra_env={"TESTE_FALHA": "comprovante-erro"})
-    assert "SEM comprovante: não é um backup válido" in p.stderr, p.stderr; casos.append("sem comprovante")
+    assert "SEM comprovante válido: não é um backup válido" in p.stderr, p.stderr; casos.append("sem comprovante")
     b = cenario(); p = rodar(b, "fail_table:profiles", extra_env={"TESTE_FALHA": "rotacao"})
     assert "INCOMPLETO" in p.stderr and "rotação falhou" in p.stderr, p.stderr; casos.append("incompleto + rotação")
     b = cenario(); p = rodar(b, extra_env={"TESTE_FALHA": "rotacao"})
@@ -1218,7 +1258,7 @@ def _():
         for _ in range(2): assert rodar(b).returncode == 0
         antes = completos(d)
         p = rodar(b, extra_env={"SB_BACKUP_ROTACAO": "1", "TESTE_FALHA": "lstat-falha"})
-        assert p.returncode == 1 and "inconsistente" in p.stderr and all(n in completos(d) for n in antes), p.stderr[-300:]
+        assert p.returncode == 1 and "inconfiável" in p.stderr and all(n in completos(d) for n in antes), p.stderr[-300:]
     def final_divergente():
         b = cenario(); d = b / "bk"
         for _ in range(2): assert rodar(b).returncode == 0
@@ -1245,6 +1285,117 @@ def _():
                      ("listagem desatualizada (novo ausente)", listagem_velha), ("arquivo listado sem stat", lstat_falha),
                      ("enumeração final divergente", final_divergente), ("temporário preso após o link", tmp_preso),
                      ("falha de remoção na rotação", remocao_falha)])
+
+@teste("R38. Inventário parcialmente ilegível impede exclusões; inválidos e adulterados preservados")
+def _():
+    def base(n=3):
+        b = cenario(); d = b / "bk"
+        for _ in range(n): assert rodar(b).returncode == 0; time.sleep(1.02)
+        return b, d
+    def acesso_negado():
+        b, d = base(); antes = completos(d)
+        p = rodar(b, extra_env={"SB_BACKUP_ROTACAO": "1", "TESTE_FALHA": "hash-negado-antigo"})
+        assert p.returncode == 1 and "inconfiável antes das exclusões" in p.stderr, p.stderr[-300:]
+        assert all(n in completos(d) for n in antes), "algo foi apagado"
+    def desaparece():
+        b, d = base(); antes = completos(d)
+        p = rodar(b, extra_env={"SB_BACKUP_ROTACAO": "1", "TESTE_FALHA": "desaparece-antigo"})
+        assert p.returncode == 1 and "inconfiável" in p.stderr and all(n in completos(d) for n in antes), p.stderr[-300:]
+    def adulterado_e_invalidos():
+        b, d = base(3); nomes = sorted(completos(d))
+        c0 = d / (nomes[0] + ".verificado.json"); j = json.loads(c0.read_text()); j["bytes_cifrado"] += 1; c0.write_text(json.dumps(j))
+        (d / (nomes[1] + ".verificado.json")).write_text("{ isto não é json")
+        orfao = d / "backup-2026-12-01T00-00-00Z-dddddddddddd.json.age"; orfao.write_text("age-encryption.org/v1\nsem comprovante")
+        p = rodar(b, extra_env={"SB_BACKUP_ROTACAO": "1"}); assert p.returncode == 0, p.stderr[-300:]
+        diag = diagnostico(d)
+        assert (d / nomes[0]).exists() and diag[nomes[0][:40]] == "cifrado não corresponde (tamanho)", diag
+        assert (d / nomes[1]).exists() and diag[nomes[1][:40]] == "comprovante inválido (JSON)", diag
+        assert orfao.exists() and not (d / nomes[2]).exists(), "rotação não apagou o comprovado antigo ou apagou um não comprovado"
+        return "adulterado e JSON inválido preservados e fora da conta; sem comprovante preservado; só o comprovado antigo foi apagado"
+    return subcasos([("falha de acesso na leitura", acesso_negado), ("arquivo some durante a validação", desaparece),
+                     ("adulterado, JSON inválido e sem comprovante", adulterado_e_invalidos)])
+
+
+@teste("R39. Conferência final: erros, correspondência e preservação")
+def _():
+    def preparar():
+        b = cenario(); d = b / "bk"
+        for _ in range(2): assert rodar(b).returncode == 0; time.sleep(1.02)
+        return b, d
+    def erro_final():
+        b, d = preparar()
+        p = rodar(b, extra_env={"SB_BACKUP_ROTACAO": "1", "TESTE_FALHA": "final-erro"})
+        assert p.returncode == 1 and "conferência final inconfiável depois das exclusões" in p.stderr, p.stderr[-300:]
+    def preservado_some():
+        b, d = preparar()
+        (d / "backup-2026-12-01T00-00-00Z-cccccccccccc.json.age").write_text("age-encryption.org/v1\nsem comprovante")
+        p = rodar(b, extra_env={"SB_BACKUP_ROTACAO": "1", "TESTE_FALHA": "apaga-preservado"})
+        assert p.returncode == 1 and "deveriam ser preservados" in p.stderr, p.stderr[-300:]
+    def incompletos_e_sucesso():
+        b, d = preparar()
+        for _ in range(3): assert rodar(b, "fail_all").returncode == 1
+        p = rodar(b, extra_env={"SB_BACKUP_ROTACAO": "1"}); assert p.returncode == 0, p.stderr[-300:]
+        diag = json.loads([l for l in p.stdout.splitlines() if l.startswith("diagnóstico da rotação:")][0].split(":", 1)[1])
+        assert diag["retencao_efetiva"] == 1 and len(diag["inventario_final"]["incompletos"]) == 1, diag
+        assert set(diag["removidos"]) == set(diag["selecionados"]) and len(incompletos(d)) == 1 and len(completos(d)) == 1
+        return f"selecionados = removidos ({len(diag['removidos'])}); 1 completo e 1 incompleto retidos"
+    return subcasos([("erro de consulta na enumeração final", erro_final), ("arquivo preservado some", preservado_some),
+                     ("completos, incompletos e correspondência", incompletos_e_sucesso)])
+
+
+@teste("R40. Links: cada pasta da cadeia validada; caminho real é o executado")
+def _():
+    abertos = RAIZ / "links-777"; abertos.mkdir(); os.chmod(abertos, 0o777)
+    def age_link_inseguro():
+        lnk = abertos / "age"; lnk.symlink_to(AGE)
+        b = cenario(); p = rodar(b, age=lnk); assert p.returncode == 2 and chamadas(b) == 0, (p.returncode, p.stderr[-200:])
+    def conector_link_inseguro():
+        lnk = abertos / "con.py"; lnk.symlink_to(FAKE)
+        b = cenario(); p = rodar(b, conector=lnk); assert p.returncode == 2 and chamadas(b) == 0, (p.returncode, p.stderr[-200:])
+    def link_confiavel_e_caminho_real():
+        seguro = RAIZ / "links-700"; seguro.mkdir(mode=0o700)
+        lnk = seguro / "con.py"; lnk.symlink_to(FAKE)
+        argv = RAIZ / "argv.txt"
+        b = cenario(); p = rodar(b, conector=lnk, extra_env={"FAKE_ARGV": str(argv)})
+        assert p.returncode == 0, p.stderr[-300:]
+        usados = set(argv.read_text().split())
+        assert usados == {str(FAKE)}, usados  # executou o caminho real validado, não o link
+    def link_do_sistema():
+        if not (os.path.islink("/bin") and os.lstat("/bin").st_uid == 0 and os.path.exists("/bin/" + os.path.basename(AGE))):
+            return "não aplicável (sem /bin como link do root)"
+        b = cenario(); p = rodar(b, age="/bin/" + os.path.basename(AGE)); assert p.returncode == 0, p.stderr[-300:]
+        return "/bin -> usr/bin aceito"
+    def link_de_terceiro():
+        if os.getuid() != 0:
+            return "não aplicável (só root consegue criar link de outro dono)"
+        seguro = RAIZ / "links-terceiro"; seguro.mkdir(mode=0o700)
+        lnk = seguro / "age"; lnk.symlink_to(AGE); os.lchown(lnk, 65534, 65534)
+        b = cenario(); p = rodar(b, age=lnk); assert p.returncode == 2 and chamadas(b) == 0, p.stderr[-200:]
+    return subcasos([("age por link em pasta 777", age_link_inseguro), ("conector por link em pasta 777", conector_link_inseguro),
+                     ("link em pasta confiável: executa o caminho real", link_confiavel_e_caminho_real),
+                     ("link legítimo do sistema", link_do_sistema), ("link de outro dono", link_de_terceiro)])
+
+
+@teste("R41. Rotação desligada: sem reverificar antigos; comprovante novo sempre conferido")
+def _():
+    def sem_recalcular():
+        b = cenario(); d = b / "bk"
+        for _ in range(5): assert rodar(b).returncode == 0
+        p = rodar(b, extra_env={"TESTE_FALHA": "contar-hash"}); assert p.returncode == 0, p.stderr[-300:]
+        n = int(re.search(r"cálculos de hash de backups: (\d+)", p.stderr).group(1))
+        assert n == 1, n
+        return "1 cálculo (só o novo) com 5 backups anteriores"
+    def antigos_ilegiveis():
+        b = cenario(); d = b / "bk"
+        for _ in range(2): assert rodar(b).returncode == 0; time.sleep(1.02)
+        p = rodar(b, extra_env={"TESTE_FALHA": "hash-negado-antigo"}); assert p.returncode == 0, p.stderr[-300:]
+        assert len(completos(d)) == 3
+    def novo_invalido():
+        b = cenario(); d = b / "bk"
+        p = rodar(b, extra_env={"TESTE_FALHA": "comprovante-novo-invalido"})
+        assert p.returncode == 1 and "comprovante do backup novo não foi confirmado (cifrado não corresponde (hash))" in p.stderr, p.stderr[-300:]
+    return subcasos([("sem recalcular hashes antigos", sem_recalcular), ("antigos ilegíveis não afetam", antigos_ilegiveis),
+                     ("comprovante novo inválido", novo_invalido)])
 
 
 @teste("G12. Nada aberto no disco nem nos logs")

@@ -8,6 +8,9 @@ def tem(m): return m in modos
 def alvo(prefixo):
     return {m.split(":", 1)[1] for m in modos if m.startswith(prefixo + ":")}
 
+if os.environ.get("FAKE_ARGV"):
+    with open(os.environ["FAKE_ARGV"], "a") as _f:
+        _f.write(sys.argv[0] + "\n")
 if os.environ.get("FAKE_LOG"):
     with open(os.environ["FAKE_LOG"], "a") as _f:
         _f.write("chamada\n")
