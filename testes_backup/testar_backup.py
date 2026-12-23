@@ -53,10 +53,32 @@ sys.exit(m.main())
 
 
 
-def nova_chave(nome):
+RE_X25519 = re.compile(r"^age1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{58}$")
+
+
+def keygen_tem_pq():
+    """O age-keygen 1.4+ tem a opção -pq (e gera pós-quântico por padrão); o 1.2 não tem."""
+    r = subprocess.run([KEYGEN, "--help"], capture_output=True, text=True)
+    return re.search(r"(^|\s)--?pq\b", r.stdout + r.stderr) is not None
+
+
+KEYGEN_PQ = keygen_tem_pq()
+METODO_CHAVES = "age-keygen -pq=false" if KEYGEN_PQ else "age-keygen (padrão X25519 desta versão)"
+
+
+def nova_chave(nome, classica=True):
+    """Gera uma chave DESCARTÁVEL de teste. Clássica X25519 explicitamente, conforme a versão."""
     p = RAIZ / f"{nome}.chave"
-    subprocess.run([KEYGEN, "-o", str(p)], check=True, capture_output=True)
+    cmd = [KEYGEN] + (["-pq=false"] if classica and KEYGEN_PQ else []) + ["-o", str(p)]
+    subprocess.run(cmd, check=True, capture_output=True)
     pub = subprocess.run([KEYGEN, "-y", str(p)], check=True, capture_output=True, text=True).stdout.strip()
+    if classica and not RE_X25519.match(pub) and not KEYGEN_PQ:
+        # Versão futura cujo padrão não é X25519 e cuja ajuda não cita -pq: tenta a opção explícita.
+        p.unlink()
+        subprocess.run([KEYGEN, "-pq=false", "-o", str(p)], check=True, capture_output=True)
+        pub = subprocess.run([KEYGEN, "-y", str(p)], check=True, capture_output=True, text=True).stdout.strip()
+    if classica and not RE_X25519.match(pub):
+        sys.exit(f"o age-keygen não gerou uma chave X25519 clássica com '{METODO_CHAVES}'; os testes não continuam")
     return p, pub
 
 
@@ -707,6 +729,57 @@ def _():
     b = cenario(); d = b / "bk"; rodar(b, "snapfail"); c = comprovante(d, completos(d)[0])
     assert "não atualizações" in c["limitacoes_consistencia"]
     return "observação explícita no comprovante; limitação de consistência registrada quando não há instantâneo único"
+
+
+@teste("K1. Geração explícita de chaves clássicas conforme a versão do age-keygen")
+def _():
+    for pub in (P1, P2, P3):
+        assert RE_X25519.match(pub) and not pub.startswith("age1pq"), "chave de teste não é X25519 clássica"
+    detalhe = f"método: {METODO_CHAVES}; 3 chaves descartáveis conferidas como X25519 (age1 + 58)"
+    if KEYGEN_PQ:
+        _, pq = nova_chave("k-pq-padrao", classica=False)
+        detalhe += f"; padrão desta versão gera {'pós-quântica (age1pq1…)' if pq.startswith('age1pq1') else 'outro formato'}"
+    else:
+        detalhe += "; esta versão não tem -pq (não gera pós-quântico)"
+    return detalhe
+
+
+@teste("K2. Destinatário pós-quântico recusado com mensagem específica, sem eco e sem conector")
+def _():
+    bech = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
+    sintetico = "age1pq1" + "".join(bech[(i * 7) % 32] for i in range(1950))
+    casos = {"sintético (formato age1pq1)": sintetico}
+    if KEYGEN_PQ:
+        casos["real do age-keygen (padrão)"] = nova_chave("k-pq", classica=False)[1]
+    for nome, pq in casos.items():
+        for ordem in ([P1, pq], [pq, P2]):
+            b = cenario(); p = rodar(b, destinatarios=arquivo_dest(ordem, f"pq-{len(LOGS)}"))
+            texto = p.stdout + p.stderr
+            assert p.returncode == 2 and chamadas(b) == 0 and arquivos(b / "bk") == [], (nome, p.returncode, p.stderr)
+            assert "PÓS-QUÂNTICO" in p.stderr and "SOMENTE destinatários X25519" in p.stderr, p.stderr
+            assert pq not in texto and pq[:30] not in texto, "a chave recebida foi impressa"
+    falta = "" if KEYGEN_PQ else "; com chave pós-quântica REAL: só no age-keygen 1.4+ (validação no Muse)"
+    return f"{len(casos)} variante(s) × 2 posições: saída 2, mensagem específica, chave não impressa, conector nunca chamado{falta}"
+
+
+@teste("K3. Plugin e SSH recusados como formato não suportado")
+def _():
+    casos = {"plugin": "age1yubikey1" + "q" * 60, "ssh": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeChaveDeTeste comentario"}
+    for nome, rec in casos.items():
+        b = cenario(); p = rodar(b, destinatarios=arquivo_dest([P1, rec], f"x-{nome}"))
+        assert p.returncode == 2 and chamadas(b) == 0, (nome, p.returncode, p.stderr)
+        assert "NÃO SUPORTADO" in p.stderr and rec not in p.stdout + p.stderr, p.stderr
+    return "saída 2, mensagem de formato não suportado, sem eco, sem conector"
+
+
+@teste("K4. Checksum continua validado pelo próprio age")
+def _():
+    bech = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
+    ruim = P2[:-1] + bech[(bech.index(P2[-1]) + 1) % 32]
+    assert RE_X25519.match(ruim)
+    b = cenario(); p = rodar(b, destinatarios=arquivo_dest([P1, ruim], "chk"))
+    assert p.returncode == 2 and chamadas(b) == 0 and "o age recusou o destinatário 2" in p.stderr, p.stderr
+    return "formato X25519 válido com checksum errado: recusado pelo age, antes do conector"
 
 
 @teste("G12. Nada aberto no disco nem nos logs")

@@ -15,6 +15,13 @@ Criptografia
   - Os dados passam direto da memória para o `age`, cifrados para DOIS
     destinatários públicos (a chave da escola e a de recuperação). Só o texto
     cifrado toca o disco: o temporário, o arquivo final e os incompletos.
+  - Formato suportado: SOMENTE destinatários X25519 clássicos (age1 + 58
+    caracteres). Destinatários pós-quânticos (age1pq1…), de plugins
+    (age1<plugin>1…) e chaves SSH são recusados antes de qualquer consulta,
+    sem conversão e sem alternativa. Atenção: o age-keygen 1.2.x gera X25519
+    por padrão, mas o age-keygen 1.4.x gera chaves pós-quânticas por padrão;
+    nele, gere chaves clássicas com `age-keygen -pq=false`. O suporte
+    pós-quântico pode ser avaliado numa intervenção futura e independente.
   - Não existe caminho que grave os dados em texto aberto. Se a criptografia
     falhar, nada é gravado.
   - As chaves privadas ficam só com a escola. Este script nunca lê, recebe nem
@@ -318,7 +325,7 @@ def ler_destinatarios(age_bin):
         bruto = p.read_bytes()
     except OSError:
         raise FalhaCondicao("não consegui ler o arquivo de destinatários") from None
-    if len(bruto) > 4096:
+    if len(bruto) > 16384:
         raise FalhaCondicao("arquivo de destinatários grande demais")
     try:
         texto = bruto.decode("utf-8")  # comentários podem ter acento; as chaves são conferidas em ASCII estrito abaixo
@@ -334,8 +341,18 @@ def ler_destinatarios(age_bin):
     if linhas[0] == linhas[1]:
         raise FalhaCondicao("os 2 destinatários são iguais; use duas chaves distintas")
     for i, ln in enumerate(linhas, 1):
-        if not RE_DESTINATARIO.match(ln):
-            raise FalhaCondicao(f"destinatário {i} com formato inválido")
+        if RE_DESTINATARIO.match(ln):
+            continue
+        # Nunca mostra a chave recebida; só explica o formato aceito.
+        if ln.lower().startswith("age1pq1"):
+            raise FalhaCondicao(f"destinatário {i} é PÓS-QUÂNTICO (age1pq1…): esta versão do backup aceita "
+                                "SOMENTE destinatários X25519 clássicos; gere chaves com `age-keygen -pq=false` "
+                                "(age 1.4+) ou `age-keygen` (age 1.2)")
+        if re.fullmatch(r"age1[a-z0-9]+1[a-z0-9]+", ln.lower()) or ln.startswith(("ssh-", "sk-ssh-", "ecdsa-")):
+            raise FalhaCondicao(f"destinatário {i} em formato NÃO SUPORTADO (plugin ou SSH): esta versão do backup "
+                                "aceita SOMENTE destinatários X25519 clássicos (age1…)")
+        raise FalhaCondicao(f"destinatário {i} com formato inválido: esta versão do backup aceita "
+                            "SOMENTE destinatários X25519 clássicos (age1…)")
     # Validação pelo próprio age: codificação bech32 e checksum de cada chave.
     for i, ln in enumerate(linhas, 1):
         try:
