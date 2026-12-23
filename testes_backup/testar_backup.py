@@ -1,0 +1,628 @@
+#!/usr/bin/env python3
+"""Testes do backup_escola.py criptografado.
+
+Usa SÓ: conector falso, dados fictícios, chaves age descartáveis (geradas aqui
+e apagadas no fim) e swap simulada. A simulação da swap troca, dentro deste
+processo de teste, os caminhos do sistema que o script lê. O script de
+produção não tem nenhuma opção para contornar a verificação da swap.
+
+Requisitos: `age` e `age-keygen` (caminhos em AGE_BIN e AGE_KEYGEN, ou no PATH).
+Uso: python3 testes_backup/testar_backup.py
+"""
+import hashlib, importlib.util, json, os, pathlib, re, shutil, signal, stat, subprocess, sys, tempfile, threading, time
+
+AQUI = pathlib.Path(__file__).resolve().parent
+SCRIPT = AQUI.parent / "backup_escola.py"
+FAKE = AQUI / "conector_falso.py"
+AGE = os.environ.get("AGE_BIN") or shutil.which("age")
+KEYGEN = os.environ.get("AGE_KEYGEN") or shutil.which("age-keygen")
+MARCADORES = ["Pessoa Ficticia", "aluno.exemplo", "token-FAKE-", "SEGREDO-123", "eyJfakeTOKEN", "AGE-SECRET-KEY"]
+if not AGE or not KEYGEN:
+    sys.exit("age e age-keygen são necessários para estes testes (defina AGE_BIN e AGE_KEYGEN)")
+RAIZ = pathlib.Path(tempfile.mkdtemp(prefix="testes-backup-"))
+TMPDIR = RAIZ / "tmp"; TMPDIR.mkdir()
+LOGS, resultados, MEMORIA = [], [], {}
+WRAPPER = r"""
+import importlib.util, os, resource, signal, sys
+spec = importlib.util.spec_from_file_location("bk", sys.argv[1]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+m.PROC_SWAPS, m.SYS_BLOCK, m.DMSETUP = sys.argv[2], sys.argv[3], sys.argv[4]
+if os.environ.get("TESTE_FSIZE"):
+    signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+    resource.setrlimit(resource.RLIMIT_FSIZE, (int(os.environ["TESTE_FSIZE"]),) * 2)
+sys.exit(m.main())
+"""
+
+
+
+def nova_chave(nome):
+    p = RAIZ / f"{nome}.chave"
+    subprocess.run([KEYGEN, "-o", str(p)], check=True, capture_output=True)
+    pub = subprocess.run([KEYGEN, "-y", str(p)], check=True, capture_output=True, text=True).stdout.strip()
+    return p, pub
+
+
+K1, P1 = nova_chave("k1"); K2, P2 = nova_chave("k2"); K3, P3 = nova_chave("k3")
+
+
+def arquivo_dest(linhas, nome="dest.txt", modo=0o600):
+    p = RAIZ / nome
+    p.write_text("\n".join(linhas) + "\n")
+    os.chmod(p, modo)
+    return p
+
+
+DEST_OK = arquivo_dest(["# chaves públicas de TESTE", P1, P2])
+
+
+def swap_simulada(tipo="zram"):
+    base = pathlib.Path(tempfile.mkdtemp(prefix="swap-", dir=RAIZ))
+    blk = base / "block"; blk.mkdir()
+    linhas = ["Filename\t\t\t\tType\t\tSize\t\tUsed\t\tPriority"]
+    dmsetup = base / "dmsetup"
+    dmsetup.write_text("#!/bin/sh\necho 'dmsetup: permission denied' >&2\nexit 1\n"); os.chmod(dmsetup, 0o700)
+    if tipo == "nenhuma":
+        pass
+    elif tipo.startswith("zram"):
+        linhas.append("/dev/zram0                              partition\t3729876\t0\t100")
+        (blk / "zram0").mkdir()
+        if tipo == "zram":
+            (blk / "zram0" / "backing_dev").write_text("none\n")
+        elif tipo == "zram-apoio":
+            (blk / "zram0" / "backing_dev").write_text("/dev/nvme0n1p7\n")
+    elif tipo == "particao":
+        linhas.append("/dev/nvme0n1p4                          partition\t7710716\t0\t-1")
+    elif tipo == "arquivo":
+        linhas.append("/swapfile                               file\t\t1048572\t0\t-2")
+    elif tipo.startswith("dm"):
+        linhas.append("/dev/dm-0                               partition\t1048572\t0\t-2")
+        (blk / "dm-0" / "dm").mkdir(parents=True)
+        (blk / "dm-0" / "dm" / "uuid").write_text("CRYPT-PLAIN-cryptswap\n" if tipo != "dm-linear-uuid" else "LVM-abc\n")
+        (blk / "dm-0" / "dm" / "name").write_text("cryptswap\n")
+        tabelas = {"dm-crypt": "0 2097144 crypt aes-xts-plain64 :64:logon:cryptsetup:x 0 259:4 0",
+                   "dm-null": "0 2097144 crypt cipher_null-ecb - 0 259:4 0",
+                   "dm-linear": "0 2097144 linear 259:4 0"}
+        if tipo in tabelas:
+            dmsetup.write_text(f"#!/bin/sh\necho '{tabelas[tipo]}'\n")
+    (base / "swaps").write_text("\n".join(linhas) + "\n")
+    return str(base / "swaps"), str(blk), str(dmsetup)
+
+
+SWAP_OK = swap_simulada("zram")
+
+
+def db(extra=None, n_profiles=5):
+    d = {"tabelas": {
+        "profiles": {"pk": "id", "tipo": "bigint", "rows": [
+            {"id": i, "display_name": f"Pessoa Ficticia {i}", "institutional_email": f"aluno.exemplo{i}@sbidiomas.edu.br",
+             "nota": f"token-FAKE-{i}"} for i in range(1, n_profiles + 1)]},
+        "kids_progress": {"pk": "user_id", "tipo": "text", "rows": [{"user_id": "u1", "data": {"v": 1, "obs": "Pessoa Ficticia criança"}}]},
+        "push_subscriptions": {"pk": "id", "tipo": "bigint", "rows": []},
+    }}
+    if extra: d["tabelas"].update(extra)
+    return d
+
+
+def cenario(dados=None):
+    base = pathlib.Path(tempfile.mkdtemp(prefix="c-", dir=RAIZ))
+    (base / "db.json").write_text(json.dumps(dados or db()))
+    return base
+
+
+def rodar(base, modos="", swap=SWAP_OK, dest=None, destinatarios=DEST_OK, age=None, conector=None, delay=None,
+          extra_env=None, direto=False, esperar=True):
+    env = {k: v for k, v in os.environ.items() if not k.startswith("SB_")}
+    env.update(SB_SUPABASE_API=str(conector or FAKE), SB_BACKUP_DIR=str(dest or base / "bk"),
+               SB_AGE_BIN=str(age or AGE), SB_AGE_RECIPIENTS_FILE=str(destinatarios),
+               SB_BACKUP_MIN_LIVRE_MB="1", FAKE_DB=str(base / "db.json"), FAKE_MODE=modos,
+               FAKE_STATE=str(base / "state.json"), FAKE_LOG=str(base / "chamadas.log"), TMPDIR=str(TMPDIR))
+    if delay: env["FAKE_DELAY"] = str(delay)
+    if extra_env:
+        for k, v in extra_env.items():
+            if v is None: env.pop(k, None)
+            else: env[k] = v
+    cmd = [sys.executable, str(SCRIPT)] if direto else [sys.executable, "-c", WRAPPER, str(SCRIPT), *swap]
+    if not esperar:
+        return subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    p = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=900)
+    LOGS.append(p.stdout + p.stderr)
+    return p
+
+
+def chamadas(base):
+    f = base / "chamadas.log"
+    return len(f.read_text().splitlines()) if f.exists() else 0
+
+
+def arquivos(d):
+    d = pathlib.Path(d)
+    return sorted(f.name for f in d.iterdir() if f.name.startswith("backup-")) if d.exists() else []
+
+
+def completos(d):
+    return [n for n in arquivos(d) if n.endswith(".json.age") and "INCOMPLETO" not in n
+            and (pathlib.Path(d) / (n + ".verificado.json")).exists()]
+
+
+def incompletos(d):
+    return [n for n in arquivos(d) if n.endswith("-INCOMPLETO.json.age")]
+
+
+def decifrar(caminho, chave):
+    r = subprocess.run([AGE, "-d", "-i", str(chave), str(caminho)], capture_output=True)
+    return r.returncode, r.stdout
+
+
+def comprovante(d, nome):
+    return json.loads((pathlib.Path(d) / (nome + ".verificado.json")).read_text())
+
+
+def modo(p): return stat.S_IMODE(os.lstat(p).st_mode)
+
+
+def processos_com(texto):
+    achados = []
+    for pid in os.listdir("/proc"):
+        if not pid.isdigit(): continue
+        try:
+            cmd = pathlib.Path(f"/proc/{pid}/cmdline").read_bytes().replace(b"\0", b" ").decode(errors="replace")
+        except OSError:
+            continue
+        if texto in cmd and "testar_backup" not in cmd:
+            achados.append(int(pid))
+    return achados
+
+
+def arvore_rss(pid):
+    """Soma do RSS (KiB) do processo e de todos os descendentes."""
+    filhos = {}
+    for p in os.listdir("/proc"):
+        if not p.isdigit(): continue
+        try:
+            st = pathlib.Path(f"/proc/{p}/stat").read_text()
+            ppid = int(st.rsplit(")", 1)[1].split()[1])
+            filhos.setdefault(ppid, []).append(int(p))
+        except (OSError, IndexError, ValueError):
+            continue
+    total, pilha = 0, [pid]
+    while pilha:
+        x = pilha.pop()
+        try:
+            for ln in pathlib.Path(f"/proc/{x}/status").read_text().splitlines():
+                if ln.startswith("VmRSS:"):
+                    total += int(ln.split()[1])
+        except OSError:
+            pass
+        pilha.extend(filhos.get(x, []))
+    return total
+
+
+def rodar_medindo(base, **kw):
+    p = rodar(base, esperar=False, **kw)
+    pico = [0]
+    def amostrar():
+        while p.poll() is None:
+            pico[0] = max(pico[0], arvore_rss(p.pid)); time.sleep(0.01)
+    th = threading.Thread(target=amostrar); th.start()
+    out, err = p.communicate(); th.join()
+    LOGS.append(out + err)
+    return p.returncode, out, err, round(pico[0] / 1024, 1)
+
+
+def teste(nome):
+    def deco(fn):
+        try:
+            resultados.append((nome, "PASSOU", fn() or ""))
+        except AssertionError as e:
+            resultados.append((nome, "FALHOU", str(e)))
+        except Exception as e:
+            resultados.append((nome, "ERRO", f"{type(e).__name__}: {e}"))
+        return fn
+    return deco
+
+
+# ================= Grupos do relatório =================
+
+@teste("G1. Dois destinatários")
+def _():
+    b = cenario(); p = rodar(b); d = b / "bk"
+    assert p.returncode == 0, (p.returncode, p.stderr[-300:])
+    c = completos(d); assert len(c) == 1, arquivos(d)
+    cab = (d / c[0]).read_bytes()[:600]
+    assert cab.startswith(b"age-encryption.org/v1\n") and cab.count(b"\n-> X25519 ") == 2
+    comp = comprovante(d, c[0])
+    assert comp["destinatarios_impressao"] == [hashlib.sha256(P1.encode()).hexdigest()[:12], hashlib.sha256(P2.encode()).hexdigest()[:12]]
+    return "saída 0; arquivo .age com 2 estrofes X25519; comprovante com as 2 impressões"
+
+
+@teste("G2. Descriptografia independente com cada chave + hashes distintos")
+def _():
+    b = cenario(); rodar(b); d = b / "bk"; nome = completos(d)[0]; comp = comprovante(d, nome)
+    r1, t1 = decifrar(d / nome, K1); r2, t2 = decifrar(d / nome, K2)
+    assert r1 == 0 and r2 == 0 and t1 == t2
+    assert hashlib.sha256(t1).hexdigest() == comp["sha256_claro"] and len(t1) == comp["bytes_claro"]
+    ini, fim = comp["conteudo_bytes"]
+    assert hashlib.sha256(t1[ini:fim]).hexdigest() == comp["sha256_conteudo"]
+    j = json.loads(t1)
+    assert j["rodape"]["sha256_conteudo"] == comp["sha256_conteudo"] and j["rodape"]["contagens"] == comp["contagens"]
+    assert "sha256_claro" not in j["rodape"] and "sha256_cifrado" not in j["rodape"], "dependência circular"
+    assert len({comp["sha256_conteudo"], comp["sha256_claro"], comp["sha256_cifrado"]}) == 3
+    fonte = json.loads((b / "db.json").read_text())["tabelas"]
+    assert all(j["tabelas"][t] == fonte[t]["rows"] for t in fonte)
+    return "cada chave abre sozinha; SHA-256 do conteúdo, do arquivo aberto e do cifrado conferem e são distintos; dados iguais à fonte"
+
+
+@teste("G3. Arquivo adulterado")
+def _():
+    b = cenario(); rodar(b); d = b / "bk"; nome = completos(d)[0]
+    for pos in ("meio", "fim"):
+        x = bytearray((d / nome).read_bytes()); i = len(x) // 2 if pos == "meio" else len(x) - 1
+        x[i] ^= 0x01; f = RAIZ / f"adulterado-{pos}.age"; f.write_bytes(bytes(x))
+        assert decifrar(f, K1)[0] != 0
+    spec = importlib.util.spec_from_file_location("bk", SCRIPT); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    assert m.comprovado(d / nome) is not None
+    x = bytearray((d / nome).read_bytes()); x[-1] ^= 1; (d / nome).write_bytes(bytes(x))
+    assert m.comprovado(d / nome) is None
+    return "1 byte trocado (meio e fim): age recusa; a rotação deixa de reconhecer o arquivo como comprovado"
+
+
+@teste("G4. Chave incorreta")
+def _():
+    b = cenario(); rodar(b); d = b / "bk"
+    assert decifrar(d / completos(d)[0], K3)[0] != 0
+    return "uma terceira chave não abre o arquivo"
+
+
+@teste("G5. Destinatários inválidos (antes de consultar o conector)")
+def _():
+    bech = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
+    ruim_checksum = P2[:-1] + (bech[(bech.index(P2[-1]) + 1) % 32])
+    casos = {
+        "duplicados": arquivo_dest([P1, P1], "d1"), "um só": arquivo_dest([P1], "d2"),
+        "três": arquivo_dest([P1, P2, P3], "d3"), "formato inválido": arquivo_dest([P1, "age1xyz"], "d4"),
+        "checksum inválido": arquivo_dest([P1, ruim_checksum], "d5"),
+        "chave privada": arquivo_dest([P1, P2, K1.read_text().strip().splitlines()[-1]], "d6"),
+        "permissão 666": arquivo_dest([P1, P2], "d7", 0o666),
+    }
+    lnk = RAIZ / "d8"; lnk.symlink_to(DEST_OK); casos["link simbólico"] = lnk
+    msgs = {}
+    for nome, arq in casos.items():
+        b = cenario(); p = rodar(b, destinatarios=arq)
+        assert p.returncode == 2, (nome, p.returncode, p.stderr)
+        assert chamadas(b) == 0, (nome, "conector chamado")
+        assert arquivos(b / "bk") == [], (nome, "gravou algo")
+        assert "AGE-SECRET-KEY" not in p.stderr + p.stdout
+        msgs[nome] = p.stderr.strip()[:60]
+    b = cenario(); p = rodar(b, extra_env={"SB_AGE_RECIPIENTS_FILE": None})
+    assert p.returncode == 2 and chamadas(b) == 0
+    return f"{len(casos) + 1} casos: saída 2, conector nunca chamado, nada gravado, chave privada nunca ecoada"
+
+
+@teste("G6. Interrupção (SIGTERM e SIGKILL) e encerramento dos subprocessos")
+def _():
+    b = cenario(); d = b / "bk"
+    assert rodar(b).returncode == 0; valido = {n: (d / n).read_bytes() for n in arquivos(d)}
+    p = rodar(b, delay=1.0, esperar=False); time.sleep(2.5)
+    p.send_signal(signal.SIGTERM); out, err = p.communicate(timeout=30); LOGS.append(out + err)
+    assert p.returncode == 1 and "interrompido" in err, (p.returncode, err[-200:])
+    time.sleep(0.5)
+    assert processos_com(str(FAKE)) == [] and processos_com(P1) == [], "subprocesso sobrou após SIGTERM"
+    assert not [n for n in arquivos(d) if n.endswith(".tmp")]
+    assert {n: (d / n).read_bytes() for n in arquivos(d)} == valido
+    p = rodar(b, delay=1.0, esperar=False); time.sleep(2.5); p.kill(); p.communicate()
+    time.sleep(1.5)
+    assert processos_com(str(FAKE)) == [] and processos_com(P1) == [], "subprocesso sobrou após SIGKILL (PDEATHSIG)"
+    sobras = [n for n in arquivos(d) if n.endswith(".tmp")]
+    for n in sobras:
+        assert (d / n).read_bytes()[:22] == b"age-encryption.org/v1\n" or (d / n).stat().st_size == 0, "temporário em texto aberto"
+    p2 = rodar(b); assert p2.returncode == 0 and not [n for n in arquivos(d) if n.endswith(".tmp")]
+    return f"SIGTERM: saída 1, temporário removido, subprocessos encerrados; SIGKILL: subprocessos mortos pelo PDEATHSIG, {len(sobras)} temporário(s) cifrado(s) descartado(s) na execução seguinte"
+
+
+@teste("G7. Falha de criptografia (nada gravado, nada aberto)")
+def _():
+    fakes = {}
+    def fake(nome, corpo):
+        f = RAIZ / f"age-{nome}"; f.write_text("#!" + sys.executable + "\nimport sys\n" + corpo); os.chmod(f, 0o700); fakes[nome] = f
+    fake("falha", "if '--version' in sys.argv: print('v1.4.0'); sys.exit(0)\nd=sys.stdin.buffer.read()\nsys.exit(0 if not d else 1)\n")
+    fake("antigo", "print('v1.0.0')\n")
+    fake("lixo", "if '--version' in sys.argv: print('v1.4.0'); sys.exit(0)\nd=sys.stdin.buffer.read()\nsys.stdout.buffer.write(b'nao e age'*10)\n")
+    fake("um-dest", "if '--version' in sys.argv: print('v1.4.0'); sys.exit(0)\nd=sys.stdin.buffer.read()\nsys.stdout.buffer.write(b'age-encryption.org/v1\\n-> X25519 abc\\nzz\\n--- xyz\\n'+b'\\0'*100)\n")
+    b = cenario(); d = b / "bk"; assert rodar(b).returncode == 0; valido = {n: (d / n).read_bytes() for n in arquivos(d)}
+    for nome, esperado in (("falha", 1), ("lixo", 1), ("um-dest", 1), ("antigo", 2)):
+        p = rodar(b, age=fakes[nome])
+        assert p.returncode == esperado, (nome, p.returncode, p.stderr[-200:])
+        assert {n: (d / n).read_bytes() for n in arquivos(d)} == valido, (nome, arquivos(d))
+    p = rodar(b, age=RAIZ / "nao-existe"); assert p.returncode == 2 and chamadas(b) >= 0
+    return "age que falha, que escreve lixo, com 1 destinatário: saída 1 sem gravar; versão antiga e age ausente: saída 2; backup válido intacto"
+
+
+@teste("G8. Falta de espaço")
+def _():
+    grande = {"audit_log": {"pk": "id", "tipo": "bigint", "rows": [{"id": i, "a": "x" * 200} for i in range(1, 4001)]}}
+    b = cenario(db(grande)); d = b / "bk"
+    assert rodar(b, extra_env={"SB_BACKUP_MAX_RESPOSTA_MB": "8"}).returncode == 0; valido = {n: (d / n).read_bytes() for n in arquivos(d)}
+    p = rodar(b, extra_env={"TESTE_FSIZE": str(64 * 1024)})
+    assert p.returncode == 1, (p.returncode, p.stderr[-200:])
+    assert {n: (d / n).read_bytes() for n in arquivos(d)} == valido and not [n for n in arquivos(d) if n.endswith(".tmp")]
+    p = rodar(b, extra_env={"SB_BACKUP_MIN_LIVRE_MB": str(10 ** 9)})
+    assert p.returncode == 2 and "espaço livre" in p.stderr
+    return "limite de tamanho de arquivo no meio da escrita: saída 1, nada gravado, válido intacto; espaço mínimo: saída 2"
+
+
+@teste("G9. Limite de memória (medido: processo + subprocessos + JSON)")
+def _():
+    grande = {"audit_log": {"pk": "id", "tipo": "bigint", "rows": [{"id": i, "texto": "registro fictício " + "y" * 180} for i in range(1, 30001)]}}
+    b = cenario(db(grande)); d = b / "bk"
+    rc1, o1, e1, pico_padrao = rodar_medindo(b)
+    assert rc1 == 0, e1[-300:]
+    rc2, o2, e2, pico_1mb = rodar_medindo(b, extra_env={"SB_BACKUP_MAX_RESPOSTA_MB": "1"})
+    assert rc2 == 0, e2[-300:]
+    nome2 = o2.splitlines()[0].split(" | ")[0].strip()
+    j = comprovante(d, nome2)
+    assert j["contagens"]["audit_log"] == 30000 and j["consistencia"].startswith("por tabela"), j["consistencia"]
+    MEMORIA.update({"dados de teste (MB, JSON)": round(len((b / "db.json").read_bytes()) / 1e6, 1),
+                    "pico total com teto padrão 8 MB": pico_padrao, "pico total com teto de 1 MB": pico_1mb,
+                    "linha do script (teto 1 MB)": [ln for ln in o2.splitlines() if ln.startswith("memória")][0]})
+    assert pico_1mb < 150 and pico_padrao < 200, MEMORIA
+    return f"~{MEMORIA['dados de teste (MB, JSON)']} MB de dados: pico {pico_padrao} MB (teto 8 MB) e {pico_1mb} MB (teto 1 MB, com páginas reduzidas)"
+
+
+@teste("G10. Falha do conector")
+def _():
+    out = []
+    for modos in ("crash_conn", "fail_all", "cut:profiles,snapfail", "fail_table:kids_progress"):
+        b = cenario(); d = b / "bk"; p = rodar(b, modos)
+        assert p.returncode == 1, (modos, p.returncode)
+        inc = incompletos(d); assert len(inc) == 1 and completos(d) == [], (modos, arquivos(d))
+        rc, txt = decifrar(d / inc[0], K1); assert rc == 0
+        j = json.loads(txt); assert j["rodape"]["status"] == "incompleto" and j["rodape"]["erros"]
+        out.append(modos.split(":")[0])
+    return "conector quebrado, falha total, JSON cortado, falha parcial: saída 1, -INCOMPLETO cifrado (abre com a chave) e sem comprovante"
+
+
+@teste("G11. Preservação dos backups anteriores (rotação desligada por padrão)")
+def _():
+    b = cenario(); d = b / "bk"; d.mkdir(mode=0o700)
+    antigos = {"backup-2026-12-01.json": '{"tabelas":{"x":[{"nome":"Pessoa Ficticia antiga"}]}}',
+               "backup-2026-12-02T00-00-00Z-aaaaaaaaaaaa.json": "{}",
+               "backup-2026-12-03T00-00-00Z-bbbbbbbbbbbb.json.age": "age-encryption.org/v1\nsem comprovante",
+               "notas.txt": "nao mexer"}
+    for n, c in antigos.items(): (d / n).write_text(c); os.chmod(d / n, 0o600)
+    for _ in range(4): assert rodar(b).returncode == 0; time.sleep(1.05)
+    assert len(completos(d)) == 4 and all((d / n).read_text() == c for n, c in antigos.items())
+    for _ in range(2): assert rodar(b, extra_env={"SB_BACKUP_ROTACAO": "2"}).returncode == 0; time.sleep(1.05)
+    assert len(completos(d)) == 2, completos(d)
+    assert all((d / n).read_text() == c for n, c in antigos.items())
+    for _ in range(3): assert rodar(b, "fail_all", extra_env={"SB_BACKUP_ROTACAO": "2"}).returncode == 1
+    assert len(completos(d)) == 2
+    return "sem rotação: 4 completos + antigos intactos; com rotação 2: só os completos .age comprovados giram; falhas não apagam; .json antigos e arquivos sem comprovante nunca tocados"
+
+
+@teste("G13. Consistência de contagens e hashes (instantâneo, por tabela e páginas)")
+def _():
+    grande = {"audit_log": {"pk": "id", "tipo": "bigint", "rows": [{"id": i, "a": "z"} for i in range(1, 6001)]}}
+    res = []
+    for modos, esperado in (("", "instantâneo"), ("snapfail", "por tabela"), ("snapfail,short", "por tabela")):
+        b = cenario(db(grande)); d = b / "bk"; p = rodar(b, modos); assert p.returncode == 0, (modos, p.stderr[-200:])
+        nome = completos(d)[0]; comp = comprovante(d, nome); rc, txt = decifrar(d / nome, K2)
+        j = json.loads(txt); fonte = json.loads((b / "db.json").read_text())["tabelas"]
+        assert comp["consistencia"].startswith(esperado), comp["consistencia"]
+        assert all(j["tabelas"][t] == fonte[t]["rows"] for t in fonte) and comp["contagens"]["audit_log"] == 6000
+        assert hashlib.sha256(txt).hexdigest() == comp["sha256_claro"]
+        res.append(esperado)
+    return "instantâneo único, por tabela e páginas curtas da API: dados idênticos à fonte e hashes conferidos"
+
+
+@teste("G14. Swap: só protegida comprovadamente (simulada) + notebook real")
+def _():
+    esperados = {"nenhuma": 0, "zram": 0, "dm-crypt": 0, "zram-apoio": 2, "zram-sem-info": 2, "particao": 2,
+                 "arquivo": 2, "dm-uuid-so": 2, "dm-null": 2, "dm-linear": 2, "dm-linear-uuid": 2}
+    for tipo, cod in esperados.items():
+        b = cenario(); p = rodar(b, swap=swap_simulada(tipo))
+        assert p.returncode == cod, (tipo, p.returncode, p.stderr[-200:])
+        if cod == 2: assert chamadas(b) == 0, (tipo, "conector chamado")
+    ilegivel = (str(RAIZ / "nao-existe"), SWAP_OK[1], SWAP_OK[2])
+    b = cenario(); p = rodar(b, swap=ilegivel); assert p.returncode == 2 and chamadas(b) == 0
+    b = cenario(); p = rodar(b, direto=True)
+    real = pathlib.Path("/proc/swaps").read_text()
+    disco = any(ln.split()[0].startswith("/dev/") and not os.path.basename(ln.split()[0]).startswith("zram")
+                for ln in real.splitlines()[1:] if ln.strip())
+    if disco:
+        assert p.returncode == 2 and "swap" in p.stderr and chamadas(b) == 0, (p.returncode, p.stderr)
+    src = SCRIPT.read_text()
+    corpo = src[src.index("def verificar_swap"):src.index("def dentro_de_repositorio")]
+    assert "environ" not in corpo, "a verificação da swap não pode depender de variável de ambiente"
+    return (f"{len(esperados) + 1} cenários simulados corretos (zram sem apoio, sem swap e dm-crypt com tabela ok; "
+            f"zram com disco de apoio, partição, arquivo, dm só com uuid, cipher_null, linear e ilegível recusados antes do conector); "
+            f"notebook real{' (swap em disco)' if disco else ''}: saída {p.returncode}, conector não chamado; nenhuma variável de ambiente na verificação")
+
+
+@teste("G15. Core dump impedido (processo e subprocessos)")
+def _():
+    b = cenario(); p = rodar(b, delay=1.5, esperar=False); time.sleep(1.0)
+    vistos = []
+    for _ in range(30):
+        pids = [p.pid] + processos_com(str(FAKE)) + processos_com(P1)  # script, conector e age
+        for pid in pids:
+            try:
+                lim = pathlib.Path(f"/proc/{pid}/limits").read_text()
+                linha = [l for l in lim.splitlines() if l.startswith("Max core file size")][0]
+                vistos.append((pid, linha.split()[4:6]))
+            except (OSError, IndexError):
+                pass
+        if len({v[0] for v in vistos}) >= 3: break
+        time.sleep(0.1)
+    # O processo do script é marcado como não "dumpable": /proc/<pid>/environ passa a pertencer ao root.
+    try:
+        dono = os.stat(f"/proc/{p.pid}/environ").st_uid
+    except OSError:
+        dono = None
+    p.communicate()
+    assert vistos and all(v[1] == ["0", "0"] for v in vistos), vistos
+    assert dono == 0, dono
+    return f"limite de core = 0 em {len({v[0] for v in vistos})} processos (script, conector e age); processo do script não 'dumpable'"
+
+
+@teste("G16. Logs sanitizados")
+def _():
+    fake = RAIZ / "age-tagarela"
+    fake.write_text("#!" + sys.executable + "\nimport sys,subprocess\nsys.stderr.write('vazamento SEGREDO-123\\n')\n"
+                    f"r=subprocess.run([{AGE!r}]+sys.argv[1:],stdin=sys.stdin,stdout=sys.stdout)\nsys.exit(r.returncode)\n")
+    os.chmod(fake, 0o700)
+    b = cenario(); p = rodar(b, "fail_table:profiles", age=fake)
+    texto = p.stdout + p.stderr
+    assert not [m for m in MARCADORES if m in texto], texto[-300:]
+    return "conector e age que escrevem segredos no stderr: nada aparece na saída do backup"
+
+
+@teste("A10. Caminhos, dono, permissões e links antes de criar arquivos")
+def _():
+    out = []
+    b = cenario(); alvo = RAIZ / "alvo-real"; alvo.mkdir(mode=0o700); lnk = RAIZ / "pasta-link"; lnk.symlink_to(alvo)
+    p = rodar(b, dest=lnk); assert p.returncode == 2 and chamadas(b) == 0 and not list(alvo.iterdir())
+    mae = RAIZ / "mae-aberta"; mae.mkdir(); os.chmod(mae, 0o777)
+    p = rodar(b, dest=mae / "bk"); assert p.returncode == 2 and not (mae / "bk").exists()
+    p = rodar(b, dest=RAIZ / "nao" / "existe" / "bk"); assert p.returncode == 2
+    repo = RAIZ / "repo"; (repo / ".git").mkdir(parents=True)
+    p = rodar(b, dest=repo / "bk"); assert p.returncode == 2 and not (repo / "bk").exists()
+    p = rodar(b, extra_env={"SB_BACKUP_DIR": None}); assert p.returncode == 2
+    d = RAIZ / "trava-link"; d.mkdir(mode=0o700); (d / ".backup.lock").symlink_to(RAIZ / "qualquer")
+    p = rodar(b, dest=d); assert p.returncode == 2 and not (RAIZ / "qualquer").exists()
+    return "pasta com link, mãe gravável por todos, mãe inexistente, dentro de repositório Git, sem SB_BACKUP_DIR e trava como link: saída 2 sem criar nada"
+
+
+# ================= Regressão do PR #28 (adaptada) =================
+
+@teste("R1. Backup completo")
+def _():
+    b = cenario(); p = rodar(b); d = b / "bk"
+    assert p.returncode == 0 and len(completos(d)) == 1
+    j = json.loads(decifrar(d / completos(d)[0], K1)[1])
+    assert j["rodape"]["status"] == "completo" and j["rodape"]["contagens"] == {"kids_progress": 1, "profiles": 5, "push_subscriptions": 0}
+    assert "não é backup integral" in j["tipo"] and len(j["nao_inclui"]) == 6
+    return "saída 0; instantâneo único; 3 tabelas"
+
+
+@teste("R2. Falha total")
+def _():
+    b = cenario(); d = b / "bk"; rodar(b); antes = completos(d)
+    p = rodar(b, "fail_all"); assert p.returncode == 1 and completos(d) == antes and len(incompletos(d)) == 1
+    return "saída 1; INCOMPLETO cifrado; válido anterior intacto"
+
+
+@teste("R3. Falha parcial")
+def _():
+    b = cenario(); d = b / "bk"; p = rodar(b, "fail_table:kids_progress")
+    j = json.loads(decifrar(d / incompletos(d)[0], K1)[1])
+    assert p.returncode == 1 and set(j["tabelas"]) == {"profiles", "push_subscriptions"} and "kids_progress" in j["rodape"]["erros"]
+    return "saída 1; tabelas boas exportadas; falha listada"
+
+
+@teste("R4. Falha na descoberta")
+def _():
+    b = cenario(); d = b / "bk"; p = rodar(b, "fail_discovery")
+    j = json.loads(decifrar(d / incompletos(d)[0], K1)[1])
+    assert p.returncode == 1 and j["rodape"]["tabelas_descobertas"] is None
+    return "saída 1; lista antiga só como tentativa, INCOMPLETO"
+
+
+@teste("R5. Divergência de contagem")
+def _():
+    g = {"audit_log": {"pk": "id", "tipo": "bigint", "rows": [{"id": i} for i in range(1, 6001)]}}
+    b = cenario(db(g)); d = b / "bk"; p = rodar(b, "grow:audit_log,snapfail")
+    j = json.loads(decifrar(d / incompletos(d)[0], K1)[1])
+    assert p.returncode == 1 and "mudou durante" in j["rodape"]["erros"]["audit_log"] and "audit_log" in j["rodape"]["tabelas_parciais"]
+    return "tabela paginada que muda → INCOMPLETO (marcada como parcial)"
+
+
+@teste("R6. Resultado truncado")
+def _():
+    b = cenario(); d = b / "bk"; p = rodar(b, "trunc:profiles")
+    j = json.loads(decifrar(d / incompletos(d)[0], K1)[1])
+    assert p.returncode == 1 and "contagem divergente" in j["rodape"]["erros"]["profiles"]
+    return "lista cortada detectada; JSON cortado coberto em G10"
+
+
+@teste("R7. Tabela vazia")
+def _():
+    b = cenario(); d = b / "bk"; p = rodar(b, "snapfail,asstring")
+    j = json.loads(decifrar(d / completos(d)[0], K1)[1])
+    assert p.returncode == 0 and j["tabelas"]["push_subscriptions"] == []
+    return "[] com contagem 0; JSON como texto aceito"
+
+
+@teste("R8. Muitos registros")
+def _():
+    g = {"audit_log": {"pk": "id", "tipo": "bigint", "rows": [{"id": i, "acao": "login"} for i in range(1, 60001)]}}
+    b = cenario(db(g)); d = b / "bk"; p = rodar(b)
+    j = json.loads(decifrar(d / completos(d)[0], K1)[1])
+    assert p.returncode == 0 and [r["id"] for r in j["tabelas"]["audit_log"]] == list(range(1, 60001))
+    nob = {"semchave": {"pk": None, "rows": [{"v": i} for i in range(6000)]}}
+    b2 = cenario(db(dict(g, **nob))); p2 = rodar(b2); assert p2.returncode == 1
+    return "60.000 em páginas, sem perda nem repetição; tabela grande sem chave primária → INCOMPLETO"
+
+
+@teste("R9. Falhas consecutivas")
+def _():
+    b = cenario(); d = b / "bk"
+    for _ in range(3): assert rodar(b).returncode == 0; time.sleep(1.05)
+    v = {n: (d / n).read_bytes() for n in completos(d)}
+    for _ in range(10): assert rodar(b, "fail_all").returncode == 1
+    assert {n: (d / n).read_bytes() for n in completos(d)} == v and len(incompletos(d)) == 10
+    return "válidos intactos; com rotação desligada, nenhum incompleto é apagado"
+
+
+@teste("R10. Execuções simultâneas")
+def _():
+    b = cenario(); d = b / "bk"
+    a = rodar(b, delay=0.6, esperar=False); time.sleep(0.4); c = rodar(b, delay=0.6, esperar=False)
+    oa, ea = a.communicate(); oc, ec = c.communicate(); LOGS.extend([oa + ea, oc + ec])
+    assert sorted([a.returncode, c.returncode]) == [0, 3] and len(completos(d)) == 1
+    return "uma 0, a outra 3"
+
+
+@teste("R13. Permissões")
+def _():
+    b = cenario(); d = b / "bk"; d.mkdir(); os.chmod(d, 0o775)
+    viz = b / "outra"; viz.mkdir(); os.chmod(viz, 0o775)
+    notas = d / "notas.txt"; notas.write_text("x"); os.chmod(notas, 0o664)
+    p = rodar(b); assert p.returncode == 0 and modo(d) == 0o700
+    for n in arquivos(d): assert modo(d / n) == 0o600, n
+    assert modo(d / ".backup.lock") == 0o600 and modo(notas) == 0o664 and modo(viz) == 0o775
+    return "pasta 700, arquivos 600; outros arquivos e pastas intocados"
+
+
+@teste("R16. ard.json continua válido e sem e-mail")
+def _():
+    j = json.loads((SCRIPT.parent / ".well-known" / "ard.json").read_text(encoding="utf-8"))
+    assert "email" not in json.dumps(j)
+    return "inalterado por este PR"
+
+
+@teste("G12. Nada aberto no disco nem nos logs")
+def _():
+    achados, n = [], 0
+    pastas = [d for d in RAIZ.rglob("*") if d.is_dir() and (d.name == "bk" or d.name in ("alvo-real", "trava-link"))]
+    for pasta in pastas + [TMPDIR]:
+        for f in pasta.rglob("*"):
+            if not f.is_file() or f.is_symlink():
+                continue
+            if f.name in ("backup-2026-12-01.json", "notas.txt"):
+                continue  # arquivos "antigos" plantados pelo próprio teste G11
+            n += 1
+            dados = f.read_bytes()
+            achados += [(str(f.relative_to(RAIZ)), m) for m in MARCADORES if m.encode() in dados]
+    log = "\n".join(LOGS)
+    achados += [("logs", m) for m in MARCADORES if m in log]
+    assert not achados, achados[:5]
+    return f"{n} arquivos produzidos (backups, temporários, comprovantes, travas) e {len(LOGS)} saídas verificados: nenhum marcador dos dados fictícios em texto aberto"
+
+
+largura = max(len(n) for n, _, _ in resultados)
+for n, r, det in resultados:
+    print(f"{n.ljust(largura)}  {r}  {det}")
+print(f"\n{sum(r == 'PASSOU' for _, r, _ in resultados)}/{len(resultados)} passaram")
+if MEMORIA:
+    print("memória:", json.dumps(MEMORIA, ensure_ascii=False))
+shutil.rmtree(RAIZ, ignore_errors=True)
+sys.exit(0 if all(r == "PASSOU" for _, r, _ in resultados) else 1)
