@@ -607,7 +607,7 @@ input[type=file].fileDropInput{position:absolute;width:1px;height:1px;min-height
 /* Reunião: sala de vídeo integrada (hieninha de headset) */
 .toast{z-index:120}
 .sideNav .ic svg{width:27px;height:27px;display:block;margin:0 auto;border-radius:7px}
-/* Icones SB (pacote do Joao): sprite inline, cores por tema */
+/* Ícones SB: sprite inline, cores por tema */
 .sbIc{width:26px;height:26px;display:block;--ic-line:#c9b8ff;--ic-fill:#c9b8ff;--ic-acc:#ffb3d9}
 html[data-theme="branco"] .sbIc{--ic-line:#6d4cf5;--ic-fill:#8b6bff;--ic-acc:#ff8fc4}
 .sideNav button.active .sbIc,.moreItem.active .sbIc{--ic-line:#fff;--ic-fill:#fff;--ic-acc:#ffd6ec}
@@ -1803,7 +1803,7 @@ function upsertRememberedAccount(patch){
  saveRememberedAccounts(sortAccounts(list));
 }
 /* No momento só existem dois perfis: Professor e Aluno. O perfil vem
-   do login nome.papel@sbidiomas.edu.br (joao.prof = Professor). */
+   do login nome.papel@sbidiomas.edu.br (ex.: nome.prof = Professor). */
 function roleFromEmail(email){
  email=String(email||"").toLowerCase();
  var local=email.split("@")[0];
@@ -1815,7 +1815,7 @@ function roleFromEmail(email){
 /* Conta lembrada neste aparelho: o perfil derivado do login vence o
    rótulo guardado (que pode ser antigo), e rótulo guardado fora de
    Professor/Aluno não aparece. */
-/* Fotos padrão escolhidas pelo João na grade de ícones: nº 2 para
+/* Fotos padrão escolhidas na grade de ícones: nº 2 para
    professores e nº 4 para alunos, recortadas em círculo. Ficam
    servidas junto do site nos dois endereços. Só aparecem quando a conta não
    tem foto própria (photo_path de upload é sempre profile.jpg; os
@@ -3491,8 +3491,8 @@ function legalEntryHTML(){
    gratuita e só depois cria a conta de aluno. Os pedidos gravados e
    as conversas do WhatsApp aparecem no SB Suporte, o sistema
    separado de atendimento da equipe da escola. */
-/* WhatsApp da escola (provisório: número do João, até a escola ter o
-   oficial — quando tiver, é só trocar este número). */
+/* WhatsApp da escola (número provisório, até a escola ter o oficial —
+   quando tiver, é só trocar este número). */
 var SCHOOL_WHATSAPP="5561992167110";
 var enrollDraft={profile:"",language:"",objective:"",level:"",weekly:"",name:"",whatsapp:"",state:"",city:"",bestTime:"",accept:false};
 var enrollStep=0;
@@ -6721,8 +6721,7 @@ function helpModalHTML(){
 }
 /* ---------- Perfis de permissão ----------
    No momento só existem dois perfis, pelo login
-   nome.papel@sbidiomas.edu.br: Professor (joao.prof, deborah.prof)
-   e Aluno. Outros perfis ficam para depois e não aparecem na tela.
+   nome.papel@sbidiomas.edu.br: Professor (contas .prof) e Aluno. Outros perfis ficam para depois e não aparecem na tela.
    O suporte é um sistema separado (SB Suporte) e não aparece aqui
    na escola.
    O perfil segue o papel no idioma selecionado: quem dá aula em
