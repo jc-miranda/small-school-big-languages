@@ -3912,7 +3912,8 @@ function showcaseHTML(){
 /* Etapa 07.2: rodapé público institucional. Identidade à esquerda e
    navegação à direita; faixa inferior com documentos, cookies e direitos.
    Classes próprias (.pubFooter*), independentes dos temas da área logada.
-   Sem Entrar, sem CTA, sem contatos: decisão da direção visual. */
+   Sem Entrar, sem CTA, sem contatos e sem o ícone da marca (só texto):
+   decisão da direção visual. */
 var PUB_FOOT_NAV=PUB_NAV.concat([["faq","Perguntas frequentes","#faq"]]);
 function publicFooterHTML(){
  var nav=PUB_FOOT_NAV.map(function(n){
@@ -3921,8 +3922,7 @@ function publicFooterHTML(){
  }).join("");
  return '<footer class="pubFooter"><div class="pubFooterIn">'
   +'<div class="pubFooterMain">'
-  +'<div class="pubFooterBrand"><div class="pubFooterId"><span class="pubFooterLogo" aria-hidden="true"><img src="/icon-512.png" alt="" width="40" height="40" loading="lazy"></span>'
-  +'<div><p class="pubFooterName">SB Idiomas</p><p class="pubFooterTag">Small School, Big Languages</p></div></div>'
+  +'<div class="pubFooterBrand"><div class="pubFooterId"><p class="pubFooterName">SB Idiomas</p><p class="pubFooterTag">Small School, Big Languages</p></div>'
   +'<p class="pubFooterSlogan">Pequenas turmas, grandes idiomas.</p></div>'
   +'<nav class="pubFooterNav" aria-label="Navegação do rodapé"><ul>'+nav+'</ul></nav>'
   +'</div>'
@@ -11542,9 +11542,7 @@ html.a11y-motion .pubHeroIn.pubHeroEnter .pubHeroArt img{animation:none!importan
 .pubFooter{display:block;margin:0 calc(50% - 50vw);background:var(--ds-primary-800);color:#fff}
 .pubFooterIn{box-sizing:border-box;max-width:calc(1280px + 2 * var(--pub-top-pad));margin:0 auto;padding:40px var(--pub-top-pad) 24px}
 .pubFooterMain{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
-.pubFooterId{display:flex;align-items:center;gap:12px}
-.pubFooterLogo{flex:0 0 auto;width:40px;height:40px;border-radius:12px;overflow:hidden}
-.pubFooterLogo img{display:block;width:100%;height:100%;object-fit:cover}
+.pubFooterId{display:block}
 .pubPage .pubFooter p{margin:0;max-width:none}
 .pubPage .pubFooterName{font:700 20px/1.2 var(--ds-font-serif)!important;letter-spacing:-.01em;color:#fff!important}
 .pubPage .pubFooterTag{font:500 14px/1.4 var(--ds-font-sans)!important;color:var(--ds-primary-100)!important;margin-top:2px!important}

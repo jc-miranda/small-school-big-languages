@@ -242,7 +242,7 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
   - a âncora `#faq` leva o título para logo abaixo do cabeçalho fixo.
 - **Rodapé** (`footer.pubFooter`):
   - fundo sólido #45158A, conteúdo até 1280 px nas margens do sistema;
-  - identidade com o logotipo oficial do cabeçalho (40 px), "SB Idiomas", "Small School, Big Languages" e "Pequenas turmas, grandes idiomas.";
+  - identidade só em texto (sem o ícone da marca, por decisão da direção visual): "SB Idiomas", "Small School, Big Languages" e "Pequenas turmas, grandes idiomas.";
   - navegação Início, Cursos, Como funciona e Perguntas frequentes, com as mesmas funções de rolagem do cabeçalho;
   - faixa inferior com Termos de Uso, Política de Privacidade, Cookies e "© 2026 SB Idiomas. Todos os direitos reservados.";
   - sem Entrar, CTA, WhatsApp, contatos, redes sociais ou a nota de cookies;
