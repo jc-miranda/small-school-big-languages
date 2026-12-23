@@ -23,7 +23,7 @@ Criptografia
     nele, gere chaves clássicas com `age-keygen -pq=false`. O suporte
     pós-quântico pode ser avaliado numa intervenção futura e independente.
   - Não existe caminho que grave os dados em texto aberto. Se a criptografia
-    falhar, nada é gravado.
+    falhar, nada é publicado.
   - As chaves privadas ficam só com a escola. Este script nunca lê, recebe nem
     guarda chave privada; uma linha de chave privada na configuração faz o
     script parar antes de qualquer consulta.
@@ -33,6 +33,12 @@ o script para com código 2 sem consultar o banco):
   - `age` executável, versão 1.1 ou mais nova;
   - exatamente dois destinatários distintos, validados pelo próprio `age`
     (codificação e checksum);
+  - caminhos confiáveis: a pasta de destino, o arquivo de destinatários, o
+    `age`, o conector e o Python, e TODAS as pastas acima deles, precisam
+    pertencer ao usuário atual ou ao root, sem link simbólico, e não podem
+    ser graváveis por outros usuários (exceções: pasta do root com sticky
+    bit, como /tmp; pasta gravável só pelo grupo privado do próprio usuário).
+    O script nunca muda permissões de pastas acima da pasta de destino;
   - swap comprovadamente protegida: sem swap, swap só em zram SEM
     armazenamento de apoio em disco, ou swap em dm-crypt comprovado pela
     tabela do device-mapper (o que normalmente exige root). Partição ou arquivo
@@ -46,37 +52,59 @@ o script para com código 2 sem consultar o banco):
       * criptografia do diretório pessoal ou de outros volumes (por exemplo,
         LUKS2 no /home) NÃO comprova a criptografia da swap e não é considerada;
   - memória suficiente, medida a cada execução: o menor valor entre
-    MemAvailable e o que sobra no cgroup (memory.max − memory.current, em toda
-    a hierarquia) precisa ser de pelo menos SB_BACKUP_MIN_MEMORIA_MB (padrão e
-    mínimo: 160 MB). Pressão de memória alta (PSI "full avg10" ≥ 5%) também
-    impede a execução;
-  - pasta de destino própria (dono = usuário atual), sem link simbólico, fora
-    de repositório Git, com espaço livre mínimo;
+    MemAvailable e a folga dos cgroups de memória (v1 ou v2, em toda a
+    hierarquia visível) precisa ser de pelo menos SB_BACKUP_MIN_MEMORIA_MB
+    (padrão e mínimo: 160 MB). Pressão de memória alta (PSI "full avg10" ≥ 5%)
+    também impede a execução. Um limite de cgroup que existe mas não pode ser
+    medido (arquivo ilegível, controlador ativo sem arquivo, formato
+    inesperado) impede a execução; ausência legítima de limite não.
+    Limitação: dentro de um namespace de cgroup, só os limites visíveis no
+    namespace são medidos; MemAvailable pode não refletir limites do anfitrião;
+  - pasta de destino própria (dono = usuário atual), fora de repositório Git,
+    com espaço livre mínimo;
   - nenhuma outra execução em andamento.
 
 Proteções do processo
   - Core dumps impedidos: RLIMIT_CORE = 0 (herdado pelos subprocessos) e
     PR_SET_DUMPABLE = 0 no processo principal.
-  - Subprocessos (conector e age) recebem SIGKILL se o processo principal
-    morrer (PR_SET_DEATHSIG) e são encerrados em qualquer erro ou sinal.
+  - Cada subprocesso (conector e age) roda em seu próprio grupo de processos,
+    com PR_SET_PDEATHSIG conferido (se a proteção falhar, o subprocesso não
+    roda) e checagem de que o pai ainda é este processo. Em qualquer erro,
+    sinal ou fim normal, o grupo inteiro recebe SIGKILL. Limitação: se ESTE
+    processo for morto com SIGKILL, o conector e o age morrem pelo PDEATHSIG,
+    mas eventuais netos criados pelo conector podem sobreviver até terminar.
+  - Prazos efetivos: a escrita da consulta no conector, a leitura da resposta,
+    a escrita no age (sem progresso por TEMPO_SEM_PROGRESSO) e a finalização
+    têm prazo; ao estourar, o subprocesso é encerrado.
   - Memória limitada: cada resposta do conector é lida com teto de bytes
-    (SB_BACKUP_MAX_RESPOSTA_MB). Se passar, o script usa páginas menores.
-    Cada tabela é cifrada e descartada antes da próxima.
+    (SB_BACKUP_MAX_RESPOSTA_MB); acima dele, páginas menores. Cada tabela é
+    cifrada e descartada antes da próxima. A conferência de repetições na
+    paginação guarda só um resumo de 8 bytes por chave, até
+    MAX_CHAVES_PAGINACAO chaves por tabela; acima disso, a tabela sai
+    INCOMPLETA (nunca grava chaves em disco).
+  - Memória vigiada DURANTE a exportação: se a memória disponível cair abaixo
+    de RESERVA_EXECUCAO_MB, ou se o processo e todos os seus descendentes
+    passarem de ORCAMENTO_ARVORE_MB, a exportação é interrompida com
+    segurança e nada é publicado. O piso inicial (160 MB) é diferente dessa
+    reserva durante a execução.
   - O processamento por partes NÃO resolve a exposição na swap: só reduz a
     quantidade de texto aberto na memória de cada vez. Por isso a proteção da
     swap é obrigatória.
 
 Consistência (limitações)
   - Até LIMITE_INSTANTANEO registros, e se a resposta couber no teto de
-    memória, todas as tabelas vêm numa única consulta (um só instantâneo,
-    consistente entre tabelas).
-  - Caso contrário, uma consulta por tabela: cada tabela é consistente em si,
-    mas tabelas diferentes podem refletir instantes diferentes (um registro
-    filho pode apontar para um pai inserido depois).
+    memória, todas as tabelas vêm numa única consulta: um só instantâneo,
+    consistente entre tabelas.
+  - Caso contrário, consultas separadas: cada tabela pequena vem numa consulta
+    única (consistente em si), mas tabelas diferentes refletem instantes
+    diferentes (um registro filho pode apontar para um pai inserido depois).
   - Tabelas grandes vêm em páginas pela chave primária, cada página num
-    instante diferente. A contagem antes e depois detecta inserções e
-    exclusões durante a exportação, mas NÃO detecta atualizações de registros
-    já lidos. Uma tabela paginada que muda faz o backup sair INCOMPLETO.
+    instante diferente: a tabela paginada NÃO é consistente em si. Contagens
+    iguais antes e depois NÃO comprovam ausência de alterações: inserções e
+    exclusões compensatórias e atualizações de registros já lidos passam
+    despercebidas. Só divergência de contagem ou chave repetida é detectada
+    (e faz o backup sair INCOMPLETO). O rodapé e o comprovante registram as
+    tabelas paginadas e essas limitações.
 
 Integridade (três hashes distintos, sem dependência circular)
   - sha256_conteudo: só os bytes do objeto "tabelas" dentro do texto
@@ -95,7 +123,11 @@ Arquivos
     o teste de restauração comprova.
   - Se o processo falhar entre a criação do .age e a do comprovante, o .age
     fica SEM comprovante: nunca é considerado válido nem entra na rotação.
-  - Gravação temporária (.tmp, já cifrada) + link atômico: nunca sobrescreve.
+  - Todas as operações de arquivo são feitas relativas ao descritor da pasta
+    de destino (aberta sem seguir links e conferida antes de publicar).
+    Gravação temporária (já cifrada) + link atômico; se o sistema de arquivos
+    não aceitar link, renameat2 com RENAME_NOREPLACE; se nenhum dos dois for
+    possível, a publicação falha. Nunca sobrescreve um arquivo existente.
   - Rotação DESLIGADA por padrão: nada é apagado. Com SB_BACKUP_ROTACAO=N,
     mantém os N backups .age comprovados (hash do cifrado conferido) e os N
     incompletos mais recentes. Arquivos sem comprovante, backups antigos em
@@ -105,7 +137,7 @@ Variáveis de ambiente
   SB_BACKUP_DIR             pasta de destino (obrigatória; fora do repositório).
   SB_AGE_BIN                caminho do age (padrão: `age` no PATH).
   SB_AGE_RECIPIENTS_FILE    arquivo com as duas chaves públicas age1…, uma por
-                            linha (obrigatório).
+                            linha (obrigatório; até 16 KB).
   SB_SUPABASE_API           caminho do conector (padrão: o do ambiente do Muse).
   SB_BACKUP_ROTACAO         número de backups a manter (padrão: rotação desligada).
   SB_BACKUP_MAX_RESPOSTA_MB teto de cada resposta do conector (padrão 8).
@@ -118,10 +150,13 @@ Códigos de saída: 0 completo; 1 incompleto ou falha durante a exportação;
 """
 import ctypes
 import datetime
+import errno
+import grp
 import hashlib
 import json
 import os
 import pathlib
+import pwd
 import re
 import resource
 import select
@@ -148,11 +183,16 @@ LIMITE_TABELA = 5000
 PAGINA = 2000
 PAGINA_MIN = 50
 TENTATIVAS_TABELA = 2
-TEMPO_CONSULTA = 120
-TEMPO_AGE = 600
+TEMPO_CONSULTA = 120          # escrita da consulta + leitura da resposta + fim do conector
+TEMPO_AGE = 600               # finalização do age
+TEMPO_SEM_PROGRESSO = 60      # escrita no age sem nenhum byte aceito
+TEMPO_CURTO = 30              # versão e validação com o age, dmsetup
 AGE_VERSAO_MIN = (1, 1, 0)
 MAX_RESPOSTA_MB_PADRAO = 8
 MIN_LIVRE_MB_PADRAO = 200
+MAX_DESTINATARIOS_BYTES = 16384
+# Até 250.000 chaves por tabela paginada: ~12 MB para os resumos de 8 bytes.
+MAX_CHAVES_PAGINACAO = 250000
 FORMATO = 3
 TIPO = "backup de conteúdo para auditoria e recuperação parcial (não é backup integral da plataforma)"
 NAO_INCLUI = [
@@ -163,6 +203,11 @@ NAO_INCLUI = [
     "políticas de acesso (RLS), permissões (GRANT) e papéis",
     "configurações do projeto: captcha, e-mail/SMTP, chaves, URLs, Edge Functions, Workers e segredos",
 ]
+LIMITACAO_PAGINACAO = ("tabelas paginadas não são consistentes em si: cada página é um instante diferente; contagens "
+                       "iguais antes e depois não comprovam ausência de alterações (inserções e exclusões "
+                       "compensatórias e atualizações de registros já lidos passam despercebidas)")
+LIMITACAO_SEPARADAS = ("tabelas exportadas em consultas separadas refletem instantes diferentes; o conjunto não é "
+                       "um instantâneo único")
 # Caminhos do sistema consultados na verificação da swap.
 PROC_SWAPS = "/proc/swaps"
 SYS_BLOCK = "/sys/block"
@@ -172,10 +217,15 @@ PROC_MEMINFO = "/proc/meminfo"
 PROC_PRESSAO = "/proc/pressure/memory"
 PROC_SELF_CGROUP = "/proc/self/cgroup"
 CGROUP_RAIZ = "/sys/fs/cgroup"
-# Pico medido nos testes (script + conector + age, dados fictícios de ~7 MB):
-# ~68–71 MB com o teto padrão de 8 MB por resposta. O mínimo exigido é mais
-# que o dobro, para cobrir variação, o processamento JSON e outros processos.
+# Pico medido nos testes (script + conector + age + JSON, ~7 MB de dados
+# fictícios): 58–72 MB. O piso inicial é mais que o dobro, para cobrir
+# variação e outros processos. Durante a exportação, a memória disponível não
+# pode cair abaixo da reserva, e a árvore de processos não pode passar do
+# orçamento (mais de 3x o pico medido).
 MIN_MEMORIA_MB = 160
+RESERVA_EXECUCAO_MB = 64
+ORCAMENTO_ARVORE_MB = 256
+INTERVALO_VIGIA = 0.5
 PRESSAO_MAX_FULL_AVG10 = 5.0
 
 SUFIXO_ARQUIVO = ".json.age"
@@ -185,6 +235,9 @@ RE_TMP = re.compile(r"^backup-.+\.[0-9a-f]{32}\.tmp$")
 RE_DESTINATARIO = re.compile(r"^age1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{58}$")
 RE_TIPO_SQL = re.compile(r"^[a-z0-9 _(),.\[\]\"]+$")
 CABECALHO_AGE = b"age-encryption.org/v1\n"
+O_NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
+O_CLOEXEC = getattr(os, "O_CLOEXEC", 0)
+O_DIRECTORY = getattr(os, "O_DIRECTORY", 0)
 
 
 class FalhaConsulta(Exception):
@@ -200,16 +253,26 @@ class FalhaCondicao(Exception):
 
 
 class FalhaCripto(Exception):
-    """Falha na criptografia ou na verificação do arquivo cifrado. Mensagem sanitizada."""
+    """Falha na criptografia, na publicação ou na verificação do arquivo cifrado. Mensagem sanitizada."""
+
+
+class FalhaMemoria(Exception):
+    """Memória insuficiente durante a exportação: interrompe tudo com segurança."""
 
 
 class Interrompido(Exception):
     pass
 
 
+# Estado real da execução, para mensagens de falha exatas (R36).
+ESTADO = {"etapa": "preparacao", "arquivo": None, "temporario": None, "temporario_removido": None,
+          "completo": None, "apagados": 0}
+
+
 # ---------- Processo e subprocessos ----------
 
 FILHOS = set()
+PID_PRINCIPAL = os.getpid()
 
 
 def _libc():
@@ -221,6 +284,8 @@ def _libc():
 
 def endurecer_processo():
     """Impede core dumps do processo e dos filhos (RLIMIT_CORE é herdado)."""
+    global PID_PRINCIPAL
+    PID_PRINCIPAL = os.getpid()
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     libc = _libc()
     try:
@@ -232,25 +297,42 @@ def endurecer_processo():
 
 
 def _preparar_filho():
+    """Roda no filho, antes do exec. Qualquer falha impede o filho de rodar."""
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     libc = _libc()
-    if libc is not None and hasattr(libc, "prctl"):
-        libc.prctl(1, signal.SIGKILL, 0, 0, 0)  # PR_SET_PDEATHSIG: morre junto com o pai
+    if libc is None or not hasattr(libc, "prctl") or libc.prctl(1, signal.SIGKILL, 0, 0, 0) != 0:
+        raise OSError("PR_SET_PDEATHSIG indisponível")  # PR_SET_PDEATHSIG = 1
+    if os.getppid() != PID_PRINCIPAL:
+        os._exit(125)  # o pai morreu antes da proteção: não roda
 
 
 def iniciar(cmd, **kw):
-    p = subprocess.Popen(cmd, preexec_fn=_preparar_filho, close_fds=True, **kw)
+    try:
+        p = subprocess.Popen(cmd, preexec_fn=_preparar_filho, close_fds=True, start_new_session=True, **kw)
+    except subprocess.SubprocessError:
+        raise OSError("proteção obrigatória do subprocesso falhou") from None
     FILHOS.add(p)
     return p
 
 
 def encerrar(p):
+    """Mata o grupo inteiro do subprocesso (inclui netos) e espera o fim."""
+    try:
+        os.killpg(p.pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        pass
     try:
         if p.poll() is None:
             p.kill()
         p.wait(timeout=10)
     except Exception:
         pass
+    for f in (p.stdin, p.stdout, p.stderr):
+        try:
+            if f is not None:
+                f.close()
+        except Exception:
+            pass
     FILHOS.discard(p)
 
 
@@ -261,6 +343,163 @@ def encerrar_filhos():
 
 def _sinal(signum, _frame):
     raise Interrompido(signum)
+
+
+def escrever_com_prazo(fd, dados, prazo_final, sem_progresso, erro, vigia=None):
+    """Escreve tudo num pipe não bloqueante; falha se passar do prazo ou ficar sem progresso."""
+    os.set_blocking(fd, False)
+    vista = memoryview(dados)
+    ultimo_progresso = time.monotonic()
+    while vista:
+        agora = time.monotonic()
+        limite = min(prazo_final, ultimo_progresso + sem_progresso)
+        if agora >= limite:
+            raise erro("o subprocesso parou de consumir dados (prazo esgotado)")
+        _, prontos, _ = select.select([], [fd], [], min(limite - agora, INTERVALO_VIGIA))
+        if vigia is not None:
+            vigia()
+        if not prontos:
+            continue
+        try:
+            n = os.write(fd, vista[:1 << 16])
+        except BlockingIOError:
+            continue
+        except (BrokenPipeError, OSError):
+            raise erro("o subprocesso encerrou durante a escrita") from None
+        if n:
+            vista = vista[n:]
+            ultimo_progresso = time.monotonic()
+
+
+def executar_curto(cmd, entrada=b""):
+    """Executa um comando curto (age --version, validação, dmsetup) com proteção e prazo."""
+    p = iniciar(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    try:
+        out, err = p.communicate(input=entrada, timeout=TEMPO_CURTO)
+        return p.returncode, out, err
+    finally:
+        encerrar(p)
+
+
+# ---------- Vigia de memória durante a exportação (R34) ----------
+
+def rss_arvore_mb(raiz_pid):
+    """RSS (MB) do processo e de todos os descendentes, pelo /proc."""
+    filhos = {}
+    for nome in os.listdir("/proc"):
+        if not nome.isdigit():
+            continue
+        try:
+            with open(f"/proc/{nome}/stat", encoding="ascii", errors="replace") as f:
+                ppid = int(f.read().rsplit(")", 1)[1].split()[1])
+            filhos.setdefault(ppid, []).append(int(nome))
+        except (OSError, IndexError, ValueError):
+            continue
+    total, pilha, vistos = 0, [raiz_pid], set()
+    while pilha:
+        pid = pilha.pop()
+        if pid in vistos:
+            continue
+        vistos.add(pid)
+        try:
+            with open(f"/proc/{pid}/status", encoding="ascii", errors="replace") as f:
+                for ln in f:
+                    if ln.startswith("VmRSS:"):
+                        total += int(ln.split()[1])
+                        break
+        except (OSError, ValueError, IndexError):
+            pass
+        pilha.extend(filhos.get(pid, []))
+    return total / 1024
+
+
+class Vigia:
+    def __init__(self):
+        self.proximo = 0.0
+        self.pico_arvore = 0.0
+        self.menor_disponivel = None
+
+    def __call__(self, forcar=False):
+        agora = time.monotonic()
+        if not forcar and agora < self.proximo:
+            return
+        self.proximo = agora + INTERVALO_VIGIA
+        try:
+            disponivel = memoria_efetiva_mb()[0]
+        except FalhaCondicao:
+            raise FalhaMemoria("não consegui medir a memória durante a exportação") from None
+        arvore = rss_arvore_mb(os.getpid())
+        self.pico_arvore = max(self.pico_arvore, arvore)
+        self.menor_disponivel = disponivel if self.menor_disponivel is None else min(self.menor_disponivel, disponivel)
+        if disponivel < RESERVA_EXECUCAO_MB:
+            raise FalhaMemoria(f"memória disponível caiu para {disponivel} MB durante a exportação "
+                               f"(reserva mínima {RESERVA_EXECUCAO_MB} MB)")
+        if arvore > ORCAMENTO_ARVORE_MB:
+            raise FalhaMemoria(f"o backup e seus subprocessos passaram de {ORCAMENTO_ARVORE_MB} MB "
+                               f"({arvore:.0f} MB)")
+
+
+VIGIA = Vigia()
+
+
+# ---------- Caminhos confiáveis (R28) ----------
+
+def _grupo_privado(gid, uid):
+    """Grupo que só contém o próprio usuário (grupo privado do Debian/Ubuntu)."""
+    try:
+        g = grp.getgrgid(gid)
+        nome_usuario = pwd.getpwuid(uid).pw_name
+    except KeyError:
+        return False
+    if any(m != nome_usuario for m in g.gr_mem):
+        return False
+    return all(u.pw_uid == uid for u in pwd.getpwall() if u.pw_gid == gid)
+
+
+def _pasta_confiavel(st, uid):
+    if not stat.S_ISDIR(st.st_mode) or stat.S_ISLNK(st.st_mode):
+        return False
+    if st.st_uid not in (uid, 0):
+        return False
+    if st.st_mode & 0o002:
+        return st.st_uid == 0 and bool(st.st_mode & stat.S_ISVTX)  # como /tmp
+    if st.st_mode & 0o020:
+        return bool(st.st_mode & stat.S_ISVTX and st.st_uid == 0) or _grupo_privado(st.st_gid, uid)
+    return True
+
+
+def verificar_hierarquia(caminho, nome):
+    """Todas as pastas de / até `caminho` (inclusive): sem link, dono confiável, sem escrita por outros."""
+    uid = os.getuid()
+    p = pathlib.Path(caminho)
+    for d in list(reversed(p.parents)) + [p]:
+        try:
+            st = os.lstat(d)
+        except OSError:
+            raise FalhaCondicao(f"{nome}: pasta inexistente ou inacessível no caminho") from None
+        if stat.S_ISLNK(st.st_mode):
+            raise FalhaCondicao(f"{nome}: o caminho contém link simbólico")
+        if not _pasta_confiavel(st, uid):
+            raise FalhaCondicao(f"{nome}: uma pasta do caminho pode ser alterada por outros usuários ou "
+                                "pertence a outro usuário (ajuste manualmente; o backup não muda permissões "
+                                "de pastas acima da pasta de backup)")
+
+
+def arquivo_confiavel(caminho, nome, executavel=False):
+    """Arquivo comum, do usuário ou do root, sem escrita por outros, em pastas confiáveis."""
+    real = os.path.realpath(caminho)
+    verificar_hierarquia(os.path.dirname(real), nome)
+    try:
+        st = os.lstat(real)
+    except OSError:
+        raise FalhaCondicao(f"{nome} não encontrado") from None
+    if not stat.S_ISREG(st.st_mode):
+        raise FalhaCondicao(f"{nome} precisa ser um arquivo comum")
+    if st.st_uid not in (os.getuid(), 0) or st.st_mode & 0o022:
+        raise FalhaCondicao(f"{nome} pode ser alterado por outros usuários ou pertence a outro usuário")
+    if executavel and not os.access(real, os.X_OK):
+        raise FalhaCondicao(f"{nome} não é executável")
+    return real
 
 
 # ---------- Configuração (antes de qualquer consulta) ----------
@@ -274,42 +513,19 @@ def localizar_age():
     caminho = os.environ.get("SB_AGE_BIN") or shutil.which("age")
     if not caminho:
         raise FalhaCondicao("age não encontrado (defina SB_AGE_BIN)")
-    p = pathlib.Path(caminho)
+    if not os.path.lexists(caminho):
+        raise FalhaCondicao("age não encontrado no caminho configurado")
+    real = arquivo_confiavel(caminho, "o executável do age", executavel=True)
     try:
-        st = p.stat()
-    except OSError:
-        raise FalhaCondicao("age não encontrado no caminho configurado") from None
-    if not stat.S_ISREG(st.st_mode) or not os.access(p, os.X_OK):
-        raise FalhaCondicao("o caminho do age não é um executável")
-    if st.st_mode & 0o022:
-        raise FalhaCondicao("o executável do age pode ser alterado por outros usuários")
-    try:
-        r = subprocess.run([str(p), "--version"], capture_output=True, text=True, timeout=20,
-                           preexec_fn=_preparar_filho)
+        rc, out, err = executar_curto([real, "--version"])
     except (OSError, subprocess.TimeoutExpired):
         raise FalhaCondicao("não consegui executar o age") from None
-    versao = versao_tupla(r.stdout + r.stderr)
-    if r.returncode != 0 or versao is None:
+    versao = versao_tupla((out + err).decode("utf-8", "replace"))
+    if rc != 0 or versao is None:
         raise FalhaCondicao("não consegui ler a versão do age")
     if versao < AGE_VERSAO_MIN:
         raise FalhaCondicao("versão do age antiga demais (mínimo 1.1.0)")
-    return str(p), "%d.%d.%d" % versao
-
-
-def arquivo_privado_seguro(caminho, nome):
-    """Arquivo comum, sem link simbólico, do usuário atual (ou root), sem escrita por outros."""
-    p = pathlib.Path(caminho)
-    try:
-        st = os.lstat(p)
-    except OSError:
-        raise FalhaCondicao(f"{nome} não encontrado") from None
-    if stat.S_ISLNK(st.st_mode) or not stat.S_ISREG(st.st_mode):
-        raise FalhaCondicao(f"{nome} precisa ser um arquivo comum (sem link simbólico)")
-    if st.st_uid not in (os.getuid(), 0):
-        raise FalhaCondicao(f"{nome} pertence a outro usuário")
-    if st.st_mode & 0o022:
-        raise FalhaCondicao(f"{nome} pode ser alterado por outros usuários")
-    return p
+    return real, "%d.%d.%d" % versao
 
 
 def impressao(destinatario):
@@ -320,13 +536,28 @@ def ler_destinatarios(age_bin):
     caminho = os.environ.get("SB_AGE_RECIPIENTS_FILE")
     if not caminho:
         raise FalhaCondicao("defina SB_AGE_RECIPIENTS_FILE com as duas chaves públicas")
-    p = arquivo_privado_seguro(caminho, "arquivo de destinatários")
+    abs_ = os.path.abspath(caminho)
+    verificar_hierarquia(os.path.dirname(abs_), "arquivo de destinatários")
     try:
-        bruto = p.read_bytes()
+        fd = os.open(abs_, os.O_RDONLY | O_NOFOLLOW | O_CLOEXEC)
     except OSError:
-        raise FalhaCondicao("não consegui ler o arquivo de destinatários") from None
-    if len(bruto) > 16384:
-        raise FalhaCondicao("arquivo de destinatários grande demais")
+        raise FalhaCondicao("arquivo de destinatários não encontrado ou é um link simbólico") from None
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            raise FalhaCondicao("arquivo de destinatários precisa ser um arquivo comum")
+        if st.st_uid not in (os.getuid(), 0) or st.st_mode & 0o022:
+            raise FalhaCondicao("arquivo de destinatários pode ser alterado por outros usuários ou pertence a outro usuário")
+        bruto = b""
+        while len(bruto) <= MAX_DESTINATARIOS_BYTES:  # lê no máximo 16.385 bytes (R30)
+            parte = os.read(fd, MAX_DESTINATARIOS_BYTES + 1 - len(bruto))
+            if not parte:
+                break
+            bruto += parte
+    finally:
+        os.close(fd)
+    if len(bruto) > MAX_DESTINATARIOS_BYTES:
+        raise FalhaCondicao("arquivo de destinatários grande demais (máximo 16 KB)")
     try:
         texto = bruto.decode("utf-8")  # comentários podem ter acento; as chaves são conferidas em ASCII estrito abaixo
     except UnicodeDecodeError:
@@ -356,11 +587,10 @@ def ler_destinatarios(age_bin):
     # Validação pelo próprio age: codificação bech32 e checksum de cada chave.
     for i, ln in enumerate(linhas, 1):
         try:
-            r = subprocess.run([age_bin, "-e", "-r", ln], input=b"", stdout=subprocess.DEVNULL,
-                               stderr=subprocess.DEVNULL, timeout=30, preexec_fn=_preparar_filho)
+            rc, _, _ = executar_curto([age_bin, "-e", "-r", ln])
         except (OSError, subprocess.TimeoutExpired):
             raise FalhaCondicao("não consegui validar os destinatários com o age") from None
-        if r.returncode != 0:
+        if rc != 0:
             raise FalhaCondicao(f"o age recusou o destinatário {i} (codificação ou checksum inválidos)")
     return linhas
 
@@ -422,52 +652,106 @@ def verificar_dm_crypt(base):
     if not dm_uuid.startswith("CRYPT-") or not re.fullmatch(r"[A-Za-z0-9_.+-]+", dm_nome):
         raise FalhaCondicao("swap em device-mapper que não é dm-crypt; proteção não comprovada")
     try:
-        r = subprocess.run([DMSETUP, "table", "--", dm_nome], capture_output=True, text=True, timeout=20,
-                           preexec_fn=_preparar_filho)
+        rc, out, _ = executar_curto([DMSETUP, "table", "--", dm_nome])
     except (OSError, subprocess.TimeoutExpired):
         raise FalhaCondicao("não consegui consultar a tabela do dm-crypt (exige root); proteção não comprovada") from None
-    if r.returncode != 0 or not r.stdout.strip():
+    texto = out.decode("ascii", "replace")
+    if rc != 0 or not texto.strip():
         raise FalhaCondicao("não consegui consultar a tabela do dm-crypt (exige root); proteção não comprovada")
-    for ln in r.stdout.splitlines():
+    for ln in texto.splitlines():
         campos = ln.split()
         if len(campos) < 5 or campos[2] != "crypt" or "null" in campos[3].lower():
             raise FalhaCondicao("a swap em device-mapper não está inteiramente cifrada; proteção não comprovada")
 
+
+# ---------- Memória (R33, R34) ----------
 
 def _ler(caminho):
     with open(caminho, encoding="ascii") as f:
         return f.read()
 
 
-def memoria_cgroup_livre():
-    """Menor folga (memory.max − memory.current) na hierarquia do cgroup v2; None se não se aplica."""
-    try:
-        linhas = _ler(PROC_SELF_CGROUP).splitlines()
-    except (OSError, UnicodeDecodeError):
-        return None
-    caminho = next((ln[3:] for ln in linhas if ln.startswith("0::")), None)
-    if caminho is None:
-        return None
-    folgas = []
-    atual = pathlib.PurePosixPath(caminho)
-    while True:
-        pasta = pathlib.Path(CGROUP_RAIZ) / str(atual).lstrip("/")
+ILIMITADO_V1 = 1 << 60  # cgroup v1 usa ~9,2e18 como "sem limite"
+
+
+def _folga_v2(pasta, eh_raiz):
+    """Folga de um nível do cgroup v2: número, None (sem limite legítimo) ou FalhaCondicao."""
+    arq_max = pasta / "memory.max"
+    if not arq_max.exists():
+        if eh_raiz:
+            return None  # a raiz do cgroup v2 não tem memory.max: sem limite
         try:
-            maximo = _ler(pasta / "memory.max").strip()
-            usado = int(_ler(pasta / "memory.current").strip())
-            if maximo != "max":
-                folgas.append(max(0, int(maximo) - usado))
-        except (OSError, ValueError, UnicodeDecodeError):
-            pass
-        if str(atual) in ("/", ""):
-            break
-        atual = atual.parent
-    return min(folgas) if folgas else None
+            controle = _ler(pasta.parent / "cgroup.subtree_control").split()
+        except (OSError, UnicodeDecodeError):
+            raise FalhaCondicao("hierarquia de cgroup ilegível; limite de memória não comprovado") from None
+        if "memory" in controle:
+            raise FalhaCondicao("cgroup com controlador de memória ativo, mas sem limite legível; "
+                                "restrição existente que não pode ser medida")
+        return None  # controlador de memória não ativo neste nível: sem limite aqui
+    try:
+        maximo = _ler(arq_max).strip()
+        usado = int(_ler(pasta / "memory.current").strip())
+    except (OSError, ValueError, UnicodeDecodeError):
+        raise FalhaCondicao("limite de memória do cgroup existe, mas não pode ser lido") from None
+    if maximo == "max":
+        return None
+    if not maximo.isdigit():
+        raise FalhaCondicao("formato inesperado no limite de memória do cgroup")
+    return max(0, int(maximo) - usado)
 
 
-def verificar_memoria():
-    """Recusa a execução se a memória disponível AGORA não for suficiente."""
-    exigido = inteiro_env("SB_BACKUP_MIN_MEMORIA_MB", MIN_MEMORIA_MB, MIN_MEMORIA_MB)
+def memoria_cgroup_livre():
+    """(menor folga em bytes ou None, descrição). Restrição desconhecida nunca vira 'sem limite'."""
+    try:
+        linhas = [ln for ln in _ler(PROC_SELF_CGROUP).splitlines() if ln.strip()]
+    except (OSError, UnicodeDecodeError):
+        raise FalhaCondicao("não consegui ler o cgroup deste processo; limite de memória não comprovado") from None
+    v2, v1 = None, None
+    for ln in linhas:
+        partes = ln.split(":", 2)
+        if len(partes) != 3 or not partes[0].isdigit() or not partes[2].startswith("/"):
+            raise FalhaCondicao("formato inesperado em /proc/self/cgroup; limite de memória não comprovado")
+        if partes[0] == "0" and partes[1] == "":
+            v2 = partes[2]
+        elif "memory" in partes[1].split(","):
+            v1 = partes[2]
+    folgas = []
+    if v1 is not None:
+        atual = pathlib.PurePosixPath(v1)
+        while True:
+            pasta = pathlib.Path(CGROUP_RAIZ, "memory") / str(atual).lstrip("/")
+            try:
+                limite = int(_ler(pasta / "memory.limit_in_bytes").strip())
+                usado = int(_ler(pasta / "memory.usage_in_bytes").strip())
+            except (OSError, ValueError, UnicodeDecodeError):
+                raise FalhaCondicao("cgroup v1 de memória ilegível; limite de memória não comprovado") from None
+            if limite < ILIMITADO_V1:
+                folgas.append(max(0, limite - usado))
+            if str(atual) == "/":
+                break
+            atual = atual.parent
+        desc = "cgroup v1"
+    elif v2 is not None:
+        atual = pathlib.PurePosixPath(v2)
+        while True:
+            pasta = pathlib.Path(CGROUP_RAIZ) / str(atual).lstrip("/")
+            eh_raiz = str(atual) == "/"
+            if not pasta.is_dir():
+                raise FalhaCondicao("hierarquia de cgroup v2 ilegível; limite de memória não comprovado")
+            f = _folga_v2(pasta, eh_raiz and not (pasta / "memory.max").exists())
+            if f is not None:
+                folgas.append(f)
+            if eh_raiz:
+                break
+            atual = atual.parent
+        desc = "cgroup v2" + (" (namespace: limites fora dele não são visíveis)" if v2 == "/" and folgas else "")
+    else:
+        return None, "sem cgroup de memória"
+    return (min(folgas) if folgas else None), desc
+
+
+def memoria_efetiva_mb():
+    """(MB disponíveis agora, origem). MemAvailable limitado pela folga dos cgroups."""
     try:
         disponivel = None
         for ln in _ler(PROC_MEMINFO).splitlines():
@@ -477,11 +761,17 @@ def verificar_memoria():
             raise ValueError
     except (OSError, ValueError, UnicodeDecodeError, IndexError):
         raise FalhaCondicao("não consegui medir a memória disponível") from None
-    cg = memoria_cgroup_livre()
-    efetiva = disponivel if cg is None else min(disponivel, cg)
-    efetiva_mb = efetiva // (1024 * 1024)
+    cg, desc = memoria_cgroup_livre()
+    if cg is not None and cg < disponivel:
+        return cg // (1024 * 1024), f"limite do {desc}"
+    return disponivel // (1024 * 1024), f"memória do sistema ({desc})"
+
+
+def verificar_memoria():
+    """Recusa a execução se a memória disponível AGORA não for suficiente."""
+    exigido = inteiro_env("SB_BACKUP_MIN_MEMORIA_MB", MIN_MEMORIA_MB, MIN_MEMORIA_MB)
+    efetiva_mb, origem = memoria_efetiva_mb()
     if efetiva_mb < exigido:
-        origem = "limite do cgroup" if cg is not None and cg < disponivel else "memória do sistema"
         raise FalhaCondicao(f"memória disponível insuficiente agora ({efetiva_mb} MB; mínimo {exigido} MB; "
                             f"medida pelo {origem})")
     try:
@@ -497,72 +787,13 @@ def verificar_memoria():
     return efetiva_mb
 
 
+# ---------- Pasta de destino (sempre por descritor) ----------
+
 def dentro_de_repositorio(pasta):
     for p in [pasta, *pasta.parents]:
         if (p / ".git").exists():
             return True
     return False
-
-
-def preparar_pasta():
-    """Verifica caminho, dono, permissões e links ANTES de criar qualquer arquivo."""
-    bruto = os.environ.get("SB_BACKUP_DIR")
-    if not bruto:
-        raise FalhaCondicao("defina SB_BACKUP_DIR com uma pasta protegida fora do repositório")
-    pasta = pathlib.Path(os.path.abspath(bruto))
-    if os.path.realpath(pasta) != str(pasta):
-        raise FalhaCondicao("o caminho da pasta de backup contém link simbólico")
-    if dentro_de_repositorio(pasta):
-        raise FalhaCondicao("a pasta de backup está dentro de um repositório Git")
-    avisos = []
-    uid = os.getuid()
-    try:
-        st = os.lstat(pasta)
-        existe = True
-    except FileNotFoundError:
-        existe = False
-    if not existe:
-        mae = pasta.parent
-        try:
-            stm = os.lstat(mae)
-        except OSError:
-            raise FalhaCondicao("a pasta mãe da pasta de backup não existe") from None
-        inseguro = bool(stm.st_mode & 0o022) and not (stm.st_mode & stat.S_ISVTX)
-        if not stat.S_ISDIR(stm.st_mode) or stm.st_uid not in (uid, 0) or inseguro:
-            raise FalhaCondicao("a pasta mãe da pasta de backup não é segura")
-        os.mkdir(pasta, 0o700)
-        st = os.lstat(pasta)
-        avisos.append("pasta de backup criada com permissão 700")
-    if not stat.S_ISDIR(st.st_mode):
-        raise FalhaCondicao("SB_BACKUP_DIR não é uma pasta")
-    if st.st_uid != uid:
-        raise FalhaCondicao("a pasta de backup pertence a outro usuário")
-    if st.st_mode & 0o077:
-        os.chmod(pasta, 0o700)
-        avisos.append("permissões da pasta de backup ajustadas para 700")
-    ajustados = 0
-    for f in pasta.iterdir():
-        try:
-            sf = os.lstat(f)
-        except OSError:
-            continue
-        if stat.S_ISLNK(sf.st_mode) or not stat.S_ISREG(sf.st_mode) or sf.st_uid != uid:
-            continue
-        if (RE_ARQUIVO.match(f.name) or f.name.endswith(SUFIXO_COMPROVANTE) or RE_TMP.match(f.name)
-                or f.name == ".backup.lock") and sf.st_mode & 0o077:
-            os.chmod(f, 0o600)
-            ajustados += 1
-    if ajustados:
-        avisos.append(f"permissões de {ajustados} arquivo(s) de backup ajustadas para 600")
-    try:
-        vfs = os.statvfs(pasta)
-    except OSError:
-        raise FalhaCondicao("não consegui medir o espaço livre") from None
-    livre_mb = vfs.f_bavail * vfs.f_frsize // (1024 * 1024)
-    minimo = inteiro_env("SB_BACKUP_MIN_LIVRE_MB", MIN_LIVRE_MB_PADRAO, 1)
-    if livre_mb < minimo:
-        raise FalhaCondicao(f"espaço livre insuficiente na pasta de backup ({livre_mb} MB; mínimo {minimo} MB)")
-    return pasta, avisos
 
 
 def inteiro_env(nome, padrao, minimo):
@@ -574,29 +805,152 @@ def inteiro_env(nome, padrao, minimo):
     return int(bruto)
 
 
+class Pasta:
+    """Pasta de destino aberta sem seguir links; tudo é feito relativo ao descritor."""
+
+    def __init__(self, caminho, fd):
+        self.caminho = caminho
+        self.fd = fd
+        st = os.fstat(fd)
+        self.id = (st.st_dev, st.st_ino)
+
+    def abrir(self, nome, flags, modo=0o600):
+        return os.open(nome, flags | O_NOFOLLOW | O_CLOEXEC, modo, dir_fd=self.fd)
+
+    def lstat(self, nome):
+        return os.stat(nome, dir_fd=self.fd, follow_symlinks=False)
+
+    def listar(self):
+        return sorted(os.listdir(self.fd))
+
+    def apagar(self, nome):
+        os.unlink(nome, dir_fd=self.fd)
+
+    def existe(self, nome):
+        try:
+            self.lstat(nome)
+            return True
+        except FileNotFoundError:
+            return False
+
+    def sincronizar(self):
+        os.fsync(self.fd)
+
+    def conferir(self):
+        """A pasta no caminho ainda é a mesma que foi aberta e validada?"""
+        try:
+            st = os.stat(self.caminho, follow_symlinks=False)
+        except OSError:
+            raise FalhaCripto("a pasta de backup sumiu ou foi trocada durante a execução") from None
+        if (st.st_dev, st.st_ino) != self.id or stat.S_ISLNK(st.st_mode):
+            raise FalhaCripto("a pasta de backup foi trocada durante a execução; nada foi publicado")
+
+    def fechar(self):
+        try:
+            os.close(self.fd)
+        except OSError:
+            pass
+
+
+def preparar_pasta():
+    """Verifica toda a hierarquia, dono, permissões e links ANTES de criar qualquer arquivo."""
+    bruto = os.environ.get("SB_BACKUP_DIR")
+    if not bruto:
+        raise FalhaCondicao("defina SB_BACKUP_DIR com uma pasta protegida fora do repositório")
+    caminho = pathlib.Path(os.path.abspath(bruto))
+    if os.path.realpath(caminho) != str(caminho):
+        raise FalhaCondicao("o caminho da pasta de backup contém link simbólico")
+    if dentro_de_repositorio(caminho):
+        raise FalhaCondicao("a pasta de backup está dentro de um repositório Git")
+    verificar_hierarquia(caminho.parent, "pasta de backup")
+    avisos = []
+    uid = os.getuid()
+    try:
+        fd_mae = os.open(caminho.parent, os.O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+    except OSError:
+        raise FalhaCondicao("não consegui abrir a pasta mãe da pasta de backup") from None
+    try:
+        try:
+            os.mkdir(caminho.name, 0o700, dir_fd=fd_mae)
+            avisos.append("pasta de backup criada com permissão 700")
+        except FileExistsError:
+            pass
+        try:
+            fd = os.open(caminho.name, os.O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC, dir_fd=fd_mae)
+        except OSError:
+            raise FalhaCondicao("SB_BACKUP_DIR não é uma pasta (ou é um link simbólico)") from None
+    finally:
+        os.close(fd_mae)
+    pasta = Pasta(caminho, fd)
+    try:
+        st = os.fstat(fd)
+        if st.st_uid != uid:
+            raise FalhaCondicao("a pasta de backup pertence a outro usuário")
+        if st.st_mode & 0o077:
+            os.fchmod(fd, 0o700)  # só a própria pasta de backup; nunca as pastas acima
+            avisos.append("permissões da pasta de backup ajustadas para 700")
+        ajustados = 0
+        for nome in pasta.listar():
+            if not (RE_ARQUIVO.match(nome) or nome.endswith(SUFIXO_COMPROVANTE) or RE_TMP.match(nome)
+                    or nome == ".backup.lock"):
+                continue
+            try:
+                sf = pasta.lstat(nome)
+            except OSError:
+                continue
+            if stat.S_ISLNK(sf.st_mode) or not stat.S_ISREG(sf.st_mode) or sf.st_uid != uid or not sf.st_mode & 0o077:
+                continue
+            try:
+                fd_arq = pasta.abrir(nome, os.O_RDONLY)
+            except OSError:
+                continue
+            try:
+                os.fchmod(fd_arq, 0o600)
+                ajustados += 1
+            finally:
+                os.close(fd_arq)
+        if ajustados:
+            avisos.append(f"permissões de {ajustados} arquivo(s) de backup ajustadas para 600")
+        try:
+            vfs = os.statvfs(fd)
+        except OSError:
+            raise FalhaCondicao("não consegui medir o espaço livre") from None
+        livre_mb = vfs.f_bavail * vfs.f_frsize // (1024 * 1024)
+        minimo = inteiro_env("SB_BACKUP_MIN_LIVRE_MB", MIN_LIVRE_MB_PADRAO, 1)
+        if livre_mb < minimo:
+            raise FalhaCondicao(f"espaço livre insuficiente na pasta de backup ({livre_mb} MB; mínimo {minimo} MB)")
+    except BaseException:
+        pasta.fechar()
+        raise
+    return pasta, avisos
+
+
 def travar(pasta):
-    caminho = pasta / ".backup.lock"
-    flags = os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0)
+    flags = os.O_RDWR | os.O_CREAT
     if fcntl is None:
         try:
-            fd = os.open(caminho, flags | os.O_EXCL, 0o600)
+            fd = pasta.abrir(".backup.lock", flags | os.O_EXCL)
         except FileExistsError:
             return None
-        return ("excl", fd, caminho)
-    fd = os.open(caminho, flags, 0o600)
-    if os.fstat(fd).st_uid != os.getuid():
+        return ("excl", fd, pasta)
+    try:
+        fd = pasta.abrir(".backup.lock", flags)
+    except OSError:
+        raise FalhaCondicao("arquivo de trava inválido (link simbólico ou inacessível)") from None
+    st = os.fstat(fd)
+    if st.st_uid != os.getuid() or not stat.S_ISREG(st.st_mode):
         os.close(fd)
-        raise FalhaCondicao("arquivo de trava pertence a outro usuário")
+        raise FalhaCondicao("arquivo de trava pertence a outro usuário ou não é um arquivo comum")
     try:
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
         os.close(fd)
         return None
-    return ("flock", fd, caminho)
+    return ("flock", fd, pasta)
 
 
 def liberar(trava):
-    modo, fd, caminho = trava
+    modo, fd, pasta = trava
     try:
         if modo == "flock":
             fcntl.flock(fd, fcntl.LOCK_UN)
@@ -604,7 +958,7 @@ def liberar(trava):
     finally:
         if modo == "excl":
             try:
-                os.unlink(caminho)
+                pasta.apagar(".backup.lock")
             except OSError:
                 pass
 
@@ -617,27 +971,37 @@ def caminho_conector():
 
 
 def sql(consulta, limite):
-    """Executa uma consulta pelo conector, lendo no máximo `limite` bytes da resposta."""
+    """Executa uma consulta pelo conector; o prazo cobre escrita, leitura e fim (R35)."""
+    prazo = time.monotonic() + TEMPO_CONSULTA
     try:
         p = iniciar([sys.executable, caminho_conector(), "POST", f"/v1/projects/{REF}/database/query", "-"],
                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     except OSError:
-        raise FalhaConsulta("não consegui executar o conector") from None
+        raise FalhaConsulta("não consegui executar o conector com as proteções obrigatórias") from None
     try:
         try:
-            p.stdin.write(json.dumps({"query": consulta}).encode("utf-8"))
+            escrever_com_prazo(p.stdin.fileno(), json.dumps({"query": consulta}).encode("utf-8"), prazo,
+                               TEMPO_CONSULTA, FalhaConsulta, VIGIA)
+        except FalhaConsulta as e:
+            if "encerrou" not in str(e):
+                raise FalhaConsulta("tempo esgotado ao enviar a consulta ao conector") from None
+        try:
             p.stdin.close()
-        except (BrokenPipeError, OSError):
+        except OSError:
             pass
         buf = bytearray()
         fd = p.stdout.fileno()
-        prazo = time.monotonic() + TEMPO_CONSULTA
         while True:
             resta = prazo - time.monotonic()
             if resta <= 0:
                 raise FalhaConsulta("tempo esgotado na consulta")
-            prontos, _, _ = select.select([fd], [], [], min(resta, 1.0))
+            prontos, _, _ = select.select([fd], [], [], min(resta, INTERVALO_VIGIA))
+            VIGIA()
             if not prontos:
+                if p.poll() is not None:
+                    # O conector terminou, mas um descendente pode manter a saída aberta:
+                    # não espera o EOF; o grupo inteiro é encerrado logo depois.
+                    break
                 continue
             parte = os.read(fd, 1 << 16)
             if not parte:
@@ -646,7 +1010,7 @@ def sql(consulta, limite):
             if len(buf) > limite:
                 raise RespostaGrande("resposta acima do teto de memória")
         try:
-            rc = p.wait(timeout=max(1, prazo - time.monotonic()))
+            rc = p.wait(timeout=max(0.1, prazo - time.monotonic()))
         except subprocess.TimeoutExpired:
             raise FalhaConsulta("tempo esgotado na consulta") from None
         # stdout de erro e stderr do conector nunca são mostrados.
@@ -707,6 +1071,12 @@ def valor_unico(resultado, coluna):
         except ValueError:
             raise FalhaConsulta("valor JSON inválido na resposta (possivelmente cortado)") from None
     return valor
+
+
+def resumo_chave(valor):
+    """Resumo de 8 bytes da chave primária (só para detectar repetição; nunca é gravado)."""
+    return int.from_bytes(hashlib.blake2b(json.dumps(valor, sort_keys=True).encode("utf-8"),
+                                          digest_size=8).digest(), "big")
 
 
 class Exportador:
@@ -798,15 +1168,20 @@ class Exportador:
                 raise FalhaConsulta("página em formato inesperado")
             if not pagina:
                 break
+            if len(vistos) + len(pagina) > MAX_CHAVES_PAGINACAO:
+                raise FalhaConsulta(f"tabela grande demais para conferir repetições dentro do orçamento de memória "
+                                    f"({MAX_CHAVES_PAGINACAO} chaves)")
             for r in pagina:
                 if not isinstance(r, dict) or col not in r or r[col] is None:
                     raise FalhaConsulta("registro sem a chave primária na página")
-                chave = json.dumps(r[col], sort_keys=True)
-                if chave in vistos:
+                h = resumo_chave(r[col])
+                if h in vistos:
+                    # Repetição real (ou, com chance desprezível, colisão de resumo): nunca aceita.
                     raise FalhaConsulta("registro repetido entre páginas")
-                vistos.add(chave)
+                vistos.add(h)
             total += len(pagina)
             ultimo = pagina[-1][col]
+            VIGIA()
             yield pagina
         else:
             raise FalhaConsulta("paginação não terminou (limite de páginas)")
@@ -821,9 +1196,12 @@ class Exportador:
 class Cifrador:
     """Recebe o texto em pedaços e entrega ao age; só o cifrado vai para o disco."""
 
-    def __init__(self, age_bin, destinatarios, tmp):
+    def __init__(self, age_bin, destinatarios, pasta, tmp):
+        self.pasta = pasta
         self.tmp = tmp
-        self.fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600)
+        self.p = None
+        self.fd = pasta.abrir(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL)
+        ESTADO.update(etapa="temporario", temporario=tmp)
         cmd = [age_bin, "-e"]
         for d in destinatarios:
             cmd += ["-r", d]
@@ -831,7 +1209,8 @@ class Cifrador:
             self.p = iniciar(cmd, stdin=subprocess.PIPE, stdout=self.fd, stderr=subprocess.DEVNULL)
         except OSError:
             self.abortar()
-            raise FalhaCripto("não consegui iniciar o age") from None
+            raise FalhaCripto("não consegui iniciar o age com as proteções obrigatórias") from None
+        self.entrada = self.p.stdin.fileno()
         self.h_claro = hashlib.sha256()
         self.h_conteudo = hashlib.sha256()
         self.bytes = 0
@@ -845,10 +1224,8 @@ class Cifrador:
         if self.no_conteudo:
             self.h_conteudo.update(dados)
         self.bytes += len(dados)
-        try:
-            self.p.stdin.write(dados)
-        except (BrokenPipeError, OSError, ValueError):
-            raise FalhaCripto("o age encerrou durante a escrita") from None
+        # Sem prazo total (a exportação pode ser longa), mas sem progresso por TEMPO_SEM_PROGRESSO = falha.
+        escrever_com_prazo(self.entrada, dados, float("inf"), TEMPO_SEM_PROGRESSO, FalhaCripto, VIGIA)
 
     def inicio_conteudo(self):
         self.no_conteudo = True
@@ -863,11 +1240,14 @@ class Cifrador:
             self.p.stdin.close()
         except (BrokenPipeError, OSError):
             raise FalhaCripto("o age encerrou antes do fim") from None
-        try:
-            rc = self.p.wait(timeout=TEMPO_AGE)
-        except subprocess.TimeoutExpired:
-            raise FalhaCripto("o age não terminou a tempo") from None
-        FILHOS.discard(self.p)
+        prazo = time.monotonic() + TEMPO_AGE
+        while self.p.poll() is None:
+            if time.monotonic() >= prazo:
+                raise FalhaCripto("o age não terminou a tempo")
+            VIGIA()
+            time.sleep(0.05)
+        rc = self.p.returncode
+        encerrar(self.p)
         if rc != 0:
             raise FalhaCripto(f"o age terminou com código {rc}")
         try:
@@ -878,7 +1258,7 @@ class Cifrador:
         self.fd = None
 
     def abortar(self):
-        if getattr(self, "p", None) is not None:
+        if self.p is not None:
             encerrar(self.p)
         if self.fd is not None:
             try:
@@ -887,16 +1267,19 @@ class Cifrador:
                 pass
             self.fd = None
         try:
-            os.unlink(self.tmp)
+            self.pasta.apagar(self.tmp)
+            ESTADO["temporario_removido"] = True
+        except FileNotFoundError:
+            ESTADO["temporario_removido"] = True
         except OSError:
-            pass
+            ESTADO["temporario_removido"] = False
 
 
-def conferir_cifrado(caminho, n_destinatarios):
+def conferir_cifrado(pasta, nome, n_destinatarios):
     """Cabeçalho do age, número de destinatários, tamanho e SHA-256 do arquivo cifrado."""
     h = hashlib.sha256()
     tamanho = 0
-    with open(caminho, "rb", opener=lambda p, fl: os.open(p, fl | getattr(os, "O_NOFOLLOW", 0))) as f:
+    with os.fdopen(pasta.abrir(nome, os.O_RDONLY), "rb") as f:
         cab = f.read(4096)
         if not cab.startswith(CABECALHO_AGE):
             raise FalhaCripto("o arquivo cifrado não tem o cabeçalho do age")
@@ -917,85 +1300,116 @@ def conferir_cifrado(caminho, n_destinatarios):
     return h.hexdigest(), tamanho
 
 
-def fsync_pasta(pasta):
-    fd = os.open(pasta, os.O_RDONLY)
-    try:
-        os.fsync(fd)
-    finally:
-        os.close(fd)
+def _renomear_sem_sobrescrever(pasta, origem, destino):
+    """renameat2(RENAME_NOREPLACE). Devolve False se o sistema não oferecer a operação."""
+    libc = _libc()
+    fn = getattr(libc, "renameat2", None) if libc is not None else None
+    if fn is None:
+        return False
+    fn.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]
+    if fn(pasta.fd, os.fsencode(origem), pasta.fd, os.fsencode(destino), 1) == 0:  # RENAME_NOREPLACE = 1
+        return True
+    err = ctypes.get_errno()
+    if err == errno.EEXIST:
+        raise FalhaCripto("já existe um arquivo com o nome final; nada foi sobrescrito")
+    if err in (errno.ENOSYS, errno.EINVAL, errno.EOPNOTSUPP):
+        return False
+    raise FalhaCripto("não consegui publicar o arquivo final") from None
 
 
-def publicar(tmp, destino):
-    """Cria o nome final por link (nunca sobrescreve) e remove o temporário."""
+def publicar(pasta, tmp, destino):
+    """Cria o nome final sem nunca sobrescrever (R27): link atômico ou renameat2 NOREPLACE."""
+    pasta.conferir()
     try:
-        os.link(tmp, destino)
+        os.link(tmp, destino, src_dir_fd=pasta.fd, dst_dir_fd=pasta.fd, follow_symlinks=False)
+        ligado = True
     except FileExistsError:
-        raise FalhaCripto("já existe um arquivo com o nome final") from None
+        raise FalhaCripto("já existe um arquivo com o nome final; nada foi sobrescrito") from None
     except OSError:
-        if os.path.lexists(destino):
-            raise FalhaCripto("já existe um arquivo com o nome final") from None
-        os.replace(tmp, destino)
-    fsync_pasta(destino.parent)
-    try:
-        os.unlink(tmp)
-    except FileNotFoundError:
-        pass
+        ligado = False
+    if ligado:
+        pasta.apagar(tmp)
+    elif not _renomear_sem_sobrescrever(pasta, tmp, destino):
+        raise FalhaCripto("o sistema de arquivos não permite publicar sem risco de sobrescrever "
+                          "(sem link e sem renameat2); nada foi publicado")
+    pasta.sincronizar()
 
 
-def gravar_comprovante(destino, dados):
-    tmp = destino.with_name(f"{destino.name}.{uuid.uuid4().hex}.tmp")
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600)
+def gravar_comprovante(pasta, destino, dados):
+    tmp = f"{destino}.{uuid.uuid4().hex}.tmp"
+    fd = pasta.abrir(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL)
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(json.dumps(dados, ensure_ascii=False, indent=1).encode("utf-8"))
             f.flush()
             os.fsync(f.fileno())
-        publicar(tmp, destino)
+        publicar(pasta, tmp, destino)
     finally:
-        if os.path.lexists(tmp):
-            os.unlink(tmp)
+        if pasta.existe(tmp):
+            pasta.apagar(tmp)
 
 
 # ---------- Rotação (desligada por padrão) ----------
 
-def sha256_arquivo(caminho):
+def _sha256_nome(pasta_fd, nome):
     h = hashlib.sha256()
-    with open(caminho, "rb", opener=lambda p, fl: os.open(p, fl | getattr(os, "O_NOFOLLOW", 0))) as f:
+    with os.fdopen(os.open(nome, os.O_RDONLY | O_NOFOLLOW | O_CLOEXEC, dir_fd=pasta_fd), "rb") as f:
         for parte in iter(lambda: f.read(1 << 20), b""):
             h.update(parte)
     return h.hexdigest()
 
 
-def comprovado(arquivo):
-    comp = arquivo.with_name(arquivo.name + SUFIXO_COMPROVANTE)
+def _comprovado_em(pasta_fd, nome):
+    comp = nome + SUFIXO_COMPROVANTE
     try:
-        if os.path.islink(comp) or os.path.islink(arquivo) or not comp.is_file():
+        st_arq = os.stat(nome, dir_fd=pasta_fd, follow_symlinks=False)
+        st_comp = os.stat(comp, dir_fd=pasta_fd, follow_symlinks=False)
+        if not stat.S_ISREG(st_arq.st_mode) or not stat.S_ISREG(st_comp.st_mode):
             return None
-        d = json.loads(comp.read_text(encoding="utf-8"))
-        if (not isinstance(d, dict) or d.get("status") != "completo" or d.get("arquivo") != arquivo.name
-                or "INCOMPLETO" in arquivo.name or d.get("formato") != FORMATO
-                or d.get("bytes_cifrado") != arquivo.stat().st_size
-                or sha256_arquivo(arquivo) != d.get("sha256_cifrado")):
+        with os.fdopen(os.open(comp, os.O_RDONLY | O_NOFOLLOW | O_CLOEXEC, dir_fd=pasta_fd), "rb") as f:
+            d = json.loads(f.read(65536).decode("utf-8"))
+        if (not isinstance(d, dict) or d.get("status") != "completo" or d.get("arquivo") != nome
+                or "INCOMPLETO" in nome or d.get("formato") != FORMATO
+                or d.get("bytes_cifrado") != st_arq.st_size
+                or _sha256_nome(pasta_fd, nome) != d.get("sha256_cifrado")):
             return None
         return d
     except (OSError, ValueError):
         return None
 
 
+def comprovado(arquivo, pasta=None):
+    """Comprovante válido E hash do cifrado conferido; None caso contrário."""
+    if pasta is not None:
+        return _comprovado_em(pasta.fd, arquivo)
+    arquivo = pathlib.Path(arquivo)
+    fd = os.open(arquivo.parent, os.O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+    try:
+        return _comprovado_em(fd, arquivo.name)
+    finally:
+        os.close(fd)
+
+
 def inventario(pasta):
-    validos, incompletos, sem_confirmacao = [], [], []
-    for f in sorted(pasta.iterdir()):
-        if os.path.islink(f) or not f.is_file() or not RE_ARQUIVO.match(f.name):
+    validos, incompletos, sem_confirmacao, outros = [], [], [], 0
+    for nome in pasta.listar():
+        try:
+            st = pasta.lstat(nome)
+        except OSError:
             continue
-        d = comprovado(f)
+        if stat.S_ISLNK(st.st_mode) or not stat.S_ISREG(st.st_mode):
+            continue
+        if not RE_ARQUIVO.match(nome):
+            if nome.startswith("backup-") and not nome.endswith(SUFIXO_COMPROVANTE) and not RE_TMP.match(nome):
+                outros += 1
+            continue
+        d = comprovado(nome, pasta)
         if d is not None:
-            validos.append((str(d.get("gerado_em", "")), f))
-        elif f.name.endswith("-INCOMPLETO" + SUFIXO_ARQUIVO):
-            incompletos.append(f)
+            validos.append((str(d.get("gerado_em", "")), nome))
+        elif nome.endswith("-INCOMPLETO" + SUFIXO_ARQUIVO):
+            incompletos.append(nome)
         else:
-            sem_confirmacao.append(f)
-    outros = sum(1 for f in pasta.iterdir() if f.is_file() and f.name.startswith("backup-")
-                 and not RE_ARQUIVO.match(f.name) and not f.name.endswith(SUFIXO_COMPROVANTE))
+            sem_confirmacao.append(nome)
     return validos, incompletos, sem_confirmacao, outros
 
 
@@ -1005,21 +1419,29 @@ def rotacionar(pasta, completo_agora, manter):
     if manter is not None:
         if completo_agora:
             validos.sort()
-            for _, f in validos[:-manter]:
-                f.unlink()
-                f.with_name(f.name + SUFIXO_COMPROVANTE).unlink()
+            for _, nome in validos[:-manter]:
+                pasta.apagar(nome)
+                ESTADO["apagados"] += 1
+                pasta.apagar(nome + SUFIXO_COMPROVANTE)
                 apagados += 1
-        for f in sorted(incompletos)[:-manter]:
-            f.unlink()
+        for nome in sorted(incompletos)[:-manter]:
+            pasta.apagar(nome)
+            ESTADO["apagados"] += 1
     return {"validos": len(validos) - apagados, "apagados": apagados,
             "sem_confirmacao": len(sem_confirmacao), "outros": outros}
 
 
 def limpar_temporarios(pasta):
     n = 0
-    for f in pasta.iterdir():
-        if RE_TMP.match(f.name) and not os.path.islink(f) and f.is_file() and f.stat().st_uid == os.getuid():
-            f.unlink()
+    for nome in pasta.listar():
+        if not RE_TMP.match(nome):
+            continue
+        try:
+            st = pasta.lstat(nome)
+        except OSError:
+            continue
+        if stat.S_ISREG(st.st_mode) and st.st_uid == os.getuid():
+            pasta.apagar(nome)
             n += 1
     return n
 
@@ -1042,7 +1464,7 @@ def escrever_tabela(cif, primeira, t, linhas_ou_paginas):
 
 
 def exportar_cifrado(cif, exp, cabecalho):
-    erros, contagens, parciais = {}, {}, []
+    erros, contagens, parciais, paginadas = {}, {}, [], []
     cif.escrever("{" + ",".join(f"{jd(k)}:{jd(v)}" for k, v in cabecalho.items()) + ',"tabelas":{')
     cif.inicio_conteudo()
     try:
@@ -1052,8 +1474,7 @@ def exportar_cifrado(cif, exp, cabecalho):
         erros["(descoberta das tabelas)"] = str(e)
         tabelas = [t for t in TABLES_RESERVA if t not in EXCLUIR]
         descoberta_ok = False
-    consistencia = "por tabela (cada tabela consistente; o conjunto não é um instantâneo único)"
-    feito = False
+    instantaneo = False
     if descoberta_ok:
         try:
             total = sum(exp.contar(t) for t in tabelas)
@@ -1067,12 +1488,12 @@ def exportar_cifrado(cif, exp, cabecalho):
             if dados is not None:
                 for i, t in enumerate(tabelas):
                     contagens[t] = escrever_tabela(cif, i == 0, t, [dados.pop(t)])
-                consistencia = "instantâneo único (todas as tabelas numa só consulta)"
-                feito = True
+                instantaneo = True
             del dados
-    if not feito:
+    if not instantaneo:
         primeira = True
         for t in tabelas:
+            VIGIA()
             try:
                 n = exp.contar(t)
             except FalhaConsulta as e:
@@ -1099,6 +1520,7 @@ def exportar_cifrado(cif, exp, cabecalho):
                     continue
             # Tabela grande (ou resposta acima do teto): páginas cifradas uma a uma.
             # Sem nova tentativa: o que já foi cifrado não volta atrás.
+            paginadas.append(t)
             cif.escrever(("" if primeira else ",") + jd(t) + ":[")
             primeira = False
             n_escritos = 0
@@ -1115,9 +1537,18 @@ def exportar_cifrado(cif, exp, cabecalho):
             cif.escrever("]")
     cif.fim_conteudo()
     completo = descoberta_ok and not erros and set(contagens) == set(tabelas)
+    if instantaneo:
+        consistencia = "instantâneo único (todas as tabelas numa só consulta)"
+        limitacoes = None
+    else:
+        consistencia = ("consultas separadas: sem instantâneo único" +
+                        ("; com tabelas paginadas (não consistentes em si)" if paginadas else ""))
+        limitacoes = LIMITACAO_SEPARADAS + ("; " + LIMITACAO_PAGINACAO if paginadas else "")
     rodape = {
         "status": "completo" if completo else "incompleto",
         "consistencia": consistencia,
+        "limitacoes_consistencia": limitacoes,
+        "tabelas_paginadas": paginadas,
         "tabelas_descobertas": tabelas if descoberta_ok else None,
         "contagens": contagens, "erros": erros, "tabelas_parciais": parciais,
         "sha256_conteudo": cif.h_conteudo.hexdigest(),
@@ -1126,7 +1557,7 @@ def exportar_cifrado(cif, exp, cabecalho):
                         "o hash do arquivo descriptografado completo e o do arquivo cifrado ficam no comprovante"),
     }
     cif.escrever('},"rodape":' + jd(rodape) + "}")
-    return completo, tabelas, contagens, erros, consistencia
+    return completo, tabelas, contagens, erros, consistencia, limitacoes, paginadas
 
 
 def memoria_mb():
@@ -1142,36 +1573,39 @@ def executar(pasta, age_bin, age_versao, destinatarios, manter, limite, avisos_s
     if removidos:
         print(f"aviso: {removidos} temporário(s) cifrado(s) de execução interrompida removido(s)", file=sys.stderr)
     base = f"backup-{agora:%Y-%m-%dT%H-%M-%SZ}-{bid}"
-    tmp = pasta / f"{base}{SUFIXO_ARQUIVO}.{uuid.uuid4().hex}.tmp"
+    tmp = f"{base}{SUFIXO_ARQUIVO}.{uuid.uuid4().hex}.tmp"
     cabecalho = {"formato": FORMATO, "tipo": TIPO, "nao_inclui": NAO_INCLUI, "id": bid,
                  "gerado_em": agora.isoformat(), "projeto": REF}
-    cif = Cifrador(age_bin, destinatarios, tmp)
+    VIGIA(forcar=True)
+    cif = Cifrador(age_bin, destinatarios, pasta, tmp)
     try:
-        completo, tabelas, contagens, erros, consistencia = exportar_cifrado(cif, Exportador(limite), cabecalho)
+        completo, tabelas, contagens, erros, consistencia, limitacoes, paginadas = exportar_cifrado(
+            cif, Exportador(limite), cabecalho)
         cif.finalizar()
-        sha_cifrado, bytes_cifrado = conferir_cifrado(tmp, len(destinatarios))
+        sha_cifrado, bytes_cifrado = conferir_cifrado(pasta, tmp, len(destinatarios))
         nome = base + ("" if completo else "-INCOMPLETO") + SUFIXO_ARQUIVO
-        publicar(tmp, pasta / nome)
+        publicar(pasta, tmp, nome)
     except BaseException:
         cif.abortar()
         raise
+    ESTADO.update(etapa="publicado", arquivo=nome, completo=completo, temporario=None)
     if completo:
-        gravar_comprovante(pasta / (nome + SUFIXO_COMPROVANTE), {
+        gravar_comprovante(pasta, nome + SUFIXO_COMPROVANTE, {
             "formato": FORMATO, "arquivo": nome, "status": "completo", "id": bid,
             "gerado_em": agora.isoformat(), "projeto": REF,
             "sha256_cifrado": sha_cifrado, "bytes_cifrado": bytes_cifrado,
             "sha256_claro": cif.h_claro.hexdigest(), "bytes_claro": cif.bytes,
             "sha256_conteudo": cif.h_conteudo.hexdigest(), "conteudo_bytes": [cif.conteudo_ini, cif.conteudo_fim],
             "destinatarios_impressao": [impressao(d) for d in destinatarios], "age_versao": age_versao,
-            "consistencia": consistencia, "contagens": contagens,
+            "consistencia": consistencia, "contagens": contagens, "tabelas_paginadas": paginadas,
             "observacao": ("atesta a integridade do arquivo cifrado e que a exportação terminou completa; "
                            "não garante que a restauração funcione (só o teste de restauração comprova)"),
-            "limitacoes_consistencia": (None if consistencia.startswith("instantâneo") else
-                                        "tabelas exportadas em consultas separadas (instantes diferentes); "
-                                        "páginas detectam inserções e exclusões, mas não atualizações de "
-                                        "registros já lidos"),
+            "limitacoes_consistencia": limitacoes,
         })
+        ESTADO["etapa"] = "comprovado"
+    ESTADO["etapa"] = "rotacao"
     rot = rotacionar(pasta, completo, manter)
+    ESTADO["etapa"] = "fim"
     eu, filhos = memoria_mb()
     print(nome, "|", "completo" if completo else "incompleto", "|", consistencia)
     print("registros por tabela:", contagens)
@@ -1182,8 +1616,33 @@ def executar(pasta, age_bin, age_versao, destinatarios, manter, limite, avisos_s
     print(f"rotação: {'desligada' if manter is None else f'mantém {manter}'} | completos comprovados: {rot['validos']}"
           f" | apagados: {rot['apagados']} | sem comprovante (mantidos): {rot['sem_confirmacao']}"
           f" | outros arquivos de backup (mantidos): {rot['outros']}")
-    print(f"memória (pico): processo {eu} MB; maior subprocesso {filhos} MB")
+    print(f"memória (pico): processo {eu} MB; maior subprocesso {filhos} MB; árvore inteira {VIGIA.pico_arvore:.1f} MB; "
+          f"menor disponível durante a execução {VIGIA.menor_disponivel} MB")
     return 0 if completo else 1
+
+
+def descrever_falha():
+    """Mensagem exata sobre o que ficou no disco (R36)."""
+    e = ESTADO
+    apagados = e["apagados"]
+    nada_apagado = ("nenhum arquivo foi apagado pela rotação" if apagados == 0 else
+                    f"a rotação já tinha apagado {apagados} arquivo(s) antigo(s) antes da falha")
+    if e["etapa"] in ("preparacao",):
+        return "nenhum arquivo de backup foi produzido; " + nada_apagado
+    if e["etapa"] == "temporario":
+        if e["temporario_removido"]:
+            return "nenhum arquivo de backup foi produzido (o temporário cifrado foi removido); " + nada_apagado
+        return (f"ficou um temporário CIFRADO ({e['temporario']}); ele nunca é considerado válido e é removido "
+                "na próxima execução; " + nada_apagado)
+    if e["etapa"] == "publicado":
+        if e["completo"]:
+            return (f"o arquivo cifrado {e['arquivo']} foi gravado, mas SEM comprovante: não é um backup válido "
+                    "e não entra na rotação; " + nada_apagado)
+        return f"{e['arquivo']} é um backup INCOMPLETO cifrado (sem comprovante); " + nada_apagado
+    if e["etapa"] in ("comprovado", "rotacao"):
+        return (f"o backup {e['arquivo']} foi gravado{' e comprovado' if e['completo'] else ' (incompleto)'}, "
+                f"mas a rotação falhou; {nada_apagado}")
+    return nada_apagado
 
 
 def main():
@@ -1191,9 +1650,12 @@ def main():
     for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
         signal.signal(s, _sinal)
     trava = None
+    pasta = None
     try:
         try:
             endurecer_processo()
+            arquivo_confiavel(sys.executable, "o interpretador Python", executavel=True)
+            arquivo_confiavel(caminho_conector(), "o conector")
             age_bin, age_versao = localizar_age()
             destinatarios = ler_destinatarios(age_bin)
             protecao = verificar_swap()
@@ -1216,20 +1678,21 @@ def main():
             return 3
         return executar(pasta, age_bin, age_versao, destinatarios, manter, limite,
                         protecao + [f"memória disponível no início: {memoria_ok} MB"])
-    except FalhaCripto as e:
-        print(f"erro: {e}. Nenhum arquivo foi gravado e nenhum backup válido foi apagado.", file=sys.stderr)
+    except (FalhaCripto, FalhaMemoria) as e:
+        print(f"erro: {e}. {descrever_falha()}.", file=sys.stderr)
         return 1
     except Interrompido:
-        print("erro: backup interrompido; nenhum arquivo foi gravado e nenhum backup válido foi apagado.",
-              file=sys.stderr)
+        print(f"erro: backup interrompido. {descrever_falha()}.", file=sys.stderr)
         return 1
     except Exception as e:
-        print(f"erro: o backup não terminou ({type(e).__name__}); nenhum backup válido foi apagado.", file=sys.stderr)
+        print(f"erro: o backup não terminou ({type(e).__name__}). {descrever_falha()}.", file=sys.stderr)
         return 1
     finally:
         encerrar_filhos()
         if trava is not None:
             liberar(trava)
+        if pasta is not None:
+            pasta.fechar()
 
 
 if __name__ == "__main__":

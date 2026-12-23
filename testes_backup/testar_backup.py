@@ -13,7 +13,7 @@ import hashlib, importlib.util, json, os, pathlib, re, shutil, signal, stat, sub
 
 AQUI = pathlib.Path(__file__).resolve().parent
 SCRIPT = AQUI.parent / "backup_escola.py"
-FAKE = AQUI / "conector_falso.py"
+FAKE_ORIGINAL = AQUI / "conector_falso.py"
 AGE = os.environ.get("AGE_BIN") or shutil.which("age")
 KEYGEN = os.environ.get("AGE_KEYGEN") or shutil.which("age-keygen")
 MARCADORES = ["Pessoa Ficticia", "aluno.exemplo", "token-FAKE-", "SEGREDO-123", "eyJfakeTOKEN", "AGE-SECRET-KEY"]
@@ -21,6 +21,8 @@ if not AGE or not KEYGEN:
     sys.exit("age e age-keygen são necessários para estes testes (defina AGE_BIN e AGE_KEYGEN)")
 RAIZ = pathlib.Path(tempfile.mkdtemp(prefix="testes-backup-"))
 TMPDIR = RAIZ / "tmp"; TMPDIR.mkdir()
+# O backup exige que o conector esteja em pastas confiáveis: usa uma cópia numa pasta 700.
+FAKE = RAIZ / "conector_falso.py"; shutil.copy(FAKE_ORIGINAL, FAKE); os.chmod(FAKE, 0o700)
 LOGS, resultados, MEMORIA = [], [], {}
 WRAPPER = r"""
 import importlib.util, os, resource, signal, sys
@@ -45,6 +47,33 @@ elif falha == "comprovante-erro":
     m.gravar_comprovante = _quebra
 elif falha == "comprovante-morte":
     m.gravar_comprovante = lambda *a, **k: os._exit(137)
+elif falha == "rotacao":
+    def _rot(*a, **k):
+        raise OSError("falha simulada na rotação")
+    m.rotacionar = _rot
+elif falha == "tmp-preso":
+    _apagar = m.Pasta.apagar
+    def _apagar_falha(self, nome):
+        if nome.endswith(".tmp"):
+            raise PermissionError("remoção bloqueada (simulado)")
+        return _apagar(self, nome)
+    m.Pasta.apagar = _apagar_falha
+elif falha == "troca-pasta":
+    _desc = m.Exportador.descobrir_tabelas
+    def _trocar(self):
+        d = os.environ["SB_BACKUP_DIR"]; os.rename(d, d + ".movida"); os.mkdir(d, 0o700)
+        return _desc(self)
+    m.Exportador.descobrir_tabelas = _trocar
+elif falha == "pdeathsig":
+    _real = m._libc
+    class _Libc:
+        def __init__(self): self._l = _real()
+        def prctl(self, op, *a):
+            return -1 if op == 1 else self._l.prctl(op, *a)
+    m._libc = lambda: _Libc()
+import json as _json
+for _nome, _valor in _json.loads(os.environ.get("TESTE_CONSTANTES", "{}")).items():
+    setattr(m, _nome, _valor)
 if os.environ.get("TESTE_FSIZE"):
     signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
     resource.setrlimit(resource.RLIMIT_FSIZE, (int(os.environ["TESTE_FSIZE"]),) * 2)
@@ -428,7 +457,7 @@ def _():
     assert rc2 == 0, e2[-300:]
     nome2 = o2.splitlines()[0].split(" | ")[0].strip()
     j = comprovante(d, nome2)
-    assert j["contagens"]["audit_log"] == 30000 and j["consistencia"].startswith("por tabela"), j["consistencia"]
+    assert j["contagens"]["audit_log"] == 30000 and j["consistencia"].startswith("consultas separadas"), j["consistencia"]
     MEMORIA.update({"dados de teste (MB, JSON)": round(len((b / "db.json").read_bytes()) / 1e6, 1),
                     "pico total com teto padrão 8 MB": pico_padrao, "pico total com teto de 1 MB": pico_1mb,
                     "linha do script (teto 1 MB)": [ln for ln in o2.splitlines() if ln.startswith("memória")][0]})
@@ -471,7 +500,7 @@ def _():
 def _():
     grande = {"audit_log": {"pk": "id", "tipo": "bigint", "rows": [{"id": i, "a": "z"} for i in range(1, 6001)]}}
     res = []
-    for modos, esperado in (("", "instantâneo"), ("snapfail", "por tabela"), ("snapfail,short", "por tabela")):
+    for modos, esperado in (("", "instantâneo"), ("snapfail", "consultas separadas"), ("snapfail,short", "consultas separadas")):
         b = cenario(db(grande)); d = b / "bk"; p = rodar(b, modos); assert p.returncode == 0, (modos, p.stderr[-200:])
         nome = completos(d)[0]; comp = comprovante(d, nome); rc, txt = decifrar(d / nome, K2)
         j = json.loads(txt); fonte = json.loads((b / "db.json").read_text())["tabelas"]
@@ -727,7 +756,7 @@ def _():
     b = cenario(); d = b / "bk"; rodar(b); c = comprovante(d, completos(d)[0])
     assert "não garante que a restauração funcione" in c["observacao"] and c["limitacoes_consistencia"] is None
     b = cenario(); d = b / "bk"; rodar(b, "snapfail"); c = comprovante(d, completos(d)[0])
-    assert "não atualizações" in c["limitacoes_consistencia"]
+    assert "consultas separadas" in c["limitacoes_consistencia"] and c["tabelas_paginadas"] == []
     return "observação explícita no comprovante; limitação de consistência registrada quando não há instantâneo único"
 
 
@@ -780,6 +809,271 @@ def _():
     b = cenario(); p = rodar(b, destinatarios=arquivo_dest([P1, ruim], "chk"))
     assert p.returncode == 2 and chamadas(b) == 0 and "o age recusou o destinatário 2" in p.stderr, p.stderr
     return "formato X25519 válido com checksum errado: recusado pelo age, antes do conector"
+
+
+
+def rodar_py(codigo, extra_env=None, timeout=120):
+    """Executa um trecho de teste que importa o script (só no ambiente de teste)."""
+    env = dict(os.environ, TMPDIR=str(TMPDIR), **(extra_env or {}))
+    cab = ("import importlib.util, os, sys, json\n"
+           f"spec = importlib.util.spec_from_file_location('bk', {str(SCRIPT)!r}); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\n")
+    p = subprocess.run([sys.executable, "-c", cab + codigo], env=env, capture_output=True, text=True, timeout=timeout)
+    LOGS.append(p.stdout + p.stderr)
+    return p
+
+
+def vivo(pid):
+    try:
+        st = pathlib.Path(f"/proc/{pid}/stat").read_text()
+        return st.rsplit(")", 1)[1].split()[0] != "Z"
+    except OSError:
+        return False
+
+
+@teste("R27. Publicação atômica sem sobrescrever (sem os.replace)")
+def _():
+    assert "os.replace" not in SCRIPT.read_text(), "fallback com os.replace ainda existe"
+    d = pathlib.Path(tempfile.mkdtemp(prefix="pub-", dir=RAIZ))
+    codigo = f"""
+d = {str(d)!r}
+fd = os.open(d, os.O_RDONLY | os.O_DIRECTORY); pasta = m.Pasta(m.pathlib.Path(d), fd)
+def arq(n, c): open(os.path.join(d, n), 'w').write(c)
+res = {{}}
+arq('t1.tmp', 'novo'); arq('final1', 'ANTIGO')
+try: m.publicar(pasta, 't1.tmp', 'final1'); res['colisao'] = 'publicou'
+except m.FalhaCripto: res['colisao'] = open(os.path.join(d, 'final1')).read()
+real = os.link
+def sem_link(*a, **k): raise PermissionError('sem link')
+os.link = sem_link
+arq('t2.tmp', 'conteudo2')
+m.publicar(pasta, 't2.tmp', 'final2'); res['renameat2'] = (open(os.path.join(d, 'final2')).read(), os.path.exists(os.path.join(d, 't2.tmp')))
+arq('t3.tmp', 'x'); arq('final3', 'ANTIGO3')
+try: m.publicar(pasta, 't3.tmp', 'final3'); res['renameat2_colisao'] = 'publicou'
+except m.FalhaCripto: res['renameat2_colisao'] = open(os.path.join(d, 'final3')).read()
+m._renomear_sem_sobrescrever = lambda *a: False
+arq('t4.tmp', 'y')
+try: m.publicar(pasta, 't4.tmp', 'final4'); res['sem_mecanismo'] = 'publicou'
+except m.FalhaCripto: res['sem_mecanismo'] = os.path.exists(os.path.join(d, 'final4'))
+os.link = real
+print(json.dumps(res))
+"""
+    p = rodar_py(codigo); assert p.returncode == 0, p.stderr[-400:]
+    r = json.loads(p.stdout.strip().splitlines()[-1])
+    assert r == {"colisao": "ANTIGO", "renameat2": ["conteudo2", False], "renameat2_colisao": "ANTIGO3", "sem_mecanismo": False}, r
+    return "colisão com link: recusada, destino intacto; sem link: renameat2 NOREPLACE publica; colisão no renameat2: recusada; sem nenhum mecanismo: falha sem publicar"
+
+
+@teste("R28. Hierarquia de pastas, arquivos e executáveis confiáveis; troca de pasta")
+def _():
+    aberta = RAIZ / "aberta-todos"; aberta.mkdir(); os.chmod(aberta, 0o777)
+    (aberta / "bk").mkdir(mode=0o700)
+    b = cenario(); p = rodar(b, dest=aberta / "bk")
+    assert p.returncode == 2 and chamadas(b) == 0 and modo(aberta) == 0o777, (p.returncode, p.stderr)
+    sticky_meu = RAIZ / "sticky-meu"; sticky_meu.mkdir(); os.chmod(sticky_meu, 0o1777)
+    p = rodar(cenario(), dest=sticky_meu / "bk"); assert p.returncode == 2 and not (sticky_meu / "bk").exists()
+    dest_aberto = aberta / "dest.txt"; shutil.copy(DEST_OK, dest_aberto); os.chmod(dest_aberto, 0o600)
+    b = cenario(); p = rodar(b, destinatarios=dest_aberto); assert p.returncode == 2 and chamadas(b) == 0
+    age_aberto = aberta / "age"; shutil.copy(AGE, age_aberto); os.chmod(age_aberto, 0o755)
+    b = cenario(); p = rodar(b, age=age_aberto); assert p.returncode == 2 and chamadas(b) == 0
+    con_aberto = aberta / "conector.py"; shutil.copy(FAKE, con_aberto); os.chmod(con_aberto, 0o700)
+    b = cenario(); p = rodar(b, conector=con_aberto); assert p.returncode == 2 and chamadas(b) == 0
+    privado = RAIZ / "grupo-privado"; privado.mkdir(); os.chmod(privado, 0o770)
+    b = cenario(); p = rodar(b, dest=privado / "bk"); assert p.returncode == 0, p.stderr[-300:]
+    b = cenario(); d = b / "bk"; p = rodar(b, extra_env={"TESTE_FALHA": "troca-pasta"})
+    assert p.returncode == 1 and "trocada" in p.stderr, (p.returncode, p.stderr[-300:])
+    movida = pathlib.Path(str(d) + ".movida")
+    assert arquivos(d) == [] and [n for n in arquivos(movida)] == [], (arquivos(d), arquivos(movida))
+    return ("pasta acima gravável por todos (com e sem sticky de usuário), destinatários, age e conector em pasta insegura: "
+            "saída 2 sem conector e sem mudar permissões; grupo privado do usuário aceito; pasta trocada no meio: nada publicado em nenhuma das duas")
+
+
+@teste("R29. Paginação com memória limitada (volumes crescentes e orçamento)")
+def _():
+    picos = {}
+    for n in (20000, 60000, 120000):
+        g = {"audit_log": {"pk": "id", "tipo": "bigint", "rows": [{"id": i, "a": "r"} for i in range(1, n + 1)]}}
+        b = cenario(db(g)); rc, o, e, pico = rodar_medindo(b, modos="snapfail")
+        assert rc == 0, e[-300:]
+        proc = float(re.search(r"processo ([0-9.]+) MB", o).group(1))
+        picos[n] = {"script": proc, "árvore (inclui o conector falso, que carrega a base inteira)": pico}
+    MEMORIA["R29 picos por volume (MB)"] = picos
+    assert picos[120000]["script"] - picos[20000]["script"] < 25, picos
+    g = {"audit_log": {"pk": "id", "tipo": "bigint", "rows": [{"id": i, "a": "r"} for i in range(1, 60001)]}}
+    b = cenario(db(g)); p = rodar(b, "snapfail", extra_env={"TESTE_CONSTANTES": json.dumps({"MAX_CHAVES_PAGINACAO": 30000})})
+    j = json.loads(decifrar(b / "bk" / incompletos(b / "bk")[0], K1)[1])
+    assert p.returncode == 1 and "orçamento de memória" in j["rodape"]["erros"]["audit_log"]
+    resumo = {n: v["script"] for n, v in picos.items()}
+    return f"pico do script por volume (registros: MB) {resumo} — cresce só com os resumos de 8 bytes; acima do orçamento: tabela INCOMPLETA, nada em disco em texto aberto"
+
+
+@teste("R30. Arquivo de destinatários: leitura limitada a 16.385 bytes")
+def _():
+    grande = RAIZ / "dest-grande"; grande.write_text("# " + "x" * 20000 + "\n" + P1 + "\n" + P2 + "\n"); os.chmod(grande, 0o600)
+    b = cenario(); p = rodar(b, destinatarios=grande)
+    assert p.returncode == 2 and "grande demais" in p.stderr and chamadas(b) == 0
+    corpo = P1 + "\n" + P2 + "\n"; pad = 16384 - len(corpo) - 3
+    limite = RAIZ / "dest-limite"; limite.write_text("# " + "y" * pad + "\n" + corpo); os.chmod(limite, 0o600)
+    assert limite.stat().st_size == 16384
+    b = cenario(); p = rodar(b, destinatarios=limite); assert p.returncode == 0, p.stderr[-300:]
+    return "20 KB: recusado antes do conector; exatamente 16.384 bytes: aceito"
+
+
+@teste("R31. age que deixa de consumir dados: prazo de escrita")
+def _():
+    travado = RAIZ / "age-travado"
+    travado.write_text("#!" + sys.executable + "\nimport sys,time\nif '--version' in sys.argv: print('v1.4.0'); sys.exit(0)\n"
+                       "d=sys.stdin.buffer.read(1)\nif not d: sys.exit(0)\ntime.sleep(300)\n")
+    os.chmod(travado, 0o700)
+    g = {"audit_log": {"pk": "id", "tipo": "bigint", "rows": [{"id": i, "a": "z" * 100} for i in range(1, 3001)]}}
+    b = cenario(db(g)); t0 = time.time()
+    p = rodar(b, age=travado, extra_env={"TESTE_CONSTANTES": json.dumps({"TEMPO_SEM_PROGRESSO": 2})})
+    dt = time.time() - t0
+    assert p.returncode == 1 and "parou de consumir" in p.stderr, (p.returncode, p.stderr[-300:])
+    assert arquivos(b / "bk") == [] and processos_com(str(travado)) == [], "sobrou arquivo ou processo"
+    return f"saída 1 em {dt:.1f}s (prazo de 2s sem progresso), age encerrado, nada publicado"
+
+
+@teste("R32. Proteção dos subprocessos: PDEATHSIG conferido e netos encerrados")
+def _():
+    b = cenario(); p = rodar(b, extra_env={"TESTE_FALHA": "pdeathsig"})
+    assert p.returncode == 2 and chamadas(b) == 0 and "age" in p.stderr, (p.returncode, p.stderr[-300:])
+    netos = RAIZ / "netos.txt"
+    b = cenario(); p = rodar(b, "neto", extra_env={"FAKE_NETO": str(netos)}); assert p.returncode == 0
+    time.sleep(0.3)
+    pids = [int(x) for x in netos.read_text().split()]
+    assert pids and not any(vivo(x) for x in pids), "neto sobreviveu ao fim normal"
+    netos.write_text("")
+    b = cenario(); pr = rodar(b, "neto", delay=1.0, extra_env={"FAKE_NETO": str(netos)}, esperar=False)
+    time.sleep(2.5); pr.send_signal(signal.SIGTERM); pr.communicate(timeout=30); time.sleep(0.5)
+    pids = [int(x) for x in netos.read_text().split()]
+    assert pids and not any(vivo(x) for x in pids), "neto sobreviveu ao SIGTERM"
+    netos.write_text("")
+    b = cenario(); pr = rodar(b, "neto", delay=1.0, extra_env={"FAKE_NETO": str(netos)}, esperar=False)
+    time.sleep(2.5); pr.kill(); pr.communicate(); time.sleep(1.0)
+    pids = [int(x) for x in netos.read_text().split()]
+    sobreviventes = [x for x in pids if vivo(x)]
+    for x in sobreviventes:
+        os.kill(x, signal.SIGKILL)
+    assert processos_com(str(FAKE)) == [], "conector sobreviveu ao SIGKILL do pai"
+    return (f"PDEATHSIG falhando: subprocesso não roda e o backup para (saída 2); netos encerrados no fim normal e no SIGTERM; "
+            f"SIGKILL do principal: conector morre (PDEATHSIG), {len(sobreviventes)} neto(s) sobreviveu(ram) (limitação documentada)")
+
+
+def cgroup_falso(tipo):
+    base = pathlib.Path(tempfile.mkdtemp(prefix="cg-", dir=RAIZ))
+    env = dict(MEM_OK, TESTE_SELF_CGROUP=str(base / "self"), TESTE_CGROUP_RAIZ=str(base / "fs"))
+    fs = base / "fs"; fs.mkdir()
+    def nivel(rel, maximo=None, atual="1000", controle=None):
+        d = fs / rel; d.mkdir(parents=True, exist_ok=True)
+        if maximo is not None:
+            (d / "memory.max").write_text(maximo + "\n"); (d / "memory.current").write_text(atual + "\n")
+        if controle is not None:
+            (d / "cgroup.subtree_control").write_text(controle + "\n")
+        return d
+    if tipo == "v2-limite-baixo":
+        (base / "self").write_text("0::/a/b\n"); nivel("", controle="memory"); nivel("a", str(100 * 2**20), str(10 * 2**20), "memory"); nivel("a/b", "max")
+    elif tipo == "v2-sem-controlador":
+        (base / "self").write_text("0::/a/b\n"); nivel("", controle="cpu"); nivel("a", controle="cpu"); nivel("a/b")
+    elif tipo == "v2-controlador-sem-arquivo":
+        (base / "self").write_text("0::/a/b\n"); nivel("", controle="memory"); nivel("a", controle="memory"); nivel("a/b")
+    elif tipo == "v2-ilegivel":
+        (base / "self").write_text("0::/a\n"); nivel("", controle="memory"); d = nivel("a", "max"); os.chmod(d / "memory.max", 0)
+    elif tipo == "v2-hierarquia-ausente":
+        (base / "self").write_text("0::/nao/existe\n"); nivel("", controle="memory")
+    elif tipo == "v2-namespace":
+        (base / "self").write_text("0::/\n"); (fs / "memory.max").write_text(str(120 * 2**20) + "\n"); (fs / "memory.current").write_text("0\n")
+    elif tipo == "v1-limite-baixo":
+        (base / "self").write_text("4:memory:/grupo\n3:cpu:/grupo\n"); nivel("memory")
+        d = nivel("memory/grupo"); (d / "memory.limit_in_bytes").write_text(str(100 * 2**20)); (d / "memory.usage_in_bytes").write_text("0")
+        (fs / "memory" / "memory.limit_in_bytes").write_text(str(1 << 62)); (fs / "memory" / "memory.usage_in_bytes").write_text("0")
+    elif tipo == "v1-ilimitado":
+        (base / "self").write_text("4:memory:/grupo\n"); d = nivel("memory/grupo")
+        (d / "memory.limit_in_bytes").write_text(str(9223372036854771712)); (d / "memory.usage_in_bytes").write_text("0")
+        (fs / "memory" / "memory.limit_in_bytes").write_text(str(9223372036854771712)); (fs / "memory" / "memory.usage_in_bytes").write_text("0")
+    elif tipo == "v1-ilegivel":
+        (base / "self").write_text("4:memory:/grupo\n"); nivel("memory/grupo")
+    elif tipo == "formato-inesperado":
+        (base / "self").write_text("isto nao e cgroup\n")
+    elif tipo == "self-ilegivel":
+        env["TESTE_SELF_CGROUP"] = str(base / "nao-existe")
+    return env
+
+
+@teste("R33. cgroups: sem limite legítimo vs restrição que não pode ser medida")
+def _():
+    esperado = {"v2-limite-baixo": 2, "v2-sem-controlador": 0, "v2-controlador-sem-arquivo": 2, "v2-ilegivel": 2,
+                "v2-hierarquia-ausente": 2, "v2-namespace": 2, "v1-limite-baixo": 2, "v1-ilimitado": 0,
+                "v1-ilegivel": 2, "formato-inesperado": 2, "self-ilegivel": 2}
+    for tipo, cod in esperado.items():
+        b = cenario(); p = rodar(b, extra_env=cgroup_falso(tipo))
+        assert p.returncode == cod, (tipo, p.returncode, p.stderr[-300:])
+        if cod == 2: assert chamadas(b) == 0, tipo
+    return f"{len(esperado)} cenários: limite baixo (v1, v2, namespace), controlador ativo sem arquivo, ilegível, hierarquia ausente e formato inesperado recusados; sem controlador e v1 ilimitado aceitos"
+
+
+@teste("R34. Memória vigiada durante a exportação (sem esgotar memória real)")
+def _():
+    mem = memoria_simulada(4000)
+    g = {"audit_log": {"pk": "id", "tipo": "bigint", "rows": [{"id": i, "a": "r"} for i in range(1, 6001)]}}
+    b = cenario(db(g)); pr = rodar(b, "snapfail", delay=0.7, extra_env=mem, esperar=False)
+    time.sleep(3.0)
+    pathlib.Path(mem["TESTE_MEMINFO"]).write_text("MemTotal:  8000000 kB\nMemAvailable:  30720 kB\n")
+    out, err = pr.communicate(timeout=120); LOGS.append(out + err)
+    assert pr.returncode == 1 and "caiu para 30 MB" in err and "nenhum arquivo de backup foi produzido" in err, (pr.returncode, err[-300:])
+    assert arquivos(b / "bk") == [] and processos_com(str(FAKE)) == []
+    b = cenario(); p = rodar(b, extra_env={"TESTE_CONSTANTES": json.dumps({"ORCAMENTO_ARVORE_MB": 5})})
+    assert p.returncode == 1 and "passaram de 5 MB" in p.stderr and arquivos(b / "bk") == [], p.stderr[-300:]
+    return "memória disponível caindo para 30 MB no meio: interrupção segura, nada publicado, subprocessos encerrados; árvore acima do orçamento: interrupção antes de criar arquivo"
+
+
+@teste("R35. Conector que não lê a consulta: prazo cobre a escrita")
+def _():
+    t0 = time.time()
+    p = rodar_py("m.TEMPO_CONSULTA = 2; m.PID_PRINCIPAL = os.getpid()\n"
+                 f"m.PROC_MEMINFO = {MEM_OK['TESTE_MEMINFO']!r}; m.PROC_SELF_CGROUP = {MEM_OK['TESTE_SELF_CGROUP']!r}; m.CGROUP_RAIZ = {MEM_OK['TESTE_CGROUP_RAIZ']!r}\n"
+                 "try:\n    m.sql('select 1 /*' + 'x' * 400000 + '*/', 10**7); print('SEM ERRO')\n"
+                 "except m.FalhaConsulta as e:\n    print('ERRO:', e)\n",
+                 extra_env={"SB_SUPABASE_API": str(FAKE), "FAKE_MODE": "noread", "FAKE_DB": str(cenario() / "db.json")})
+    dt = time.time() - t0
+    assert "ERRO: tempo esgotado ao enviar a consulta" in p.stdout, (p.stdout, p.stderr[-300:])
+    time.sleep(0.3); assert processos_com(str(FAKE)) == []
+    return f"consulta de 400 KB para conector que não lê: tempo esgotado em {dt:.1f}s (prazo 2s), conector encerrado"
+
+
+@teste("R36. Mensagens de falha conforme o que ficou no disco")
+def _():
+    falha_age = RAIZ / "age-falha-r36"
+    falha_age.write_text("#!" + sys.executable + "\nimport sys\nif '--version' in sys.argv: print('v1.4.0'); sys.exit(0)\n"
+                         "d=sys.stdin.buffer.read()\nsys.exit(0 if not d else 1)\n"); os.chmod(falha_age, 0o700)
+    casos = []
+    b = cenario(); p = rodar(b, age=falha_age)
+    assert "nenhum arquivo de backup foi produzido (o temporário cifrado foi removido)" in p.stderr, p.stderr; casos.append("cripto")
+    b = cenario(); p = rodar(b, age=falha_age, extra_env={"TESTE_FALHA": "tmp-preso"})
+    assert "ficou um temporário CIFRADO" in p.stderr, p.stderr
+    sobras = [n for n in arquivos(b / "bk") if n.endswith(".tmp")]
+    assert len(sobras) == 1 and not (b / "bk" / sobras[0]).read_bytes().strip(b"\0"), "temporário com conteúdo aberto"; casos.append("tmp")
+    b = cenario(); p = rodar(b, extra_env={"TESTE_FALHA": "comprovante-erro"})
+    assert "SEM comprovante: não é um backup válido" in p.stderr, p.stderr; casos.append("sem comprovante")
+    b = cenario(); p = rodar(b, "fail_table:profiles", extra_env={"TESTE_FALHA": "rotacao"})
+    assert "INCOMPLETO" in p.stderr and "rotação falhou" in p.stderr, p.stderr; casos.append("incompleto + rotação")
+    b = cenario(); p = rodar(b, extra_env={"TESTE_FALHA": "rotacao"})
+    assert "foi gravado e comprovado, mas a rotação falhou; nenhum arquivo foi apagado" in p.stderr, p.stderr; casos.append("rotação")
+    return "mensagens distintas e corretas: " + ", ".join(casos)
+
+
+@teste("R37. Paginação: alterações compensatórias passam despercebidas (limitação registrada)")
+def _():
+    g = {"audit_log": {"pk": "id", "tipo": "bigint", "rows": [{"id": i, "a": "original"} for i in range(1, 6001)]}}
+    b = cenario(db(g)); d = b / "bk"; p = rodar(b, "snapfail,compensa:audit_log")
+    assert p.returncode == 0, p.stderr[-300:]
+    nome = completos(d)[0]; c = comprovante(d, nome); j = json.loads(decifrar(d / nome, K1)[1])
+    linhas = {r["id"]: r["a"] for r in j["tabelas"]["audit_log"]}
+    misturado = linhas[1] == "original" and "INSERIDO-DURANTE" in linhas.values()
+    assert misturado, "o cenário não reproduziu a mistura de instantes"
+    for alvo in (c["limitacoes_consistencia"], j["rodape"]["limitacoes_consistencia"]):
+        assert "compensatórias" in alvo and "atualizações de registros já lidos" in alvo
+    assert c["tabelas_paginadas"] == ["audit_log"] and "sem instantâneo único" in c["consistencia"]
+    return "contagem igual antes/depois e backup 'completo', mas com registro antigo de uma linha já lida e uma linha inserida durante: limitação declarada no rodapé e no comprovante"
 
 
 @teste("G12. Nada aberto no disco nem nos logs")

@@ -17,6 +17,14 @@ if os.environ.get("FAKE_DELAY"):
     time.sleep(float(os.environ["FAKE_DELAY"]))
 if tem("fail_all"):
     print("Traceback ... " + SEGREDO, file=sys.stderr); print('{"partial": "' + SEGREDO + '"}'); sys.exit(2)
+if tem("noread"):
+    # Nunca lê a consulta: o backup precisa desistir pelo prazo de escrita.
+    time.sleep(60); sys.exit(0)
+if tem("neto"):
+    import subprocess
+    neto = subprocess.Popen(["sleep", "120"])
+    with open(os.environ["FAKE_NETO"], "a") as _f:
+        _f.write(f"{neto.pid}\n")
 if tem("crash_conn"):
     print("conector quebrou " + SEGREDO, file=sys.stderr); sys.exit(1)
 
@@ -72,6 +80,16 @@ if op == "tabela":
 if op == "pk":
     pk = db[t].get("pk")
     responder({"result": [] if not pk else [{"col": pk, "tipo": db[t].get("tipo", "bigint")}]})
+if op == "pagina" and t in alvo("compensa") and contador("pagina-" + t) == 2:
+    # Alterações compensatórias entre a 1ª e a 2ª página: atualiza um registro JÁ LIDO,
+    # apaga um ainda não lido e insere um novo. A contagem fica igual.
+    pk = db[t]["pk"]; linhas = sorted(db[t]["rows"], key=lambda r: r[pk])
+    linhas[0] = dict(linhas[0], a="ALTERADO-DEPOIS-DE-LIDO")
+    removido = linhas.pop(-2)
+    linhas.append(dict(linhas[-1], **{pk: linhas[-1][pk] + 100, "a": "INSERIDO-DURANTE"}))
+    todo = json.load(open(os.environ["FAKE_DB"])); todo["tabelas"][t]["rows"] = linhas
+    json.dump(todo, open(os.environ["FAKE_DB"], "w"))
+    db = todo["tabelas"]
 if op == "pagina":
     pk = db[t]["pk"]; lim = int(campos["lim"])
     rows = sorted(db[t]["rows"], key=lambda r: r[pk])
