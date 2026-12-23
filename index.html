@@ -11642,10 +11642,23 @@ body:has(.pubPage:not(.enrollDonePage)){background:var(--ds-bg)!important;backgr
 .pubPage .pubFooterIn{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
 @media(min-width:1440px){.pubPage .pubFooterIn{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}}
 
-/* P4 e P13: Hero — H1 36 / 40–44 / 56 px; subtítulo e apoio com o token #62566F */
+/* P4 e P13: Hero responsivo (ajuste final da Etapa 08). Leitura natural do
+   título, sem uma palavra por linha:
+   320–639 vertical, H1 36 · 640–819 vertical, H1 40 · 820–1023 duas colunas,
+   H1 40–44 · 1024–1199 duas colunas, H1 48–56 · a partir de 1200, H1 56.
+   Na composição vertical a ordem é a do HTML: título, subtítulo, CTA, apoio e Zuri.
+   Subtítulo e apoio com o token #62566F. */
 .pubPage .pubHero h1{font-size:36px!important}
-@media(min-width:640px){.pubPage .pubHero h1{font-size:clamp(40px,calc(1.044vw + 33.32px),44px)!important}}
-@media(min-width:1024px){.pubPage .pubHero h1{font-size:56px!important}}
+@media(min-width:640px) and (max-width:819px){
+ .pubHeroIn{grid-template-columns:minmax(0,1fr);gap:32px}
+ .pubPage .pubHero h1{font-size:40px!important}
+ .pubHero .pubLead{max-width:34em}
+ .pubHeroFig{width:min(100%,360px);max-width:360px}
+ /* forma lilás atrás da Zuri, como na composição vertical do celular */
+ .pubHeroDeco .pubHeroBlob{left:-20%;right:auto;top:auto;bottom:-4%;width:140%;height:52%}
+}
+@media(min-width:820px){.pubPage .pubHero h1{font-size:clamp(40px,calc(1.970vw + 23.84px),44px)!important}}
+@media(min-width:1024px){.pubPage .pubHero h1{font-size:clamp(48px,calc(4.545vw + 1.45px),56px)!important}}
 .pubPage .pubHero .pubLead,.pubPage .pubHero .pubCta small{color:var(--ds-text-2)!important}
 .pubPage #pub-hero-title{scroll-margin-top:calc(var(--pub-top-h) + 24px)}
 .pubPage #pub-hero-title:focus:not(:focus-visible){outline:none}

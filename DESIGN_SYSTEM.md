@@ -288,8 +288,13 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
 - **Rodapé:**
   - sem a faixa clara de 92 px nem a reserva dupla em 640 px; o #45158A vai até o fim da página;
   - reserva inferior só para o botão de acessibilidade: 72 px + área segura, e 40 px a partir de 1440.
-- **Hero:**
-  - H1 Fraunces 700 com 36 / 40–44 / 56 px;
+- **Hero responsivo (ajuste final):**
+  - 320–639: composição vertical, H1 36 px;
+  - 640–819: vertical, H1 40 px, Zuri até 360 px;
+  - 820–1023: duas colunas, H1 40–44 px;
+  - 1024–1199: duas colunas, H1 48–56 px;
+  - a partir de 1200: duas colunas, H1 56 px;
+  - título em até 3 linhas, nunca uma palavra por linha; na composição vertical, ordem título, subtítulo, CTA, apoio e Zuri;
   - subtítulo e apoio em #62566F;
   - subtítulo "Aprenda idiomas online, com aulas ao vivo e em turmas pequenas.".
 - **Comunicação:**
