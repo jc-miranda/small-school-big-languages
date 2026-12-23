@@ -58,6 +58,13 @@ elif falha == "tmp-preso":
             raise PermissionError("remoção bloqueada (simulado)")
         return _apagar(self, nome)
     m.Pasta.apagar = _apagar_falha
+elif falha == "apagar-falha":
+    _ap = m.Pasta.apagar
+    def _ap_falha(self, nome):
+        if nome.endswith(".json.age"):
+            raise PermissionError("remoção bloqueada (simulado)")
+        return _ap(self, nome)
+    m.Pasta.apagar = _ap_falha
 elif falha == "troca-pasta":
     _desc = m.Exportador.descobrir_tabelas
     def _trocar(self):
@@ -257,6 +264,16 @@ def comprovante(d, nome):
 def modo(p): return stat.S_IMODE(os.lstat(p).st_mode)
 
 
+def diagnostico(d):
+    """Para cada .age: o motivo que o próprio script dá ao avaliar o comprovante (sem conteúdo)."""
+    spec = importlib.util.spec_from_file_location("bk", SCRIPT); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    fd = os.open(d, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        return {n[:40]: m._avaliar_em(fd, n)[1] for n in sorted(os.listdir(d)) if n.endswith(".json.age")}
+    finally:
+        os.close(fd)
+
+
 def processos_com(texto):
     achados = []
     for pid in os.listdir("/proc"):
@@ -306,8 +323,13 @@ def rodar_medindo(base, **kw):
     return p.returncode, out, err, round(pico[0] / 1024, 1)
 
 
+SOMENTE = [x.strip() for x in os.environ.get("TESTES_SOMENTE", "").split(",") if x.strip()]
+
+
 def teste(nome):
     def deco(fn):
+        if SOMENTE and nome.split(".")[0] not in SOMENTE:
+            return fn
         try:
             resultados.append((nome, "PASSOU", fn() or ""))
         except AssertionError as e:
@@ -488,8 +510,11 @@ def _():
     for n, c in antigos.items(): (d / n).write_text(c); os.chmod(d / n, 0o600)
     for _ in range(4): assert rodar(b).returncode == 0; time.sleep(1.05)
     assert len(completos(d)) == 4 and all((d / n).read_text() == c for n, c in antigos.items())
-    for _ in range(2): assert rodar(b, extra_env={"SB_BACKUP_ROTACAO": "2"}).returncode == 0; time.sleep(1.05)
-    assert len(completos(d)) == 2, completos(d)
+    rot = []
+    for _ in range(2):
+        p = rodar(b, extra_env={"SB_BACKUP_ROTACAO": "2"}); assert p.returncode == 0, p.stderr[-300:]
+        rot += [l for l in p.stdout.splitlines() if l.startswith("rotação")]; time.sleep(1.05)
+    assert len(completos(d)) == 2, (completos(d), rot, diagnostico(d))
     assert all((d / n).read_text() == c for n, c in antigos.items())
     for _ in range(3): assert rodar(b, "fail_all", extra_env={"SB_BACKUP_ROTACAO": "2"}).returncode == 1
     assert len(completos(d)) == 2
@@ -745,8 +770,11 @@ def _():
         assert len(ages) == 1 and completos(d) == [], (falha, arquivos(d))
         spec = importlib.util.spec_from_file_location("bk", SCRIPT); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
         assert m.comprovado(d / ages[0]) is None
-        for _ in range(3): assert rodar(b, extra_env={"SB_BACKUP_ROTACAO": "1"}).returncode == 0; time.sleep(1.05)
-        assert (d / ages[0]).exists() and len(completos(d)) == 1, arquivos(d)
+        rot = []
+        for _ in range(3):
+            pr = rodar(b, extra_env={"SB_BACKUP_ROTACAO": "1"}); assert pr.returncode == 0, pr.stderr[-300:]
+            rot += [l for l in pr.stdout.splitlines() if l.startswith("rotação")]; time.sleep(1.05)
+        assert (d / ages[0]).exists() and len(completos(d)) == 1, (arquivos(d), rot, diagnostico(d))
         out.append(f"{falha}: saída {p.returncode}")
     return "; ".join(out) + " — o .age sem comprovante nunca conta como válido e nunca é apagado pela rotação"
 
@@ -869,8 +897,15 @@ def _():
     (aberta / "bk").mkdir(mode=0o700)
     b = cenario(); p = rodar(b, dest=aberta / "bk")
     assert p.returncode == 2 and chamadas(b) == 0 and modo(aberta) == 0o777, (p.returncode, p.stderr)
-    sticky_meu = RAIZ / "sticky-meu"; sticky_meu.mkdir(); os.chmod(sticky_meu, 0o1777)
-    p = rodar(cenario(), dest=sticky_meu / "bk"); assert p.returncode == 2 and not (sticky_meu / "bk").exists()
+    # Pasta sticky 1777 que NÃO pertence ao root: insegura. Como root, o teste a entrega a um terceiro
+    # (nobody); como usuário comum, ela pertence ao próprio usuário (também recusada: a exceção é só
+    # para pasta sticky do root, como /tmp). A exceção nunca depende do uid de quem roda o backup.
+    sticky = RAIZ / "sticky-nao-root"; sticky.mkdir(); os.chmod(sticky, 0o1777)
+    if os.getuid() == 0:
+        os.chown(sticky, 65534, 65534)
+    p = rodar(cenario(), dest=sticky / "bk"); assert p.returncode == 2 and not (sticky / "bk").exists(), p.stderr[-300:]
+    # Caso legítimo: pasta sticky do root (como /tmp) — é onde estão todos os cenários de teste.
+    assert os.stat(tempfile.gettempdir()).st_uid == 0 and os.stat(tempfile.gettempdir()).st_mode & 0o1000
     dest_aberto = aberta / "dest.txt"; shutil.copy(DEST_OK, dest_aberto); os.chmod(dest_aberto, 0o600)
     b = cenario(); p = rodar(b, destinatarios=dest_aberto); assert p.returncode == 2 and chamadas(b) == 0
     age_aberto = aberta / "age"; shutil.copy(AGE, age_aberto); os.chmod(age_aberto, 0o755)
@@ -977,7 +1012,8 @@ def cgroup_falso(tipo):
     elif tipo == "v2-controlador-sem-arquivo":
         (base / "self").write_text("0::/a/b\n"); nivel("", controle="memory"); nivel("a", controle="memory"); nivel("a/b")
     elif tipo == "v2-ilegivel":
-        (base / "self").write_text("0::/a\n"); nivel("", controle="memory"); d = nivel("a", "max"); os.chmod(d / "memory.max", 0)
+        # memory.max existe mas não pode ser lido por NENHUM uid (é uma pasta): root também falha ao ler.
+        (base / "self").write_text("0::/a\n"); nivel("", controle="memory"); d = nivel("a"); (d / "memory.max").mkdir(); (d / "memory.current").write_text("1000\n")
     elif tipo == "v2-hierarquia-ausente":
         (base / "self").write_text("0::/nao/existe\n"); nivel("", controle="memory")
     elif tipo == "v2-namespace":
@@ -1074,6 +1110,38 @@ def _():
         assert "compensatórias" in alvo and "atualizações de registros já lidos" in alvo
     assert c["tabelas_paginadas"] == ["audit_log"] and "sem instantâneo único" in c["consistencia"]
     return "contagem igual antes/depois e backup 'completo', mas com registro antigo de uma linha já lida e uma linha inserida durante: limitação declarada no rodapé e no comprovante"
+
+
+@teste("T1. Rotação com timestamps iguais e falha de remoção")
+def _():
+    b = cenario(); d = b / "bk"
+    for _ in range(4): assert rodar(b).returncode == 0
+    for n in completos(d):  # mesmo gerado_em em todos (o comprovante não entra no hash do cifrado)
+        c = d / (n + ".verificado.json"); j = json.loads(c.read_text()); j["gerado_em"] = "2026-12-23T20:26:30+00:00"; c.write_text(json.dumps(j))
+    antes = completos(d)
+    p = rodar(b, extra_env={"SB_BACKUP_ROTACAO": "2"}); assert p.returncode == 0, p.stderr[-300:]
+    depois = completos(d)
+    assert len(depois) == 2, (depois, diagnostico(d))
+    novos = [n for n in depois if n not in antes]
+    assert len(novos) == 1 and sorted(antes)[-1] in depois, (antes, depois)
+    b = cenario(); d = b / "bk"
+    for _ in range(3): assert rodar(b).returncode == 0; time.sleep(1.05)
+    (d / "backup-2026-12-01T00-00-00Z-cccccccccccc.json.age").write_text("age-encryption.org/v1\nsem comprovante")
+    # Temporário que não pode ser removido DEPOIS do link: a publicação vale, só fica um aviso.
+    p = rodar(b, extra_env={"TESTE_FALHA": "tmp-preso"})
+    assert p.returncode == 0 and "não consegui remover um temporário cifrado após publicar" in p.stderr, p.stderr[-300:]
+    sobra = [n for n in arquivos(d) if n.endswith(".tmp")]
+    cifrados = [n for n in sobra if (d / n).read_bytes()[:22] == b"age-encryption.org/v1\n"]
+    comprov = [n for n in sobra if ".verificado.json." in n]
+    assert len(cifrados) == 1 and len(cifrados) + len(comprov) == len(sobra), sobra
+    assert len(completos(d)) == 4 and diagnostico(d)[sorted(completos(d))[-1][:40]] == "ok", diagnostico(d)
+    p = rodar(b); assert p.returncode == 0 and not [n for n in arquivos(d) if n.endswith(".tmp")]
+    p = rodar(b, extra_env={"SB_BACKUP_ROTACAO": "1", "TESTE_FALHA": "apagar-falha"})
+    assert p.returncode == 1 and "rotação falhou" in p.stderr, (p.returncode, p.stderr[-300:])
+    assert (d / "backup-2026-12-01T00-00-00Z-cccccccccccc.json.age").exists()
+    assert len(completos(d)) >= 1 and all(diagnostico(d)[n[:40]] in ("ok", "sem comprovante") for n in arquivos(d) if n.endswith(".json.age"))
+    return ("timestamps iguais: desempate pelo nome, retenção exata, o mais novo fica; temporário preso após o link: publicação válida com aviso, "
+            "limpo na execução seguinte; falha ao apagar na rotação: saída 1, mensagem, arquivo sem comprovante preservado")
 
 
 @teste("G12. Nada aberto no disco nem nos logs")

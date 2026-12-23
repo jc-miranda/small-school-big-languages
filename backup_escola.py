@@ -1328,7 +1328,13 @@ def publicar(pasta, tmp, destino):
     except OSError:
         ligado = False
     if ligado:
-        pasta.apagar(tmp)
+        try:
+            pasta.apagar(tmp)
+        except OSError:
+            # O nome final já existe (mesmo arquivo, já cifrado); o temporário que sobrou nunca é
+            # considerado válido e é removido na próxima execução. Não invalida a publicação.
+            print("aviso: não consegui remover um temporário cifrado após publicar; ele será removido "
+                  "na próxima execução", file=sys.stderr)
     elif not _renomear_sem_sobrescrever(pasta, tmp, destino):
         raise FalhaCripto("o sistema de arquivos não permite publicar sem risco de sobrescrever "
                           "(sem link e sem renameat2); nada foi publicado")
@@ -1345,8 +1351,11 @@ def gravar_comprovante(pasta, destino, dados):
             os.fsync(f.fileno())
         publicar(pasta, tmp, destino)
     finally:
-        if pasta.existe(tmp):
-            pasta.apagar(tmp)
+        try:
+            if pasta.existe(tmp):
+                pasta.apagar(tmp)
+        except OSError:
+            pass  # temporário do comprovante (sem dados): removido na próxima execução
 
 
 # ---------- Rotação (desligada por padrão) ----------
@@ -1359,23 +1368,44 @@ def _sha256_nome(pasta_fd, nome):
     return h.hexdigest()
 
 
-def _comprovado_em(pasta_fd, nome):
+def _avaliar_em(pasta_fd, nome):
+    """(dados do comprovante ou None, motivo). O motivo não traz conteúdo, só a categoria."""
     comp = nome + SUFIXO_COMPROVANTE
     try:
         st_arq = os.stat(nome, dir_fd=pasta_fd, follow_symlinks=False)
+    except OSError:
+        return None, "arquivo ilegível"
+    try:
         st_comp = os.stat(comp, dir_fd=pasta_fd, follow_symlinks=False)
-        if not stat.S_ISREG(st_arq.st_mode) or not stat.S_ISREG(st_comp.st_mode):
-            return None
+    except FileNotFoundError:
+        return None, "sem comprovante"
+    except OSError:
+        return None, "comprovante ilegível"
+    if not stat.S_ISREG(st_arq.st_mode) or not stat.S_ISREG(st_comp.st_mode):
+        return None, "não é arquivo comum"
+    try:
         with os.fdopen(os.open(comp, os.O_RDONLY | O_NOFOLLOW | O_CLOEXEC, dir_fd=pasta_fd), "rb") as f:
             d = json.loads(f.read(65536).decode("utf-8"))
-        if (not isinstance(d, dict) or d.get("status") != "completo" or d.get("arquivo") != nome
-                or "INCOMPLETO" in nome or d.get("formato") != FORMATO
-                or d.get("bytes_cifrado") != st_arq.st_size
-                or _sha256_nome(pasta_fd, nome) != d.get("sha256_cifrado")):
-            return None
-        return d
     except (OSError, ValueError):
-        return None
+        return None, "comprovante ilegível"
+    if not isinstance(d, dict) or d.get("formato") != FORMATO:
+        return None, "formato do comprovante"
+    if d.get("status") != "completo" or "INCOMPLETO" in nome:
+        return None, "status"
+    if d.get("arquivo") != nome:
+        return None, "nome no comprovante"
+    if d.get("bytes_cifrado") != st_arq.st_size:
+        return None, "tamanho do cifrado"
+    try:
+        if _sha256_nome(pasta_fd, nome) != d.get("sha256_cifrado"):
+            return None, "hash do cifrado"
+    except OSError:
+        return None, "arquivo ilegível"
+    return d, "ok"
+
+
+def _comprovado_em(pasta_fd, nome):
+    return _avaliar_em(pasta_fd, nome)[0]
 
 
 def comprovado(arquivo, pasta=None):
@@ -1390,7 +1420,7 @@ def comprovado(arquivo, pasta=None):
         os.close(fd)
 
 
-def inventario(pasta):
+def inventario(pasta, motivos=None):
     validos, incompletos, sem_confirmacao, outros = [], [], [], 0
     for nome in pasta.listar():
         try:
@@ -1403,7 +1433,9 @@ def inventario(pasta):
             if nome.startswith("backup-") and not nome.endswith(SUFIXO_COMPROVANTE) and not RE_TMP.match(nome):
                 outros += 1
             continue
-        d = comprovado(nome, pasta)
+        d, motivo = _avaliar_em(pasta.fd, nome)
+        if motivos is not None and motivo not in ("ok", "sem comprovante", "status"):
+            motivos[motivo] = motivos.get(motivo, 0) + 1
         if d is not None:
             validos.append((str(d.get("gerado_em", "")), nome))
         elif nome.endswith("-INCOMPLETO" + SUFIXO_ARQUIVO):
@@ -1414,7 +1446,8 @@ def inventario(pasta):
 
 
 def rotacionar(pasta, completo_agora, manter):
-    validos, incompletos, sem_confirmacao, outros = inventario(pasta)
+    motivos = {}
+    validos, incompletos, sem_confirmacao, outros = inventario(pasta, motivos)
     apagados = 0
     if manter is not None:
         if completo_agora:
@@ -1428,7 +1461,7 @@ def rotacionar(pasta, completo_agora, manter):
             pasta.apagar(nome)
             ESTADO["apagados"] += 1
     return {"validos": len(validos) - apagados, "apagados": apagados,
-            "sem_confirmacao": len(sem_confirmacao), "outros": outros}
+            "sem_confirmacao": len(sem_confirmacao), "outros": outros, "rejeitados": motivos}
 
 
 def limpar_temporarios(pasta):
@@ -1615,7 +1648,8 @@ def executar(pasta, age_bin, age_versao, destinatarios, manter, limite, avisos_s
           f"age {age_versao}; {'; '.join(avisos_swap)}")
     print(f"rotação: {'desligada' if manter is None else f'mantém {manter}'} | completos comprovados: {rot['validos']}"
           f" | apagados: {rot['apagados']} | sem comprovante (mantidos): {rot['sem_confirmacao']}"
-          f" | outros arquivos de backup (mantidos): {rot['outros']}")
+          f" | outros arquivos de backup (mantidos): {rot['outros']}"
+          + (f" | comprovante presente mas recusado: {rot['rejeitados']}" if rot["rejeitados"] else ""))
     print(f"memória (pico): processo {eu} MB; maior subprocesso {filhos} MB; árvore inteira {VIGIA.pico_arvore:.1f} MB; "
           f"menor disponível durante a execução {VIGIA.menor_disponivel} MB")
     return 0 if completo else 1
