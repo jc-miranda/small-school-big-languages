@@ -65,6 +65,30 @@ elif falha == "apagar-falha":
             raise PermissionError("remoção bloqueada (simulado)")
         return _ap(self, nome)
     m.Pasta.apagar = _ap_falha
+elif falha == "listagem-velha":
+    # Simula um sistema de arquivos que devolve a listagem antiga: congela a 1ª enumeração.
+    _lst = m.Pasta.listar; _cache = {}
+    def _velha(self):
+        if "v" not in _cache:
+            _cache["v"] = _lst(self)
+        return list(_cache["v"])
+    m.Pasta.listar = _velha
+elif falha == "lstat-falha":
+    _lstat = m.Pasta.lstat
+    def _lstat_falha(self, nome):
+        nomes = sorted(n for n in self.listar() if n.endswith(".json.age"))
+        if nomes and nome == nomes[-1]:
+            raise OSError("stat falhou (simulado)")
+        return _lstat(self, nome)
+    m.Pasta.lstat = _lstat_falha
+elif falha == "final-divergente":
+    _inv = m.inventario; _n = [0]
+    def _inv2(pasta, *a, **k):
+        r = _inv(pasta, *a, **k); _n[0] += 1
+        if _n[0] == 2:
+            r[0].append(("9999", "backup-2099-01-01T00-00-00Z-ffffffffffff.json.age"))
+        return r
+    m.inventario = _inv2
 elif falha == "troca-pasta":
     _desc = m.Exportador.descobrir_tabelas
     def _trocar(self):
@@ -262,6 +286,21 @@ def comprovante(d, nome):
 
 
 def modo(p): return stat.S_IMODE(os.lstat(p).st_mode)
+
+
+def subcasos(casos):
+    """Roda cada subcaso independente; uma falha não impede os demais. Falha no fim, com todos os resultados."""
+    res, falhas = [], []
+    for nome, fn in casos:
+        try:
+            det = fn()
+            res.append(f"{nome}: ok" + (f" ({det})" if det else ""))
+        except AssertionError as e:
+            falhas.append(f"{nome}: FALHOU {e}")
+        except Exception as e:
+            falhas.append(f"{nome}: ERRO {type(e).__name__}: {e}")
+    assert not falhas, " | ".join(falhas + res)
+    return " | ".join(res)
 
 
 def diagnostico(d):
@@ -893,33 +932,66 @@ print(json.dumps(res))
 
 @teste("R28. Hierarquia de pastas, arquivos e executáveis confiáveis; troca de pasta")
 def _():
-    aberta = RAIZ / "aberta-todos"; aberta.mkdir(); os.chmod(aberta, 0o777)
-    (aberta / "bk").mkdir(mode=0o700)
-    b = cenario(); p = rodar(b, dest=aberta / "bk")
-    assert p.returncode == 2 and chamadas(b) == 0 and modo(aberta) == 0o777, (p.returncode, p.stderr)
-    # Pasta sticky 1777 que NÃO pertence ao root: insegura. Como root, o teste a entrega a um terceiro
-    # (nobody); como usuário comum, ela pertence ao próprio usuário (também recusada: a exceção é só
-    # para pasta sticky do root, como /tmp). A exceção nunca depende do uid de quem roda o backup.
-    sticky = RAIZ / "sticky-nao-root"; sticky.mkdir(); os.chmod(sticky, 0o1777)
-    if os.getuid() == 0:
-        os.chown(sticky, 65534, 65534)
-    p = rodar(cenario(), dest=sticky / "bk"); assert p.returncode == 2 and not (sticky / "bk").exists(), p.stderr[-300:]
-    # Caso legítimo: pasta sticky do root (como /tmp) — é onde estão todos os cenários de teste.
-    assert os.stat(tempfile.gettempdir()).st_uid == 0 and os.stat(tempfile.gettempdir()).st_mode & 0o1000
-    dest_aberto = aberta / "dest.txt"; shutil.copy(DEST_OK, dest_aberto); os.chmod(dest_aberto, 0o600)
-    b = cenario(); p = rodar(b, destinatarios=dest_aberto); assert p.returncode == 2 and chamadas(b) == 0
-    age_aberto = aberta / "age"; shutil.copy(AGE, age_aberto); os.chmod(age_aberto, 0o755)
-    b = cenario(); p = rodar(b, age=age_aberto); assert p.returncode == 2 and chamadas(b) == 0
-    con_aberto = aberta / "conector.py"; shutil.copy(FAKE, con_aberto); os.chmod(con_aberto, 0o700)
-    b = cenario(); p = rodar(b, conector=con_aberto); assert p.returncode == 2 and chamadas(b) == 0
-    privado = RAIZ / "grupo-privado"; privado.mkdir(); os.chmod(privado, 0o770)
-    b = cenario(); p = rodar(b, dest=privado / "bk"); assert p.returncode == 0, p.stderr[-300:]
-    b = cenario(); d = b / "bk"; p = rodar(b, extra_env={"TESTE_FALHA": "troca-pasta"})
-    assert p.returncode == 1 and "trocada" in p.stderr, (p.returncode, p.stderr[-300:])
-    movida = pathlib.Path(str(d) + ".movida")
-    assert arquivos(d) == [] and [n for n in arquivos(movida)] == [], (arquivos(d), arquivos(movida))
-    return ("pasta acima gravável por todos (com e sem sticky de usuário), destinatários, age e conector em pasta insegura: "
-            "saída 2 sem conector e sem mudar permissões; grupo privado do usuário aceito; pasta trocada no meio: nada publicado em nenhuma das duas")
+    base = pathlib.Path(tempfile.mkdtemp(prefix="r28-", dir=RAIZ))  # 700, do próprio usuário
+    def aberta_todos():
+        a = base / "aberta-todos"; a.mkdir(); os.chmod(a, 0o777); (a / "bk").mkdir(mode=0o700)
+        b = cenario(); p = rodar(b, dest=a / "bk")
+        assert p.returncode == 2 and chamadas(b) == 0 and modo(a) == 0o777, (p.returncode, p.stderr[-200:])
+        return a
+    def sticky_terceiro():
+        # Sticky 1777 que NÃO é do root: como root, entregue a um terceiro (nobody); como usuário
+        # comum, é do próprio usuário. Nos dois casos, recusada (a exceção é só sticky do root).
+        st = base / "sticky-nao-root"; st.mkdir(); os.chmod(st, 0o1777)
+        if os.getuid() == 0:
+            os.chown(st, 65534, 65534)
+        p = rodar(cenario(), dest=st / "bk")
+        assert p.returncode == 2 and not (st / "bk").exists(), p.stderr[-200:]
+        return f"dono uid {os.stat(st).st_uid}"
+    def sticky_root():
+        # Exceção legítima: pasta sticky 1777 do root (como /tmp). Criada explicitamente quando o teste
+        # roda como root; como usuário comum, usa o /tmp do sistema se ele for sticky do root.
+        if os.getuid() == 0:
+            st = base / "sticky-root"; st.mkdir(); os.chmod(st, 0o1777); alvo = st
+        else:
+            alvo = pathlib.Path("/tmp")
+            sa = os.stat(alvo)
+            if not (sa.st_uid == 0 and sa.st_mode & 0o1777 == 0o1777):
+                return "não aplicável (sem pasta sticky do root disponível para usuário comum)"
+        pasta = pathlib.Path(tempfile.mkdtemp(prefix="r28-sticky-root-", dir=alvo))
+        try:
+            b = cenario(); p = rodar(b, dest=pasta / "bk")
+            assert p.returncode == 0, p.stderr[-300:]
+        finally:
+            shutil.rmtree(pasta, ignore_errors=True)
+        return f"aceita em {'pasta criada pelo root' if os.getuid() == 0 else '/tmp do sistema'}"
+    def inseguro(tipo):
+        a = base / "aberta-todos"
+        if not a.exists():
+            a.mkdir(); os.chmod(a, 0o777)
+        if tipo == "destinatarios":
+            arq = a / "dest.txt"; shutil.copy(DEST_OK, arq); os.chmod(arq, 0o600); kw = {"destinatarios": arq}
+        elif tipo == "age":
+            arq = a / "age"; shutil.copy(AGE, arq); os.chmod(arq, 0o755); kw = {"age": arq}
+        else:
+            arq = a / "conector.py"; shutil.copy(FAKE, arq); os.chmod(arq, 0o700); kw = {"conector": arq}
+        b = cenario(); p = rodar(b, **kw)
+        assert p.returncode == 2 and chamadas(b) == 0, (tipo, p.returncode, p.stderr[-200:])
+    def grupo_privado():
+        g = base / "grupo-privado"; g.mkdir(); os.chmod(g, 0o770)
+        b = cenario(); p = rodar(b, dest=g / "bk"); assert p.returncode == 0, p.stderr[-300:]
+    def link():
+        alvo = base / "alvo-real"; alvo.mkdir(mode=0o700); lnk = base / "link"; lnk.symlink_to(alvo)
+        b = cenario(); p = rodar(b, dest=lnk); assert p.returncode == 2 and not list(alvo.iterdir())
+    def troca():
+        b = cenario(); d = b / "bk"; p = rodar(b, extra_env={"TESTE_FALHA": "troca-pasta"})
+        assert p.returncode == 1 and "trocada" in p.stderr, (p.returncode, p.stderr[-300:])
+        assert arquivos(d) == [] and arquivos(pathlib.Path(str(d) + ".movida")) == []
+    return subcasos([("ancestral 777", aberta_todos), ("sticky de terceiro", sticky_terceiro),
+                     ("sticky do root (legítima)", sticky_root),
+                     ("destinatários em pasta insegura", lambda: inseguro("destinatarios")),
+                     ("age em pasta insegura", lambda: inseguro("age")),
+                     ("conector em pasta insegura", lambda: inseguro("conector")),
+                     ("grupo privado", grupo_privado), ("link simbólico", link), ("troca de pasta", troca)])
 
 
 @teste("R29. Paginação com memória limitada (volumes crescentes e orçamento)")
@@ -1112,36 +1184,67 @@ def _():
     return "contagem igual antes/depois e backup 'completo', mas com registro antigo de uma linha já lida e uma linha inserida durante: limitação declarada no rodapé e no comprovante"
 
 
-@teste("T1. Rotação com timestamps iguais e falha de remoção")
+@teste("T1. Rotação: inventário, timestamps iguais, falhas de remoção e de limpeza")
 def _():
-    b = cenario(); d = b / "bk"
-    for _ in range(4): assert rodar(b).returncode == 0
-    for n in completos(d):  # mesmo gerado_em em todos (o comprovante não entra no hash do cifrado)
-        c = d / (n + ".verificado.json"); j = json.loads(c.read_text()); j["gerado_em"] = "2026-12-23T20:26:30+00:00"; c.write_text(json.dumps(j))
-    antes = completos(d)
-    p = rodar(b, extra_env={"SB_BACKUP_ROTACAO": "2"}); assert p.returncode == 0, p.stderr[-300:]
-    depois = completos(d)
-    assert len(depois) == 2, (depois, diagnostico(d))
-    novos = [n for n in depois if n not in antes]
-    assert len(novos) == 1 and sorted(antes)[-1] in depois, (antes, depois)
-    b = cenario(); d = b / "bk"
-    for _ in range(3): assert rodar(b).returncode == 0; time.sleep(1.05)
-    (d / "backup-2026-12-01T00-00-00Z-cccccccccccc.json.age").write_text("age-encryption.org/v1\nsem comprovante")
-    # Temporário que não pode ser removido DEPOIS do link: a publicação vale, só fica um aviso.
-    p = rodar(b, extra_env={"TESTE_FALHA": "tmp-preso"})
-    assert p.returncode == 0 and "não consegui remover um temporário cifrado após publicar" in p.stderr, p.stderr[-300:]
-    sobra = [n for n in arquivos(d) if n.endswith(".tmp")]
-    cifrados = [n for n in sobra if (d / n).read_bytes()[:22] == b"age-encryption.org/v1\n"]
-    comprov = [n for n in sobra if ".verificado.json." in n]
-    assert len(cifrados) == 1 and len(cifrados) + len(comprov) == len(sobra), sobra
-    assert len(completos(d)) == 4 and diagnostico(d)[sorted(completos(d))[-1][:40]] == "ok", diagnostico(d)
-    p = rodar(b); assert p.returncode == 0 and not [n for n in arquivos(d) if n.endswith(".tmp")]
-    p = rodar(b, extra_env={"SB_BACKUP_ROTACAO": "1", "TESTE_FALHA": "apagar-falha"})
-    assert p.returncode == 1 and "rotação falhou" in p.stderr, (p.returncode, p.stderr[-300:])
-    assert (d / "backup-2026-12-01T00-00-00Z-cccccccccccc.json.age").exists()
-    assert len(completos(d)) >= 1 and all(diagnostico(d)[n[:40]] in ("ok", "sem comprovante") for n in arquivos(d) if n.endswith(".json.age"))
-    return ("timestamps iguais: desempate pelo nome, retenção exata, o mais novo fica; temporário preso após o link: publicação válida com aviso, "
-            "limpo na execução seguinte; falha ao apagar na rotação: saída 1, mensagem, arquivo sem comprovante preservado")
+    def iguais():
+        b = cenario(); d = b / "bk"
+        for _ in range(4): assert rodar(b).returncode == 0
+        for n in completos(d):
+            c = d / (n + ".verificado.json"); j = json.loads(c.read_text()); j["gerado_em"] = "2026-12-23T20:26:30+00:00"; c.write_text(json.dumps(j))
+        antes = completos(d)
+        p = rodar(b, extra_env={"SB_BACKUP_ROTACAO": "2"}); assert p.returncode == 0, p.stderr[-300:]
+        depois = completos(d)
+        assert len(depois) == 2 and sorted(antes)[-1] in depois and len([n for n in depois if n not in antes]) == 1, (depois, diagnostico(d))
+    def novo_reconhecido():
+        b = cenario(); d = b / "bk"
+        for _ in range(3): assert rodar(b).returncode == 0
+        p = rodar(b, extra_env={"SB_BACKUP_ROTACAO": "2"}); assert p.returncode == 0, p.stderr[-300:]
+        diag = json.loads([l for l in p.stdout.splitlines() if l.startswith("diagnóstico da rotação:")][0].split(":", 1)[1])
+        assert diag["novo_presente_depois"] and diag["inventario_rotacao"]["novo_presente"], diag
+        assert diag["novo_backup"] not in diag["antes_da_publicacao"] and diag["novo_backup"] in diag["inventario_final"]["comprovados"]
+        assert diag["retencao_efetiva"] == 2 == len(completos(d)), diag
+        return f"selecionados {len(diag['selecionados'])}, removidos {len(diag['removidos'])}, retenção 2/2"
+    def listagem_velha():
+        b = cenario(); d = b / "bk"
+        for _ in range(3): assert rodar(b).returncode == 0
+        antes = completos(d)
+        p = rodar(b, extra_env={"SB_BACKUP_ROTACAO": "1", "TESTE_FALHA": "listagem-velha"})
+        assert p.returncode == 1 and "não aparece no inventário" in p.stderr, (p.returncode, p.stderr[-300:])
+        depois = completos(d)
+        assert all(n in depois for n in antes) and len(depois) == len(antes) + 1, (antes, depois)
+        assert "diagnóstico da rotação:" in p.stderr
+    def lstat_falha():
+        b = cenario(); d = b / "bk"
+        for _ in range(2): assert rodar(b).returncode == 0
+        antes = completos(d)
+        p = rodar(b, extra_env={"SB_BACKUP_ROTACAO": "1", "TESTE_FALHA": "lstat-falha"})
+        assert p.returncode == 1 and "inconsistente" in p.stderr and all(n in completos(d) for n in antes), p.stderr[-300:]
+    def final_divergente():
+        b = cenario(); d = b / "bk"
+        for _ in range(2): assert rodar(b).returncode == 0
+        p = rodar(b, extra_env={"SB_BACKUP_ROTACAO": "1", "TESTE_FALHA": "final-divergente"})
+        assert p.returncode == 1 and "retenção não confirmada" in p.stderr, p.stderr[-300:]
+    def tmp_preso():
+        b = cenario(); d = b / "bk"
+        for _ in range(3): assert rodar(b).returncode == 0
+        p = rodar(b, extra_env={"TESTE_FALHA": "tmp-preso"})
+        assert p.returncode == 0 and "não consegui remover um temporário cifrado após publicar" in p.stderr, p.stderr[-300:]
+        sobra = [n for n in arquivos(d) if n.endswith(".tmp")]
+        cifrados = [n for n in sobra if (d / n).read_bytes()[:22] == b"age-encryption.org/v1\n"]
+        assert len(cifrados) == 1 and all(n in cifrados or ".verificado.json." in n for n in sobra), sobra
+        assert len(completos(d)) == 4 and diagnostico(d)[sorted(completos(d))[-1][:40]] == "ok"
+        p = rodar(b); assert p.returncode == 0 and not [n for n in arquivos(d) if n.endswith(".tmp")]
+    def remocao_falha():
+        b = cenario(); d = b / "bk"
+        for _ in range(3): assert rodar(b).returncode == 0
+        orfao = d / "backup-2026-12-01T00-00-00Z-cccccccccccc.json.age"; orfao.write_text("age-encryption.org/v1\nsem comprovante")
+        p = rodar(b, extra_env={"SB_BACKUP_ROTACAO": "1", "TESTE_FALHA": "apagar-falha"})
+        assert p.returncode == 1 and "rotação falhou" in p.stderr, (p.returncode, p.stderr[-300:])
+        assert orfao.exists() and len(completos(d)) == 4
+    return subcasos([("timestamps iguais", iguais), ("backup novo reconhecido e retenção conferida", novo_reconhecido),
+                     ("listagem desatualizada (novo ausente)", listagem_velha), ("arquivo listado sem stat", lstat_falha),
+                     ("enumeração final divergente", final_divergente), ("temporário preso após o link", tmp_preso),
+                     ("falha de remoção na rotação", remocao_falha)])
 
 
 @teste("G12. Nada aberto no disco nem nos logs")

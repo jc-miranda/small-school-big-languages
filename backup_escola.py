@@ -264,6 +264,10 @@ class Interrompido(Exception):
     pass
 
 
+class FalhaRotacao(Exception):
+    """Inventário inconsistente ou retenção não confirmada: a rotação para sem apagar mais nada."""
+
+
 # Estado real da execução, para mensagens de falha exatas (R36).
 ESTADO = {"etapa": "preparacao", "arquivo": None, "temporario": None, "temporario_removido": None,
           "completo": None, "apagados": 0}
@@ -821,7 +825,13 @@ class Pasta:
         return os.stat(nome, dir_fd=self.fd, follow_symlinks=False)
 
     def listar(self):
-        return sorted(os.listdir(self.fd))
+        """Enumera por um descritor NOVO (aberto relativo à pasta validada), nunca pelo de vida longa:
+        alguns sistemas de arquivos guardam a listagem associada a um descritor já lido."""
+        fd = os.open(".", os.O_RDONLY | O_DIRECTORY | O_CLOEXEC, dir_fd=self.fd)
+        try:
+            return sorted(os.listdir(fd))
+        finally:
+            os.close(fd)
 
     def apagar(self, nome):
         os.unlink(nome, dir_fd=self.fd)
@@ -1420,12 +1430,14 @@ def comprovado(arquivo, pasta=None):
         os.close(fd)
 
 
-def inventario(pasta, motivos=None):
+def inventario(pasta, motivos=None, erros=None):
     validos, incompletos, sem_confirmacao, outros = [], [], [], 0
     for nome in pasta.listar():
         try:
             st = pasta.lstat(nome)
         except OSError:
+            if erros is not None and (RE_ARQUIVO.match(nome) or nome.endswith(SUFIXO_COMPROVANTE)):
+                erros.append(nome)  # listado mas não consultável: inventário inconsistente
             continue
         if stat.S_ISLNK(st.st_mode) or not stat.S_ISREG(st.st_mode):
             continue
@@ -1445,23 +1457,54 @@ def inventario(pasta, motivos=None):
     return validos, incompletos, sem_confirmacao, outros
 
 
-def rotacionar(pasta, completo_agora, manter):
-    motivos = {}
-    validos, incompletos, sem_confirmacao, outros = inventario(pasta, motivos)
-    apagados = 0
-    if manter is not None:
-        if completo_agora:
-            validos.sort()
-            for _, nome in validos[:-manter]:
-                pasta.apagar(nome)
-                ESTADO["apagados"] += 1
-                pasta.apagar(nome + SUFIXO_COMPROVANTE)
-                apagados += 1
-        for nome in sorted(incompletos)[:-manter]:
-            pasta.apagar(nome)
-            ESTADO["apagados"] += 1
-    return {"validos": len(validos) - apagados, "apagados": apagados,
-            "sem_confirmacao": len(sem_confirmacao), "outros": outros, "rejeitados": motivos}
+def nomes_backup(pasta):
+    return [n for n in pasta.listar() if RE_ARQUIVO.match(n)]
+
+
+def rotacionar(pasta, completo_agora, manter, novo, diag):
+    """Rotação com reconhecimento explícito do backup novo e conferência final independente."""
+    motivos, erros = {}, []
+    validos, incompletos, sem_confirmacao, outros = inventario(pasta, motivos, erros)
+    nomes_validos = sorted(n for _, n in validos)
+    diag["inventario_rotacao"] = {"comprovados": nomes_validos, "incompletos": sorted(incompletos),
+                                  "sem_comprovante": sorted(sem_confirmacao), "nao_consultaveis": sorted(erros),
+                                  "novo_presente": novo in nomes_validos or novo in incompletos}
+    resumo = {"validos": len(validos), "apagados": 0, "sem_confirmacao": len(sem_confirmacao),
+              "outros": outros, "rejeitados": motivos}
+    if manter is None:
+        diag["selecionados"] = diag["removidos"] = []
+        return resumo
+    if erros:
+        raise FalhaRotacao("inventário inconsistente (arquivos listados que não puderam ser consultados); "
+                           "nenhuma exclusão foi feita")
+    if (completo_agora and novo not in nomes_validos) or (not completo_agora and novo not in incompletos):
+        raise FalhaRotacao("o backup recém-publicado não aparece no inventário (listagem desatualizada?); "
+                           "nenhuma exclusão foi feita")
+    selecionados = []
+    if completo_agora:
+        antigos = [n for _, n in sorted(validos) if n != novo]  # o novo nunca é apagado
+        selecionados += antigos[:max(0, len(validos) - manter)]
+    selecionados += [n for n in sorted(incompletos) if n != novo][:max(0, len(incompletos) - manter)]
+    diag["selecionados"] = selecionados
+    diag["removidos"] = []
+    for nome in selecionados:
+        pasta.apagar(nome)
+        ESTADO["apagados"] += 1
+        diag["removidos"].append(nome)
+        if pasta.existe(nome + SUFIXO_COMPROVANTE):
+            pasta.apagar(nome + SUFIXO_COMPROVANTE)
+    # Conferência final por uma enumeração nova e independente.
+    final_validos, final_incompletos, _, _ = inventario(pasta)
+    final_nomes = sorted(n for _, n in final_validos)
+    esperado = min(manter, len(validos)) if completo_agora else len(validos)
+    diag["inventario_final"] = {"comprovados": final_nomes, "incompletos": sorted(final_incompletos)}
+    diag["retencao_efetiva"] = len(final_nomes)
+    diag["retencao_esperada_nesta_execucao"] = esperado
+    if len(final_nomes) != esperado or (completo_agora and novo not in final_nomes):
+        raise FalhaRotacao(f"retenção não confirmada (esperados {esperado} backups comprovados, "
+                           f"encontrados {len(final_nomes)})")
+    resumo.update(validos=len(final_nomes), apagados=len(diag["removidos"]))
+    return resumo
 
 
 def limpar_temporarios(pasta):
@@ -1617,6 +1660,8 @@ def executar(pasta, age_bin, age_versao, destinatarios, manter, limite, avisos_s
         cif.finalizar()
         sha_cifrado, bytes_cifrado = conferir_cifrado(pasta, tmp, len(destinatarios))
         nome = base + ("" if completo else "-INCOMPLETO") + SUFIXO_ARQUIVO
+        diag = {"id_novo": bid, "novo_backup": nome, "retencao_configurada": manter,
+                "antes_da_publicacao": nomes_backup(pasta)}
         publicar(pasta, tmp, nome)
     except BaseException:
         cif.abortar()
@@ -1636,8 +1681,11 @@ def executar(pasta, age_bin, age_versao, destinatarios, manter, limite, avisos_s
             "limitacoes_consistencia": limitacoes,
         })
         ESTADO["etapa"] = "comprovado"
+    diag["depois_do_comprovante"] = nomes_backup(pasta)
+    diag["novo_presente_depois"] = nome in diag["depois_do_comprovante"]
     ESTADO["etapa"] = "rotacao"
-    rot = rotacionar(pasta, completo, manter)
+    ESTADO["diagnostico"] = diag
+    rot = rotacionar(pasta, completo, manter, nome, diag)
     ESTADO["etapa"] = "fim"
     eu, filhos = memoria_mb()
     print(nome, "|", "completo" if completo else "incompleto", "|", consistencia)
@@ -1650,6 +1698,8 @@ def executar(pasta, age_bin, age_versao, destinatarios, manter, limite, avisos_s
           f" | apagados: {rot['apagados']} | sem comprovante (mantidos): {rot['sem_confirmacao']}"
           f" | outros arquivos de backup (mantidos): {rot['outros']}"
           + (f" | comprovante presente mas recusado: {rot['rejeitados']}" if rot["rejeitados"] else ""))
+    if manter is not None:
+        print("diagnóstico da rotação:", json.dumps(diag, ensure_ascii=False))
     print(f"memória (pico): processo {eu} MB; maior subprocesso {filhos} MB; árvore inteira {VIGIA.pico_arvore:.1f} MB; "
           f"menor disponível durante a execução {VIGIA.menor_disponivel} MB")
     return 0 if completo else 1
@@ -1712,6 +1762,11 @@ def main():
             return 3
         return executar(pasta, age_bin, age_versao, destinatarios, manter, limite,
                         protecao + [f"memória disponível no início: {memoria_ok} MB"])
+    except FalhaRotacao as e:
+        print(f"erro: {e}. {descrever_falha()}.", file=sys.stderr)
+        if ESTADO.get("diagnostico") is not None:
+            print("diagnóstico da rotação:", json.dumps(ESTADO["diagnostico"], ensure_ascii=False), file=sys.stderr)
+        return 1
     except (FalhaCripto, FalhaMemoria) as e:
         print(f"erro: {e}. {descrever_falha()}.", file=sys.stderr)
         return 1
