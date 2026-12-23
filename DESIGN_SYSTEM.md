@@ -132,7 +132,9 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
 | 06 — Conheça a SB Idiomas (institucional) | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 (versão `74bbc6394ad7`) | PR #21 (merge `6b39197`) |
 | 07.1 — Formulário de agendamento | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 (versão `e383491d2dad`, deploy `ef1bebb4`) | PR #23 (commits `9d638d4` e `4e9a3b1`; merge `9afaef7`) |
 | 07.2 — FAQ e rodapé | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 (versão `262730c54dcd`, deploy `49bfb3a1`) | PR #25 (commits `350a4b9` e `22fcebd`; merge `81e3466`) |
-| 08 — Revisão integrada e acabamento | **Implementada, aguardando validação visual** (não publicada) | PR da Etapa 08 |
+| 08 — Revisão integrada e acabamento | **Concluída**: aprovada, publicada e validada em produção em 23/12/2026 (versão `aec756b22d05`, deploy `9cd95fd1`) | PR #27 (merge `63c59de`) |
+| 08.1 — Capa oficial de compartilhamento | **Concluída**: publicada com a Etapa 08 (`/og-capa-v2.jpg`) | PR #27 (commits `605a4f7` e `e37ba35`) |
+| 08.2 — Miniatura de compartilhamento | **Concluída**: análise técnica aprovada; decisão documental, sem mudança no site | PR #27 (commit `11ecda9`) |
 
 **Etapa 02 — o que ficou valendo**
 
@@ -226,7 +228,7 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
   - 0 bloqueios de CSP e 0 erros de JavaScript.
 
   Worker, IBGE, Turnstile e WhatsApp foram simulados, sem pedidos nem mensagens reais. Na primeira rodada da verificação de CTAs, um clique no link "Enviar pelo WhatsApp" pode ter aberto a página pública do link do WhatsApp em uma aba nova, sem enviar mensagem. O teste foi corrigido para interceptar todas as abas e não clicar no link.
-- **Limitações conhecidas preservadas:** zoom de 200% simulado (720 × 450 px, densidade 2); hover e foco capturados com a tela visível; ícones das opções próprios do formulário (fora do sprite); revisão dos botões flutuantes (acessibilidade e WhatsApp) continua pendente para a Etapa 08.
+- **Limitações conhecidas preservadas:** zoom de 200% simulado (720 × 450 px, densidade 2); hover e foco capturados com a tela visível; ícones das opções próprios do formulário (fora do sprite); revisão dos botões flutuantes (acessibilidade e WhatsApp) continua pendente para a Etapa 08 (resolvida na Etapa 08).
 
 **Etapa 07.2 — FAQ e rodapé (concluída: aprovada, publicada e validada em produção em 22/12/2026)**
 
@@ -268,7 +270,7 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
 
   Os serviços externos foram interceptados em todo o navegador, inclusive em novas abas: nenhuma aba nova, nenhum acesso ao WhatsApp e nenhum pedido real.
 
-**Etapa 08 — Revisão integrada e acabamento (implementada; aguardando validação visual)**
+**Etapas 08, 08.1 e 08.2 — Revisão integrada, acabamento e compartilhamento (concluídas: aprovadas, publicadas e validadas em produção em 23/12/2026)**
 
 - **Base:** auditoria `RELATORIO-auditoria-etapa08.md` e decisões aprovadas pela escola. Bloco CSS `etapa08-acabamento`, escopo da página pública; a tela de confirmação fica de fora.
 - **Públicos:**
@@ -319,16 +321,80 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
   - perguntas internas em H3, com aparência, `id` e foco iguais;
   - fundo da página pública #FAF8FD contínuo.
 - **Acessibilidade:** link "Pular para o conteúdo" como primeiro elemento focalizável. Leva o foco ao título do Hero, abaixo do cabeçalho fixo.
+- **Publicação:**
+  - PR #27, com os commits:
+    - `187dce8`: implementação;
+    - `4f302be`: Hero responsivo;
+    - `605a4f7`: capa 08.1;
+    - `e37ba35`: logotipo oficial na capa;
+    - `11ecda9`: decisões da 08.2.
+  - Merge `63c59de`, publicado pelo Muse com `deploy_pages.py` (40 arquivos), com `index.html` e `_headers` juntos.
+  - Versão no ar `aec756b22d05`, deploy `9cd95fd1`.
+  - Em produção, a página, o script principal (570.043 bytes), a CSP, `/og-capa-v2.jpg`, `/og-capa.jpg` (mantida), `/manifest.json` e `/llms.txt` são idênticos byte a byte ao commit `63c59de`.
+- **Validação em produção:**
+  - Etapa 08: 281/281 verificações. A bateria cobriu:
+    - as 15 larguras, de 320 a 2560 px, e o Hero por faixa (no máximo 3 linhas, nunca uma palavra por linha);
+    - o rodapé até o fim da página;
+    - a ausência do WhatsApp flutuante e o WhatsApp do formulário preservado;
+    - o botão e o painel de acessibilidade nos 7 temas salvos e o "Pular para o conteúdo";
+    - capas e metadados, documentos jurídicos, painel de cookies e confirmação;
+    - movimento reduzido, paisagem e zoom de 200%.
+  - Regressão: cabeçalho 98/98, Hero 145/145, públicos 197/197, Etapa 05 182/182, Etapa 06 155/155, formulário 319/319, FAQ e rodapé 374/374. DOM e estilos das seções não alteradas idênticos (10/10).
+  - Área logada (login, 7 temas, Kids, Configurações): 9 de 24 capturas idênticas pixel a pixel. As outras 15 diferem no máximo 2–3/255, só no logotipo e na foto de perfil: ruído de decodificação de imagem entre servidores, já observado nas etapas 07.1 e 07.2. No mesmo servidor, branch e `main` deram 24/24 idênticas.
+  - 0 bloqueios de CSP e 0 erros de JavaScript.
+  - Serviços externos interceptados em todo o navegador, inclusive em novas abas: nenhum pedido real, nenhum acesso ao WhatsApp.
+- **Testes ajustados à referência aprovada:**
+  - suíte do Hero da Etapa 03: duas colunas a partir de 820 px, em vez de 640;
+  - teste de posição da pergunta do formulário (07.1): agora espera a rolagem suave terminar. Antes media no meio da animação; a posição final é idêntica na `main` e na branch.
+- **Limitações dos testes:**
+  - automatizados em Chromium (Playwright);
+  - áreas seguras do iPhone verificadas só por análise de código;
+  - zoom de 200%, orientação horizontal e teclado virtual simulados;
+  - sem teste em aparelho físico nem com leitor de tela real;
+  - o deslocamento de layout na carga (CLS ≈ 1,0 nas medições locais) vem da animação de entrada do Hero, já existia antes da etapa e não foi alterado;
+  - a análise da 08.2 se baseia na documentação pública das plataformas; o comportamento real delas pode mudar.
+- **Correção da auditoria:** as ilustrações da seção de públicos já tinham `loading="lazy"` e dimensões reservadas. O "eager" do relatório de auditoria veio do script de medição, que forçava o carregamento.
 
-**Pendências registradas (para avaliação posterior, sem alterar o que está publicado)**
+**Pendências das etapas anteriores resolvidas na Etapa 08**
 
-- **Etapa 08 — faixa clara abaixo do rodapé no celular:** a regra antiga `.enrollWrap{padding-bottom:92px}` deixa uma faixa do fundo da página abaixo do rodapé roxo (até 640 px).
-- **Etapa 08 — espaçamento inferior dos botões flutuantes:** os 72 px reservados no rodapé (tablet e desktop) e a faixa de 92 px no celular existem por causa dos botões flutuantes; devem ser revistos junto com eles.
-- **Etapa 08 — revisão visual integrada da landing page**, depois do ajuste dos botões flutuantes.
-- **Tarefa técnica separada — auditoria de cookies e armazenamento:** inclui o registro `ssbe-last-activity`, gravado em qualquer clique na página pública.
-- **Etapa 08 — posicionamento e comportamento dos botões flutuantes:** os botões de acessibilidade e de WhatsApp (canto inferior) sobrepõem conteúdo em algumas larguras, inclusive sobre os cartões da seção de públicos no celular e no tablet. Revisão prevista para a Etapa 08.
-- **Etapa 08 — forma lilás da seção de públicos:** a forma do canto inferior direito da seção de públicos (Etapa 04) termina cortada em linha reta na borda da seção; com o fundo contínuo da Etapa 05 o corte fica mais visível. Correção atribuída à Etapa 08 pela direção de arte; a decoração da Etapa 04 não foi alterada.
-- **Cor do texto do Hero:** uma regra global antiga (`p, .muted, small, label { color: var(--muted) !important }`) faz o subtítulo e o texto de apoio do Hero publicado aparecerem em #463A63, em vez do #62566F especificado. O contraste é maior (não há problema de acessibilidade), mas diverge do token. A seção publicada não foi alterada; a correção depende de decisão da direção visual.
+- Faixa clara abaixo do rodapé no celular e reserva dupla em 640 px: resolvidas (rodapé #45158A até o fim da página).
+- Espaçamento inferior e comportamento dos botões flutuantes: WhatsApp flutuante retirado da página pública; reserva só para o botão de acessibilidade, com áreas seguras.
+- Forma lilás da seção de públicos: a superior foi removida e a inferior ganhou máscara em degradê, sem recorte.
+- Cor do texto do Hero: subtítulo e apoio em #62566F.
+- Revisão visual integrada da landing page: concluída (auditoria e implementação da Etapa 08).
+
+**Pendências técnicas e de segurança (separadas do redesign visual)**
+
+- **Dados pessoais no repositório público:**
+  - o PR #28 retira nomes, logins reais e a origem pessoal do número do WhatsApp dos comentários do código publicado (aguardando aprovação e publicação);
+  - continuam as classes CSS `av-joao` e `av-debbyh`, os textos de `docs/` e o histórico do Git;
+  - decidir se o repositório passa a ser privado.
+- **Backup:**
+  - o PR #28 faz o `backup_escola.py` listar as tabelas a partir do banco (antes ficavam de fora provas, dúvidas, pedidos de aula experimental, SB Kids, suporte e WhatsApp);
+  - continuam pendentes o backup dos arquivos do Storage, o teste de restauração e a confirmação de que a rotina semanal está rodando.
+- **Lista de idiomas em quatro camadas:**
+  - formulário, Worker, função `insert_enrollment_v2` e restrição `enroll_language`;
+  - abrir um idioma só no formulário faz os pedidos falharem;
+  - proposta: uma fonte única (tabela de idiomas ofertados);
+  - até lá, mudar na ordem banco → função → Worker → formulário.
+- **Auditoria de cookies e armazenamento** (tarefa separada):
+  - o registro `ssbe-last-activity`, gravado em qualquer clique na página pública;
+  - o progresso do SB Kids, guardado no aparelho com chaves iguais para todas as contas, que se mistura entre contas no mesmo aparelho e vai para o banco da conta seguinte. Correção aprovada para a auditoria: marcar no aparelho a conta dona do progresso e descartar o progresso local quando outra conta abrir o SB Kids;
+  - o que já foi misturado não pode ser separado automaticamente.
+- **Verificação de segurança** (roteiro detalhado em documento local, fora do repositório público):
+  - captcha exigido pelo servidor no login;
+  - 2FA nas contas de professor e equipe (hoje opcional);
+  - permissões por perfil e turma testadas com contas de teste;
+  - visibilidade de dados de perfil entre colegas;
+  - registro de ações feito no servidor (hoje é feito pelo navegador);
+  - um possível problema na gravação do resultado do teste de pronúncia, a confirmar com contas de teste.
+- **Desempenho:** investigar o deslocamento de layout na carga, causado pela animação de entrada do Hero.
+
+**Pendências para o redesign visual (próximas etapas)**
+
+- **Etapa 09 — Login:** o WhatsApp flutuante da tela de entrada (texto de "suporte" e cor do ícone dependente do tema) e a opção "Lembrar minhas contas", que vem marcada por padrão (decisão de privacidade).
+- **Área logada e SB Kids:** abas azul-marinho no SB Kids, fora da paleta roxo/lavanda/branco; o PIN da Área dos Pais, com proteção fraca e só local.
+- **App instalado (PWA):** a tela de abertura é escura (`background_color #14101f`, `theme_color #6d28d9`), fora da identidade clara. Mudar depende de aprovação visual.
 
 ## 12. Referência-mestra
 
