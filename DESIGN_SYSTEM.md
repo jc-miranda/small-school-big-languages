@@ -309,6 +309,11 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
     - `og:image` e `twitter:image` apontam para ela, com textos alternativos novos;
     - a capa anterior (`/og-capa.jpg`) continua publicada para os compartilhamentos já feitos;
     - uso exclusivo em prévias de link.
+  - Etapa 08.2, miniatura quadrada (análise técnica aprovada):
+    - os metadados mantêm só a capa horizontal `og-capa-v2.jpg`, com uma única tag `og:image`, sem página ou URL alternativa de compartilhamento;
+    - nenhuma plataforma documenta a escolha automática da imagem pelo formato da prévia. O Open Graph só define que a primeira tag tem preferência; Facebook, WhatsApp, LinkedIn, Telegram e X não documentam o uso de uma segunda imagem para prévias compactas. Por isso uma segunda tag poderia trocar a capa horizontal sem garantia de benefício;
+    - aceita-se o recorte que cada plataforma faz nas miniaturas compactas;
+    - a capa quadrada (1200 × 1200, sem o ícone do logotipo) fica reservada para materiais institucionais, redes sociais e campanhas, fora dos metadados do site.
 - **Formulário:**
   - sem a animação antiga de entrada;
   - perguntas internas em H3, com aparência, `id` e foco iguais;
