@@ -1719,6 +1719,7 @@ function toggleLegalAccept(input){
  document.querySelectorAll("[data-legal-gate]").forEach(function(b){b.disabled=!legalAcceptChecked});
 }
 function openLegalDoc(kind){
+ pubLegalFromSite=pubLegalNext;pubLegalNext=false;
  if(authScreen!=="termos"&&authScreen!=="privacidade"&&authScreen!=="regras")legalReturnScreen=authScreen;
  var em=document.getElementById("login-email");if(em)loginDraftEmail=em.value;
  var rm=document.getElementById("login-remember");if(rm)loginDraftRemember=rm.checked;
@@ -3428,13 +3429,16 @@ var LEGAL_DOCS={
  ]}
 };
 function legalDocHTML(context,kind){
- var doc=LEGAL_DOCS[kind],inApp=context==="app";
+ var doc=LEGAL_DOCS[kind],inApp=context==="app",site=context==="site";
  var titleTag=inApp?"h2":"h1",sectionTag=inApp?"h3":"h2";
  var backBtn=inApp
 ?'<button type="button" class="btn secondary small" onclick="go(\'sync\')">← Voltar para Ajustes</button>'
-:'<button type="button" class="btn secondary small" onclick="backFromLegalAuth()">← Voltar para entrar</button>';
+:(site?'<button type="button" class="btn secondary small" onclick="pubLegalBack()">← Voltar ao site</button>'
+:'<button type="button" class="btn secondary small" onclick="backFromLegalAuth()">← Voltar para entrar</button>');
  var other=kind==="termos"?"privacidade":"termos";
- var cross=inApp
+ var cross=site
+?'<button type="button" class="btn secondary small" onclick="pubOpenLegal(\''+other+'\')">'+LEGAL_DOCS[other].icon+" "+LEGAL_DOCS[other].title+"</button>"
+:inApp
 ?'<button type="button" class="btn secondary small" onclick="go(\''+other+'\')">'+LEGAL_DOCS[other].icon+" "+LEGAL_DOCS[other].title+"</button>"
    +'<button type="button" class="btn secondary small" onclick="go(\'regras\')">Regras de Uso e Segurança</button>'
 :'<button type="button" class="btn secondary small" onclick="openLegalDoc(\''+other+'\')">'+LEGAL_DOCS[other].icon+" "+LEGAL_DOCS[other].title+"</button>"
@@ -3448,7 +3452,7 @@ function legalDocHTML(context,kind){
    +"<"+sectionTag+">"+esc(s.title)+"</"+sectionTag+"></div>"
    +'<ul class="rulesList">'+s.items.map(function(it){return "<li>"+it+"</li>"}).join("")+"</ul></section>";
  }).join("");
- return '<div class="rulesWrap"><div class="rulesTop">'+backBtn+"</div>"
+ return '<div class="rulesWrap">'+(site?"":'<div class="rulesTop">'+backBtn+"</div>")
   +'<div class="card rulesHero"><div class="rulesLock" aria-hidden="true">'+doc.icon+"</div>"
   +"<"+titleTag+">"+doc.title+"<span>SB Idiomas · Small School, Big Languages</span></"+titleTag+">"
   +'<p class="rulesIntro">'+doc.intro+"</p>"
@@ -3458,6 +3462,7 @@ function legalDocHTML(context,kind){
   +'<div class="rulesBottom legalCross">'+backBtn+cross+"</div></div>";
 }
 function legalAuthHTML(kind){
+ if(pubLegalFromSite&&legalReturnScreen==="matricula")return pubLegalPageHTML(kind);
  return '<div class="rulesAuthBrand"><div class="sideBrand"><div class="logo">'+SCHOOL_ICON+'</div><div><strong>Small School, <br>Big Languages</strong><small>SB Idiomas · Escola online</small></div></div></div>'
   +legalDocHTML("auth",kind)
   +'<p class="footer">Small School, Big Languages (SB Idiomas) · Portal do aluno e do professor</p>';
@@ -3904,22 +3909,92 @@ function showcaseHTML(){
   +'<p>Acreditamos que aprender um idioma é descobrir novas culturas, conectar-se com pessoas e ampliar horizontes. Queremos tornar essa jornada uma experiência acolhedora, significativa e prazerosa.</p>'
   +'</div></div></section>';
 }
+/* Etapa 07.2: rodapé público institucional. Identidade à esquerda e
+   navegação à direita; faixa inferior com documentos, cookies e direitos.
+   Classes próprias (.pubFooter*), independentes dos temas da área logada.
+   Sem Entrar, sem CTA, sem contatos: decisão da direção visual. */
+var PUB_FOOT_NAV=PUB_NAV.concat([["faq","Perguntas frequentes","#faq"]]);
 function publicFooterHTML(){
- return '<footer class="pubFoot"><div class="pubInner"><p class="pubFootBig">Small School, Big Languages</p>'
-  +'<p class="pubFootNote">Sem cookies de publicidade. Guardamos só o necessário para entrar e manter a segurança.</p>'
-  +'<div class="pubFootRow"><button type="button" onclick="openLegalDoc(\'termos\')">Termos de Uso</button>'
-  +'<button type="button" onclick="openLegalDoc(\'privacidade\')">Política de Privacidade</button>'
-  +'<button type="button" onclick="if(window.sbOpenCookies)sbOpenCookies()">Cookies</button>'
-  +'<button type="button" class="pubFootBtn" onclick="scrollToEnrollForm()">Aula experimental grátis</button></div></div></footer>';
+ var nav=PUB_FOOT_NAV.map(function(n){
+  var click=n[0]==="topo"?'pubGoTop();return false':'pubGoSection(\''+n[0]+'\');return false';
+  return '<li><a href="'+n[2]+'" onclick="'+click+'">'+n[1]+'</a></li>';
+ }).join("");
+ return '<footer class="pubFooter"><div class="pubFooterIn">'
+  +'<div class="pubFooterMain">'
+  +'<div class="pubFooterBrand"><div class="pubFooterId"><span class="pubFooterLogo" aria-hidden="true"><img src="/icon-512.png" alt="" width="40" height="40" loading="lazy"></span>'
+  +'<div><p class="pubFooterName">SB Idiomas</p><p class="pubFooterTag">Small School, Big Languages</p></div></div>'
+  +'<p class="pubFooterSlogan">Pequenas turmas, grandes idiomas.</p></div>'
+  +'<nav class="pubFooterNav" aria-label="Navegação do rodapé"><ul>'+nav+'</ul></nav>'
+  +'</div>'
+  +'<div class="pubFooterBottom"><ul class="pubFooterLegal">'
+  +'<li><button type="button" data-pub-legal="termos" onclick="pubOpenLegal(\'termos\')">Termos de Uso</button></li>'
+  +'<li><button type="button" data-pub-legal="privacidade" onclick="pubOpenLegal(\'privacidade\')">Política de Privacidade</button></li>'
+  +'<li><button type="button" onclick="if(window.sbOpenCookies)sbOpenCookies()">Cookies</button></li>'
+  +'</ul><p class="pubFooterCopy">© 2026 SB Idiomas. Todos os direitos reservados.</p></div>'
+  +'</div></footer>';
 }
+/* Etapa 07.2: FAQ público. <details>/<summary> nativos (várias perguntas
+   podem ficar abertas); chevron SVG local decorativo; âncora #faq. */
+var PUB_FAQ=[
+ ["A aula experimental é gratuita?","Sim! Preencha o formulário e a escola entrará em contato pelo WhatsApp para combinar sua aula experimental. Você só se matricula se quiser continuar."],
+ ["Como funcionam as aulas?","As aulas acontecem online, em tempo real, e você pode participar pelo celular ou computador."],
+ ["Preciso ter conhecimento prévio do idioma?","Não. Você pode começar do zero. Na aula experimental, identificamos seu nível para orientar os próximos passos da sua aprendizagem."],
+ ["A escola oferece aulas para quais públicos?","A SB Idiomas oferece aulas para crianças, adolescentes e adultos, respeitando os diferentes momentos e objetivos de aprendizagem."],
+ ["Como funciona o pagamento?","A aula experimental é gratuita. Se você decidir continuar, a mensalidade, o vencimento e a forma de pagamento serão combinados na matrícula."],
+ ["Posso remarcar uma aula?","Avise com antecedência, respeitando o prazo combinado na matrícula. A remarcação depende da disponibilidade do professor e da turma."]
+];
+var PUB_FAQ_CHEVRON='<svg class="pubFaqChevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>';
 function faqHTML(){
- return '<section class="showcaseSection"><h2>Perguntas frequentes</h2>'
-  +'<div class="faqList">'
-  +'<details class="faqItem"><summary>Tem aula experimental?</summary><p>Sim. Preencha o pedido e a escola agenda pelo WhatsApp. Você só se matricula se quiser continuar.</p></details>'
-  +'<details class="faqItem"><summary>As aulas são online?</summary><p>Sim, ao vivo pelo celular ou computador.</p></details>'
-  +'<details class="faqItem"><summary>Como eu pago?</summary><p>O pedido e a aula experimental são gratuitos. Se continuar, mensalidade, vencimento e forma de pagamento são combinados na matrícula.</p></details>'
-  +'<details class="faqItem"><summary>Posso remarcar uma aula?</summary><p>Avise com antecedência. A remarcação depende da disponibilidade do professor e da turma.</p></details>'
-  +"</div></section>";
+ return '<section class="pubFaq" id="faq" aria-labelledby="pub-faq-title"><div class="pubFaqIn">'
+  +'<h2 id="pub-faq-title">Perguntas frequentes</h2>'
+  +'<div class="pubFaqList">'
+  +PUB_FAQ.map(function(f){
+    return '<details class="pubFaqItem"><summary><span class="pubFaqQ">'+f[0]+'</span>'+PUB_FAQ_CHEVRON+'</summary>'
+     +'<div class="pubFaqA"><p>'+f[1]+'</p></div></details>';
+  }).join("")
+  +'</div></div></section>';
+}
+/* Etapa 07.2: Termos e Política abertos pelo rodapé público. O rodapé
+   entrega um sinal de uso único a openLegalDoc; só nesse caso a tela usa a
+   identidade pública ("Voltar ao site") e a volta restaura a posição da
+   página. Aberto pelo login (ou pelo formulário), nada muda. */
+var pubLegalNext=false,pubLegalFromSite=false,pubLegalShowing=false,pubLegalReturnY=null,pubLegalOpener="";
+function pubLegalScrollTop(){
+ try{window.scrollTo({top:0,left:0,behavior:"instant"})}catch(e){window.scrollTo(0,0)}
+ var h=document.querySelector(".pubLegal h1");
+ if(h){h.setAttribute("tabindex","-1");h.focus({preventScroll:true})}
+}
+function pubOpenLegal(kind){
+ if(authScreen==="matricula"){pubLegalReturnY=window.scrollY;pubLegalOpener=kind}
+ pubLegalNext=true;
+ openLegalDoc(kind);
+ pubLegalScrollTop();
+}
+function pubLegalRestore(){
+ var y=pubLegalReturnY||0;
+ try{window.scrollTo({top:y,left:0,behavior:"instant"})}catch(e){window.scrollTo(0,y)}
+ var b=pubLegalOpener&&document.querySelector('.pubFooterLegal [data-pub-legal="'+pubLegalOpener+'"]');
+ if(b)b.focus({preventScroll:true});
+}
+function pubLegalBack(){
+ pubLegalShowing=false;
+ authScreen="matricula";render();
+ pubLegalRestore();
+}
+/* Voltar do navegador a partir do documento: devolve a posição da página. */
+window.addEventListener("popstate",function(){
+ setTimeout(function(){
+  if(pubLegalShowing&&authScreen==="matricula"){pubLegalShowing=false;pubLegalRestore()}
+ },0);
+});
+function pubLegalPageHTML(kind){
+ pubLegalShowing=true;
+ return '<div class="pubLegal"><header class="pubLegalTop"><div class="pubLegalTopIn">'
+  +'<a class="pubLegalBrand" href="#" aria-label="SB Idiomas, voltar ao site" onclick="pubLegalBack();return false">'
+  +'<span class="pubLegalLogo" aria-hidden="true"><img src="/icon-512.png" alt="" width="40" height="40"></span><b>SB Idiomas</b></a>'
+  +'<button type="button" class="pubLegalBackBtn" onclick="pubLegalBack()"><span aria-hidden="true">←</span> Voltar ao site</button>'
+  +'</div></header>'
+  +'<div class="pubLegalBody">'+legalDocHTML("site",kind)+'</div></div>';
 }
 /* Fluxo Babbel da matrícula: uma pergunta por tela, clicar avança,
    contato só no fim e resumo antes de enviar. Backend existente:
@@ -11438,6 +11513,103 @@ html.a11y-motion .pubHeroIn.pubHeroEnter .pubHeroArt img{animation:none!importan
  .pubPage .enrollFlowSection .enrollFormHead{margin-bottom:20px;padding:0!important}
  .pubPage #enroll-form .enrollOption{padding:14px 12px;gap:12px}
 }
+</style>
+<style id="etapa072-faq-rodape">
+/* Etapa 07.2 — FAQ (.pubFaq, #faq) e rodapé público (.pubFooter), mais a
+   tela de documentos aberta pelo rodapé (.pubLegal). Classes próprias: as
+   antigas .faqItem/.showcaseSection/.pubFoot não são usadas nem alteradas.
+   !important só onde regras globais antigas também usam (p, h2). */
+.pubPage .pubFaq{--faq-gap:48px;position:relative;display:block;margin:calc(-1 * var(--faq-gap)) calc(50% - 50vw) 0;padding:var(--faq-gap) 0;background:linear-gradient(to bottom,rgba(250,248,253,0) 0,var(--ds-bg) var(--faq-gap))}
+.pubFaqIn{box-sizing:border-box;max-width:calc(860px + 2 * var(--pub-top-pad));margin:0 auto;padding:0 var(--pub-top-pad)}
+.pubPage .pubFaq h2{font:700 30px/1.15 var(--ds-font-serif)!important;letter-spacing:-.015em!important;color:var(--ds-text)!important;text-align:center;margin:0 0 24px;text-wrap:balance}
+/* a seção começa na faixa de transição (padding = espaço entre seções): a âncora leva o título para logo abaixo do cabeçalho fixo */
+.pubPage #faq{scroll-margin-top:calc(var(--pub-top-h) + 16px - var(--faq-gap))}
+.pubFaqList{display:flex;flex-direction:column;gap:12px}
+.pubFaqItem{margin:0;background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:16px;overflow:hidden}
+.pubFaqItem summary{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px;box-sizing:border-box;padding:16px 16px 16px 20px;list-style:none;cursor:pointer;border-radius:16px;font:600 16px/1.4 var(--ds-font-sans);color:var(--ds-text);letter-spacing:0;-webkit-tap-highlight-color:transparent}
+.pubFaqItem summary::-webkit-details-marker{display:none}
+.pubFaqItem summary::marker{content:""}
+.pubFaqQ{min-width:0;overflow-wrap:break-word}
+.pubFaqChevron{flex:0 0 auto;width:20px;height:20px;color:var(--ds-primary-600);transition:transform .2s var(--ds-ease-out)}
+.pubFaqItem[open] .pubFaqChevron{transform:rotate(180deg)}
+/* regras globais antigas ":focus-visible{outline:…!important}" (por tema) exigem !important */
+.pubFaqItem summary:focus-visible{outline:3px solid var(--ds-primary-600)!important;outline-offset:-3px!important}
+@media(hover:hover) and (pointer:fine){.pubFaqItem summary:hover{color:var(--ds-primary-700)}}
+.pubFaqA{padding:0 20px 18px}
+.pubPage .pubFaqA p{margin:0;max-width:none;font:400 16px/1.6 var(--ds-font-sans);color:var(--ds-text-2)!important;overflow-wrap:break-word}
+
+/* Rodapé: fundo sólido #45158A, conteúdo até 1280 px nas margens do sistema */
+.pubFooter{display:block;margin:0 calc(50% - 50vw);background:var(--ds-primary-800);color:#fff}
+.pubFooterIn{box-sizing:border-box;max-width:calc(1280px + 2 * var(--pub-top-pad));margin:0 auto;padding:40px var(--pub-top-pad) 24px}
+.pubFooterMain{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+.pubFooterId{display:flex;align-items:center;gap:12px}
+.pubFooterLogo{flex:0 0 auto;width:40px;height:40px;border-radius:12px;overflow:hidden}
+.pubFooterLogo img{display:block;width:100%;height:100%;object-fit:cover}
+.pubPage .pubFooter p{margin:0;max-width:none}
+.pubPage .pubFooterName{font:700 20px/1.2 var(--ds-font-serif)!important;letter-spacing:-.01em;color:#fff!important}
+.pubPage .pubFooterTag{font:500 14px/1.4 var(--ds-font-sans)!important;color:var(--ds-primary-100)!important;margin-top:2px!important}
+.pubPage .pubFooterSlogan{font:400 16px/1.5 var(--ds-font-sans)!important;color:var(--ds-primary-100)!important;margin-top:16px!important}
+.pubFooterNav ul,.pubFooterLegal{list-style:none;margin:0;padding:0}
+.pubFooterNav ul{display:flex;flex-direction:column;align-items:flex-start}
+.pubFooterNav a,.pubFooterLegal button{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0;border:0;background:none;color:#fff;font:500 16px/1.3 var(--ds-font-sans);letter-spacing:0;text-decoration:none;text-underline-offset:4px;cursor:pointer;border-radius:4px}
+.pubFooterLegal button{color:var(--ds-primary-100);font-size:14px}
+/* a regra global antiga "a{color:var(--link)!important}" (cor por tema) exige !important aqui */
+.pubFooterNav a{color:#fff!important}
+.pubFooterNav a:hover,.pubFooterLegal button:hover{color:#fff!important;text-decoration:underline}
+.pubFooter :is(a,button):focus-visible{outline:2px solid #fff!important;outline-offset:2px!important}
+.pubFooterBottom{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-top:28px;padding-top:12px;border-top:1px solid rgba(239,229,252,.22)}
+.pubFooterLegal{display:flex;flex-wrap:wrap;column-gap:24px}
+.pubPage .pubFooterCopy{font:400 14px/1.5 var(--ds-font-sans)!important;color:var(--ds-primary-100)!important;padding:4px 0 0}
+
+/* tablet (640–1023) */
+@media(min-width:640px){
+ .pubPage .pubFaq{--faq-gap:64px}
+ .pubPage .pubFaq h2{font-size:36px!important;margin-bottom:32px}
+ .pubFaqItem summary{padding:20px 20px 20px 24px}
+ .pubFaqA{padding:0 24px 20px}
+ .pubFooterIn{padding:48px var(--pub-top-pad) 72px}
+ .pubFooterMain{grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:32px}
+ .pubFooterNav ul{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;column-gap:28px}
+ .pubFooterBottom{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:32px;margin-top:32px;padding-top:8px}
+ .pubPage .pubFooterCopy{padding:0}
+}
+/* tablet estreito: navegação em coluna para as duas áreas caberem lado a lado */
+@media(min-width:640px) and (max-width:1023px){
+ .pubFooterNav ul{flex-direction:column;align-items:flex-start}
+}
+/* desktop (a partir de 1024) */
+@media(min-width:1024px){
+ .pubPage .pubFaq{--faq-gap:80px}
+ .pubPage .pubFaq h2{font-size:40px!important;margin-bottom:40px}
+ .pubFooterIn{padding-top:56px}
+ .pubFooterMain{align-items:center}
+}
+/* mobile compacto: respiro interno menor */
+@media(max-width:359px){
+ .pubFaqItem summary{padding:14px 12px 14px 16px;gap:12px}
+ .pubFaqA{padding:0 16px 16px}
+}
+@media(prefers-reduced-motion:reduce){.pubFaqChevron{transition:none}}
+html.a11y-motion .pubFaqChevron{transition:none}
+
+/* Documentos abertos pelo rodapé público: identidade pública, sem o cabeçalho do login */
+body:has(.pubLegal){background:var(--ds-bg)!important;background-image:none!important}
+.pubLegal{--pub-top-pad:20px;margin:0 calc(50% - 50vw);background:var(--ds-bg);min-height:100vh}
+.pubLegalTop{background:var(--ds-bg);border-bottom:1px solid var(--ds-border)}
+.pubLegalTopIn{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:calc(1280px + 2 * var(--pub-top-pad));min-height:64px;margin:0 auto;padding:8px var(--pub-top-pad)}
+.pubLegalBrand{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:var(--ds-text)!important;text-decoration:none;border-radius:12px}
+.pubLegalBrand b{font:700 20px/1 var(--ds-font-serif);letter-spacing:-.01em}
+.pubLegalLogo{width:40px;height:40px;border-radius:12px;overflow:hidden;flex:0 0 auto}
+.pubLegalLogo img{display:block;width:100%;height:100%}
+.pubLegalBackBtn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border:1px solid var(--ds-border-functional,#9382A8);border-radius:var(--ds-radius-pill);background:var(--ds-surface);color:var(--ds-primary-600);font:600 15px/1 var(--ds-font-sans);cursor:pointer}
+@media(hover:hover) and (pointer:fine){.pubLegalBackBtn:hover{border-color:var(--ds-primary-600);background:var(--ds-primary-100)}}
+.pubLegal :is(a,button):focus-visible{outline:3px solid var(--ds-primary-600)!important;outline-offset:2px!important}
+.pubLegalBody{box-sizing:border-box;max-width:calc(1280px + 2 * var(--pub-top-pad));margin:0 auto;padding:24px var(--pub-top-pad) 48px}
+.pubLegal .rulesSection{scroll-margin-top:16px}
+@media(min-width:640px){.pubLegal{--pub-top-pad:32px}.pubLegalTopIn{min-height:72px}}
+@media(min-width:1024px){.pubLegal{--pub-top-pad:48px}.pubLegalTopIn{min-height:80px}}
+@media(min-width:1440px){.pubLegal{--pub-top-pad:64px}}
+@media(max-width:359px){.pubLegalBrand b{font-size:18px}.pubLegalBackBtn{padding:0 12px;font-size:14px}}
 </style>
 
 

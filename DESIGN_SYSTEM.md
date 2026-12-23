@@ -131,6 +131,7 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
 | 05 — Diferenciais e metodologia | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 (versão `c625a0e3d9e5`) | PR #19 (merge `719e327`) |
 | 06 — Conheça a SB Idiomas (institucional) | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 (versão `74bbc6394ad7`) | PR #21 (merge `6b39197`) |
 | 07.1 — Formulário de agendamento | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 (versão `e383491d2dad`, deploy `ef1bebb4`) | PR #23 (commits `9d638d4` e `4e9a3b1`; merge `9afaef7`) |
+| 07.2 — FAQ e rodapé | **Implementada, aguardando validação visual** (não publicada) | PR da Etapa 07.2 |
 
 **Etapa 02 — o que ficou valendo**
 
@@ -225,6 +226,33 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
 
   Worker, IBGE, Turnstile e WhatsApp foram simulados, sem pedidos nem mensagens reais. Na primeira rodada da verificação de CTAs, um clique no link "Enviar pelo WhatsApp" pode ter aberto a página pública do link do WhatsApp em uma aba nova, sem enviar mensagem. O teste foi corrigido para interceptar todas as abas e não clicar no link.
 - **Limitações conhecidas preservadas:** zoom de 200% simulado (720 × 450 px, densidade 2); hover e foco capturados com a tela visível; ícones das opções próprios do formulário (fora do sprite); revisão dos botões flutuantes (acessibilidade e WhatsApp) continua pendente para a Etapa 08.
+
+**Etapa 07.2 — FAQ e rodapé (implementada; aguardando validação visual)**
+
+- **FAQ** (`section.pubFaq#faq`, `aria-labelledby`):
+  - seis perguntas definidas pela direção visual;
+  - `<details>`/`<summary>` nativos, todas fechadas no início, várias podem ficar abertas;
+  - fundo #FAF8FD com transição suave a partir do formulário;
+  - título Fraunces 700 40/36/30;
+  - lista até 860 px;
+  - cartões brancos com borda #DED3EA e raio 16;
+  - perguntas Inter 600 16 #281343, respostas Inter 400 16 #62566F;
+  - chevron SVG local de 20 px #6924D9, decorativo, gira ao abrir (sem animação com movimento reduzido);
+  - foco de 3 px #6924D9;
+  - a âncora `#faq` leva o título para logo abaixo do cabeçalho fixo.
+- **Rodapé** (`footer.pubFooter`):
+  - fundo sólido #45158A, conteúdo até 1280 px nas margens do sistema;
+  - identidade com o logotipo oficial do cabeçalho (40 px), "SB Idiomas", "Small School, Big Languages" e "Pequenas turmas, grandes idiomas.";
+  - navegação Início, Cursos, Como funciona e Perguntas frequentes, com as mesmas funções de rolagem do cabeçalho;
+  - faixa inferior com Termos de Uso, Política de Privacidade, Cookies e "© 2026 SB Idiomas. Todos os direitos reservados.";
+  - sem Entrar, CTA, WhatsApp, contatos, redes sociais ou a nota de cookies;
+  - identidade e navegação lado a lado a partir de 640 px; uma coluna no celular.
+- **Documentos pelo rodapé:**
+  - Termos e Política abrem do topo, com identidade pública (`.pubLegal`) e "Voltar ao site";
+  - a volta, inclusive pelo botão Voltar do navegador, restaura a posição da página e o foco;
+  - um sinal de uso único entregue pelo rodapé a `openLegalDoc` isola a mudança: aberto pelo login ou pelo formulário, o comportamento é o de antes;
+  - o conteúdo jurídico não foi alterado.
+- **Escopo:** classes próprias, independentes dos sete temas; `.faqItem`, `.showcaseSection`, `.pubFoot` e `.card` não foram alterados.
 
 **Pendências registradas (para avaliação posterior, sem alterar o que está publicado)**
 
