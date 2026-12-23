@@ -131,7 +131,7 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
 | 05 — Diferenciais e metodologia | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 (versão `c625a0e3d9e5`) | PR #19 (merge `719e327`) |
 | 06 — Conheça a SB Idiomas (institucional) | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 (versão `74bbc6394ad7`) | PR #21 (merge `6b39197`) |
 | 07.1 — Formulário de agendamento | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 (versão `e383491d2dad`, deploy `ef1bebb4`) | PR #23 (commits `9d638d4` e `4e9a3b1`; merge `9afaef7`) |
-| 07.2 — FAQ e rodapé | **Implementada, aguardando validação visual** (não publicada) | PR da Etapa 07.2 |
+| 07.2 — FAQ e rodapé | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 (versão `262730c54dcd`, deploy `49bfb3a1`) | PR #25 (commits `350a4b9` e `22fcebd`; merge `81e3466`) |
 
 **Etapa 02 — o que ficou valendo**
 
@@ -227,7 +227,7 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
   Worker, IBGE, Turnstile e WhatsApp foram simulados, sem pedidos nem mensagens reais. Na primeira rodada da verificação de CTAs, um clique no link "Enviar pelo WhatsApp" pode ter aberto a página pública do link do WhatsApp em uma aba nova, sem enviar mensagem. O teste foi corrigido para interceptar todas as abas e não clicar no link.
 - **Limitações conhecidas preservadas:** zoom de 200% simulado (720 × 450 px, densidade 2); hover e foco capturados com a tela visível; ícones das opções próprios do formulário (fora do sprite); revisão dos botões flutuantes (acessibilidade e WhatsApp) continua pendente para a Etapa 08.
 
-**Etapa 07.2 — FAQ e rodapé (implementada; aguardando validação visual)**
+**Etapa 07.2 — FAQ e rodapé (concluída: aprovada, publicada e validada em produção em 22/12/2026)**
 
 - **FAQ** (`section.pubFaq#faq`, `aria-labelledby`):
   - seis perguntas definidas pela direção visual;
@@ -253,10 +253,27 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
   - um sinal de uso único entregue pelo rodapé a `openLegalDoc` isola a mudança: aberto pelo login ou pelo formulário, o comportamento é o de antes;
   - o conteúdo jurídico não foi alterado.
 - **Escopo:** classes próprias, independentes dos sete temas; `.faqItem`, `.showcaseSection`, `.pubFoot` e `.card` não foram alterados.
+- **Decisões finais:**
+  - o ícone da marca saiu do rodapé, que ficou só com texto, a pedido da direção visual (commit `22fcebd`); o logotipo do cabeçalho e o das telas jurídicas foram mantidos;
+  - a versão pública dos documentos não mostra o botão de "Regras de Uso e Segurança", documento do portal cuja tela pertence ao login;
+  - no rodapé, Cursos e Como funciona usam as mesmas funções de rolagem do cabeçalho;
+  - no tablet e no desktop, o rodapé reserva 72 px embaixo para os botões flutuantes não cobrirem os links.
+- **Publicação:** PR #25, implementação `350a4b9` e ajuste do rodapé `22fcebd` (commit final aprovado), merge `81e3466`. Publicado pelo fluxo `deploy_pages.py` com `index.html` e `_headers` juntos; versão no ar `262730c54dcd`, deploy `49bfb3a1`. Em produção, `index.html`, script principal e CSP são idênticos byte a byte ao commit `81e3466`.
+- **Validação em produção:**
+  - FAQ, rodapé e documentos: 374/374 (15 larguras, de 320 a 2560 px; teclado; acessibilidade; movimento reduzido; âncoras; documentos abertos pelo rodapé; volta com posição; painel de cookies; 7 temas; zoom de 200%);
+  - regressão: cabeçalho 98/98, Hero 145/145, públicos 197/197, Etapa 05 182/182, Etapa 06 155/155, formulário 319/319; DOM e estilos das seções não alteradas idênticos (16/16);
+  - área logada (login, 7 temas, Kids, Configurações): 23 de 24 capturas idênticas pixel a pixel; na restante, diferença de no máximo 2/255 no logotipo, ruído de renderização já observado na 07.1;
+  - 0 bloqueios de CSP e 0 erros de JavaScript.
+
+  Os serviços externos foram interceptados em todo o navegador, inclusive em novas abas: nenhuma aba nova, nenhum acesso ao WhatsApp e nenhum pedido real.
 
 **Pendências registradas (para avaliação posterior, sem alterar o que está publicado)**
 
-- **Etapa 08 — botões flutuantes:** os botões de acessibilidade e de WhatsApp (canto inferior) sobrepõem conteúdo em algumas larguras, inclusive sobre os cartões da seção de públicos no celular e no tablet. Revisão prevista para a Etapa 08.
+- **Etapa 08 — faixa clara abaixo do rodapé no celular:** a regra antiga `.enrollWrap{padding-bottom:92px}` deixa uma faixa do fundo da página abaixo do rodapé roxo (até 640 px).
+- **Etapa 08 — espaçamento inferior dos botões flutuantes:** os 72 px reservados no rodapé (tablet e desktop) e a faixa de 92 px no celular existem por causa dos botões flutuantes; devem ser revistos junto com eles.
+- **Etapa 08 — revisão visual integrada da landing page**, depois do ajuste dos botões flutuantes.
+- **Tarefa técnica separada — auditoria de cookies e armazenamento:** inclui o registro `ssbe-last-activity`, gravado em qualquer clique na página pública.
+- **Etapa 08 — posicionamento e comportamento dos botões flutuantes:** os botões de acessibilidade e de WhatsApp (canto inferior) sobrepõem conteúdo em algumas larguras, inclusive sobre os cartões da seção de públicos no celular e no tablet. Revisão prevista para a Etapa 08.
 - **Etapa 08 — forma lilás da seção de públicos:** a forma do canto inferior direito da seção de públicos (Etapa 04) termina cortada em linha reta na borda da seção; com o fundo contínuo da Etapa 05 o corte fica mais visível. Correção atribuída à Etapa 08 pela direção de arte; a decoração da Etapa 04 não foi alterada.
 - **Cor do texto do Hero:** uma regra global antiga (`p, .muted, small, label { color: var(--muted) !important }`) faz o subtítulo e o texto de apoio do Hero publicado aparecerem em #463A63, em vez do #62566F especificado. O contraste é maior (não há problema de acessibilidade), mas diverge do token. A seção publicada não foi alterada; a correção depende de decisão da direção visual.
 
