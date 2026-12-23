@@ -302,7 +302,12 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
   - descrição institucional nova em meta, Open Graph, Twitter, manifesto e `llms.txt`;
   - e-mail retirado do `llms.txt`;
   - opções reais do formulário (inglês e espanhol) e informações do SB Kids preservadas.
-  - A imagem `og-capa.jpg` ainda traz o texto antigo; os textos alternativos continuam fiéis a ela até a troca ser aprovada.
+  - Etapa 08.1, nova capa oficial de compartilhamento, aprovada pela direção visual e pela escola:
+    - arquivo `pwa/og-capa-v2.jpg`, JPEG 1200 × 630 px, 126.832 bytes, SHA-256 `4156f9f025551ad97eb9d6b022f21ab4c086f885b0a4342fcc39640513d9bac1`, usado sem nenhuma edição;
+    - publicada em `/og-capa-v2.jpg` (`deploy_pages.py`, `image/jpeg`); o nome novo evita o cache das plataformas;
+    - `og:image` e `twitter:image` apontam para ela, com textos alternativos novos;
+    - a capa anterior (`/og-capa.jpg`) continua publicada para os compartilhamentos já feitos;
+    - uso exclusivo em prévias de link.
 - **Formulário:**
   - sem a animação antiga de entrada;
   - perguntas internas em H3, com aparência, `id` e foco iguais;
