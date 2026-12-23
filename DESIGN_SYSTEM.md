@@ -132,6 +132,7 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
 | 06 — Conheça a SB Idiomas (institucional) | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 (versão `74bbc6394ad7`) | PR #21 (merge `6b39197`) |
 | 07.1 — Formulário de agendamento | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 (versão `e383491d2dad`, deploy `ef1bebb4`) | PR #23 (commits `9d638d4` e `4e9a3b1`; merge `9afaef7`) |
 | 07.2 — FAQ e rodapé | **Concluída**: aprovada, publicada e validada em produção em 22/12/2026 (versão `262730c54dcd`, deploy `49bfb3a1`) | PR #25 (commits `350a4b9` e `22fcebd`; merge `81e3466`) |
+| 08 — Revisão integrada e acabamento | **Implementada, aguardando validação visual** (não publicada) | PR da Etapa 08 |
 
 **Etapa 02 — o que ficou valendo**
 
@@ -266,6 +267,42 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
   - 0 bloqueios de CSP e 0 erros de JavaScript.
 
   Os serviços externos foram interceptados em todo o navegador, inclusive em novas abas: nenhuma aba nova, nenhum acesso ao WhatsApp e nenhum pedido real.
+
+**Etapa 08 — Revisão integrada e acabamento (implementada; aguardando validação visual)**
+
+- **Base:** auditoria `RELATORIO-auditoria-etapa08.md` e decisões aprovadas pela escola. Bloco CSS `etapa08-acabamento`, escopo da página pública; a tela de confirmação fica de fora.
+- **Públicos:**
+  - forma superior removida;
+  - forma inferior mantida, com máscara em degradê que zera a opacidade exatamente na base da seção, sem recorte;
+  - onda, estrelas e traço do Hero preservados.
+- **WhatsApp flutuante:** retirado temporariamente da página pública (inclusive da confirmação), por decisão da escola.
+  - `waFloatHTML()` continua no código para reativação.
+  - O WhatsApp do formulário (destino, mensagem, abertura e botão da confirmação) e o suporte da área logada não mudaram.
+- **Botão de acessibilidade público:**
+  - 44 × 44 px, fundo #FFFFFF, ícone #6924D9, borda #DED3EA, sombra suave;
+  - 16 px da esquerda e da base mais `env(safe-area-inset-*)`, independente do tema salvo;
+  - painel acima do botão, limitado à altura da tela;
+  - a linha de tema claro/escuro some só na página pública;
+  - o foco vai ao primeiro controle visível;
+  - ocultação com campo focado e com o painel de cookies preservada.
+- **Rodapé:**
+  - sem a faixa clara de 92 px nem a reserva dupla em 640 px; o #45158A vai até o fim da página;
+  - reserva inferior só para o botão de acessibilidade: 72 px + área segura, e 40 px a partir de 1440.
+- **Hero:**
+  - H1 Fraunces 700 com 36 / 40–44 / 56 px;
+  - subtítulo e apoio em #62566F;
+  - subtítulo "Aprenda idiomas online, com aulas ao vivo e em turmas pequenas.".
+- **Comunicação:**
+  - título "SB Idiomas — Small School, Big Languages" (estático e JavaScript);
+  - descrição institucional nova em meta, Open Graph, Twitter, manifesto e `llms.txt`;
+  - e-mail retirado do `llms.txt`;
+  - opções reais do formulário (inglês e espanhol) e informações do SB Kids preservadas.
+  - A imagem `og-capa.jpg` ainda traz o texto antigo; os textos alternativos continuam fiéis a ela até a troca ser aprovada.
+- **Formulário:**
+  - sem a animação antiga de entrada;
+  - perguntas internas em H3, com aparência, `id` e foco iguais;
+  - fundo da página pública #FAF8FD contínuo.
+- **Acessibilidade:** link "Pular para o conteúdo" como primeiro elemento focalizável. Leva o foco ao título do Hero, abaixo do cabeçalho fixo.
 
 **Pendências registradas (para avaliação posterior, sem alterar o que está publicado)**
 
