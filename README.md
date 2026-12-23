@@ -22,6 +22,7 @@ Escola online de idiomas (hoje: inglês e espanhol).
     - `age-keygen` 1.2.x: o padrão já é X25519, então basta `age-keygen -o chave.txt`;
     - `age-keygen` 1.4.x: o padrão é **pós-quântico**. Use `age-keygen -pq=false -o chave.txt`;
     - em qualquer versão, confira que a chave pública começa com `age1` e **não** com `age1pq1`.
+  - **Caminhos confiáveis:** a pasta de destino, o arquivo de destinatários, o `age`, o conector e o Python, e todas as pastas acima deles, precisam pertencer ao usuário ou ao root, sem link simbólico e sem escrita por outros usuários (exceções: `/tmp` do root e o grupo privado do próprio usuário). O backup nunca muda permissões de pastas acima da pasta de destino. A memória é vigiada durante a exportação, e tabelas paginadas não são consistentes em si: veja o topo do arquivo.
   - **As chaves definitivas da escola ainda não foram geradas e não há autorização para isso.** Quando houver, a escola as gera num aparelho próprio e guarda as chaves privadas fora do ambiente do backup.
 - Conectores e pacotes extras podem ser apontados por `SB_SUPABASE_API`, `SB_RESEND_API` e `SB_EXTRA_PKGS` (caminhos separados por `:`).
 
