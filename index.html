@@ -2427,17 +2427,23 @@ function sbTokenInfo(session){
   return {uid:pl.sub||null,sid:pl.session_id||null,aal:pl.aal||null};
  }catch(e){return null}
 }
-/* PR D: contexto da sessão, a partir do método de autenticação gravado pelo
-   servidor no token ("amr").
-   - "normal": só métodos de entrada normal (senha e, se houver, o código do 2FA).
-   - "recovery" / "invite": sessão temporária criada por link. Nunca libera a
-     área interna, nem depois do código do 2FA (o método do link continua no
-     token, inclusive depois de recarregar a página ou renovar o token).
-   - "indeterminado": qualquer outro caso; a entrada é bloqueada.
-   A dica guardada nesta aba (link processado para esta sessão) só serve para
-   escolher a tela quando o token não diz o método; nunca libera. */
-var sbSenhaCtx=null,sbSenhaSid=null,sbSenhaOp=0,sbSenhaOk=null,sbSenhaEncerrando=false,sbSenhaPendente=null,sbLinkErro=null,sbLinkFluxo=false;
-var SB_SENHA_KEY="sb-senha-link-v1",SB_AMR_NORMAL={password:1,totp:1};
+/* PR D: contexto da sessão, a partir do método de autenticação que o Supabase
+   Auth grava na sessão e repete no token ("amr"); a renovação e a sessão
+   restaurada mantêm os mesmos métodos, e o código do 2FA (totp) é somado aos
+   que já existiam.
+   - Sessão aberta por link ou código enviado por e-mail: no fluxo usado aqui
+     (implicit) o servidor grava "otp" para recuperação e convite; no fluxo
+     PKCE grava "recovery", "invite", "magiclink" ou "email/signup". É uma
+     sessão temporária: nunca libera a área interna, nem depois do código do
+     2FA. O tipo (convite ou recuperação) não vem do token no fluxo implicit:
+     vem do endereço do link e fica guardado nesta aba só para escolher a tela;
+     sem essa informação, vale a recuperação (encerramento de todas as sessões).
+   - "normal": entrou com senha ("password"), com ou sem o código do 2FA.
+   - Qualquer outro caso: indeterminado, a entrada é bloqueada.
+   O token lido aqui serve só para a interface; quem autoriza é o servidor. */
+var sbSenhaCtx=null,sbSenhaSid=null,sbSenhaOp=0,sbSenhaOk=null,sbSenhaEncerrando=false,sbSenhaPendente=null,sbSenhaSalvando=0,sbLinkErro=null,sbLinkFluxo=false;
+var SB_SENHA_KEY="sb-senha-link-v1",SB_SENHA_SALVA_KEY="sb-senha-salva-v1";
+var SB_AMR_LINK={otp:1,recovery:1,invite:1,magiclink:1,"email/signup":1},SB_AMR_NORMAL={password:1,totp:1};
 function sbAmr(session){
  try{
   var t=session&&session.access_token;if(!t)return null;
@@ -2454,10 +2460,13 @@ function sbSenhaGuardarDica(sid,tipo){try{if(sid)sessionStorage.setItem(SB_SENHA
 function sbContextoSessao(session){
  var tk=sbTokenInfo(session);if(!tk||!tk.sid)return "indeterminado";
  var m=sbAmr(session)||[];
- if(m.indexOf("recovery")>=0)return "recovery";
- if(m.indexOf("invite")>=0)return "invite";
- if(m.length&&m.every(function(x){return SB_AMR_NORMAL[x]===1}))return "normal";
- return sbSenhaDica(tk.sid)||"indeterminado";
+ if(m.some(function(x){return SB_AMR_LINK[x]===1})){
+  if(m.indexOf("invite")>=0)return "invite";
+  if(m.indexOf("recovery")>=0)return "recovery";
+  return sbSenhaDica(tk.sid)||"recovery";
+ }
+ if(m.indexOf("password")>=0&&m.every(function(x){return SB_AMR_NORMAL[x]===1}))return "normal";
+ return "indeterminado";
 }
 function sbSenhaEntrar(ctx,sid){
  if(sbSenhaSid!==sid)sbSenhaOp++;
@@ -2655,75 +2664,115 @@ function sbSenhaSessaoInvalida(err){
  if(code==="insufficient_aal")return false;
  return code==="session_not_found"||code==="session_expired"||code==="refresh_token_not_found"||code==="bad_jwt"||code==="user_not_found"||(err&&err.name==="AuthSessionMissingError")||st===401||st===403;
 }
-async function sbSenhaEncerrarLocal(){try{if(sb)await sb.auth.signOut({scope:"local"})}catch(e){}}
-/* Resposta de um salvamento que deixou de valer (sessão trocada em outra aba,
-   por exemplo): solta as travas e reavalia a sessão atual pela verificação de
-   sempre. Se a saída foi pela própria tela ("Voltar ao login"), ela cuida do resto. */
-async function sbSenhaRetomar(){
- busy=false;
- if(sbSenhaEncerrando)return; /* "Voltar ao login" em andamento: as travas são dela */
- authFlowBusy=false;
+/* Senha já salva e encerramento ainda não concluído (nesta aba): permite
+   concluir depois de recarregar a página. Guarda só a sessão e o tipo. */
+function sbSenhaSalvaLer(){try{var d=JSON.parse(sessionStorage.getItem(SB_SENHA_SALVA_KEY)||"null");return d&&d.sid?d:null}catch(e){return null}}
+function sbSenhaSalvaLimpar(){try{sessionStorage.removeItem(SB_SENHA_SALVA_KEY)}catch(e){}}
+/* Remove deste aparelho só a sessão do link (nunca a de outra conta). */
+function sbSessaoGuardadaDoLink(sid){
+ var achou=false;
+ try{[window.localStorage,window.sessionStorage].forEach(function(st){
+  for(var i=st.length-1;i>=0;i--){var k=st.key(i);if(!k||k.indexOf("sb-")!==0||!/-auth-token$/.test(k))continue;
+   try{var v=JSON.parse(st.getItem(k)||"null"),tk=sbTokenInfo(v);if(tk&&tk.sid===sid){st.removeItem(k);achou=true}}catch(e){}}
+ })}catch(e){}
+ return achou;
+}
+async function sbSenhaEncerrarLocal(sid){
+ try{if(sb){var g=await sb.auth.getSession(),tk=sbTokenInfo(g.data&&g.data.session);if(!sid||(tk&&tk.sid===sid))await sbComPrazo(sb.auth.signOut({scope:"local"}),5000)}}catch(e){}
+ if(sid)sbSessaoGuardadaDoLink(sid);
+}
+/* Fim de uma operação que deixou de valer (sessão trocada em outra aba, por
+   exemplo): só quem estava com a operação crítica solta as travas e reavalia
+   a sessão atual pela verificação de sempre. */
+async function sbSenhaRetomar(op){
+ if(sbSenhaSalvando!==op)return;
+ sbSenhaSalvando=0;busy=false;authFlowBusy=false;sbSenhaEncerrando=false;
  var se=null;try{var g=await sb.auth.getSession();se=g.data&&g.data.session}catch(e){}
  if(se&&se.user){me=se.user;enterApp(false)}else{resetAccountState(null);authScreen=rememberedAccounts().length?"accounts":"login";render()}
 }
-async function doSetPassword(ev){
- ev.preventDefault();if(busy||!sbSenhaCtx||!sb)return;
- sbAuthResetFeedback();
- var pw=document.getElementById("new-password").value,pw2=document.getElementById("new-password2").value;
- if(pw.length<10){sbFieldError("new-password","A senha precisa ter pelo menos 10 caracteres.");return}
- if(pw!==pw2){sbFieldError("new-password2","As senhas não conferem. Digite a mesma senha nos dois campos.");return}
- var ctx=sbSenhaCtx,sid=sbSenhaSid,op=++sbSenhaOp;
- busy=true;authFlowBusy=true;render();
- var r;
- sbSenhaPendente=sb.auth.updateUser({password:pw});
- try{r=await sbSenhaPendente}catch(e){r={error:e}}
- sbSenhaPendente=null;pw=pw2="";
- /* Saiu da tela ("Voltar ao login") ou a sessão mudou durante o envio: a
-    resposta não mexe mais na tela. */
- if(op!==sbSenhaOp){sbSenhaRetomar();return}
- if(!r||r.error){
-  var err=(r&&r.error)||new Error("sem resposta");
-  if(sbSenhaSessaoInvalida(err)){
-   sbSenhaEncerrando=true;await sbSenhaEncerrarLocal();sbSenhaEncerrando=false;
-   if(op!==sbSenhaOp){sbSenhaRetomar();return}
-   sbSenhaLimpar();resetAccountState(null);sbLinkErro={tipo:ctx};
-   busy=false;authFlowBusy=false;authScreen="linkinvalido";render();return;
-  }
-  busy=false;authFlowBusy=false;render();
-  sbAuthShowError(sbSenhaErroTexto(err)||sbAuthErrorText(err,"Não foi possível salvar a senha agora. Tente novamente."));
-  return;
- }
- /* Senha salva. Só encerra a sessão se ela ainda for a mesma do link (outra
-    aba pode ter trocado a sessão; nunca encerra a sessão de outra entrada). */
- var cur=null;try{var gs=await sb.auth.getSession();cur=gs.data&&gs.data.session}catch(e){}
- if(op!==sbSenhaOp){sbSenhaRetomar();return}
- var tk=sbTokenInfo(cur);
- if(!tk||tk.sid!==sid){sbSenhaLimpar();busy=false;authFlowBusy=false;if(cur&&cur.user){me=cur.user;enterApp(false)}else{resetAccountState(null);showAuth("login")}return}
+/* Encerramento depois de a senha ser salva. Usa o token da própria sessão do
+   link: o pedido só alcança as sessões dessa conta, mesmo que outra aba tenha
+   aberto outra conta no meio. Recuperação: todas as sessões da conta.
+   Convite: só a sessão temporária. Não há como garantir que o pedido chegue
+   ao servidor se a página fechar ou a conexão cair. */
+async function sbSenhaFinalizar(ctx,sid,token,op){
+ sbSenhaSalvando=op;busy=true;authFlowBusy=true;sbSenhaEncerrando=true;
  var encerrado=false;
- sbSenhaEncerrando=true;
  if(ctx==="recovery"){
-  try{var so=await sb.auth.signOut({scope:"global"});encerrado=!(so&&so.error)}catch(e){encerrado=false}
+  try{var so=await sbComPrazo(sb.auth.admin.signOut(token,"global"),15000);encerrado=!(so&&so.error)}catch(e){encerrado=false}
+ }else{
+  try{await sbComPrazo(sb.auth.admin.signOut(token,"local"),15000)}catch(e){}
  }
- /* Convite, ou encerramento global não confirmado: termina a sessão do link neste aparelho. */
- if(ctx!=="recovery"||!encerrado)await sbSenhaEncerrarLocal();
+ await sbSenhaEncerrarLocal(sid);
  sbSenhaEncerrando=false;
- if(op!==sbSenhaOp){sbSenhaRetomar();return}
- sbSenhaLimpar();resetAccountState(null);
+ if(op!==sbSenhaOp){sbSenhaSalvaLimpar();sbSenhaRetomar(op);return}
+ sbSenhaSalvando=0;sbSenhaSalvaLimpar();sbSenhaLimpar();resetAccountState(null);
  try{sessionStorage.removeItem("ssbe-audit-login")}catch(e){}
  sbSenhaOk={tipo:ctx,parcial:ctx==="recovery"&&!encerrado};
  busy=false;authFlowBusy=false;loading=false;authScreen="senhaok";render();
  setTimeout(function(){var h=document.getElementById("sb-auth-title");if(h)h.focus()},30);
 }
-/* "Voltar ao login" na tela de senha: termina a sessão do link neste aparelho.
-   Uma resposta ainda pendente do salvamento é ignorada na tela. */
+window.addEventListener("beforeunload",function(e){if(sbSenhaSalvando){e.preventDefault();e.returnValue=""}});
+async function doSetPassword(ev){
+ ev.preventDefault();if(busy||sbSenhaSalvando||!sbSenhaCtx||!sb)return;
+ sbAuthResetFeedback();
+ var pw=document.getElementById("new-password").value,pw2=document.getElementById("new-password2").value;
+ if(pw.length<10){sbFieldError("new-password","A senha precisa ter pelo menos 10 caracteres.");return}
+ if(pw!==pw2){sbFieldError("new-password2","As senhas não conferem. Digite a mesma senha nos dois campos.");return}
+ var ctx=sbSenhaCtx,sid=sbSenhaSid,op=++sbSenhaOp;
+ var g0=null;try{var gg=await sb.auth.getSession();g0=gg.data&&gg.data.session}catch(e){}
+ var tk0=sbTokenInfo(g0);
+ if(op!==sbSenhaOp)return;
+ if(!tk0||tk0.sid!==sid){if(!sbSenhaSalvando){busy=false;enterApp(false)}return}
+ var token=g0.access_token;
+ /* Operação crítica: "Voltar ao login" fica indisponível até o fim. */
+ sbSenhaSalvando=op;busy=true;authFlowBusy=true;render();
+ var pend=sb.auth.updateUser({password:pw});sbSenhaPendente=pend;
+ pw=pw2="";
+ var r=await sbComPrazo(pend,30000).catch(function(e){return {prazo:true,error:e}});
+ if(r&&r.prazo){
+  /* Sem resposta no prazo: libera a tela sem afirmar nada sobre a senha. Se a
+     resposta ainda chegar e nada tiver mudado, o fluxo continua daqui. */
+  if(sbSenhaSalvando===op){sbSenhaSalvando=0;busy=false;authFlowBusy=false;render();sbAuthShowError(SB_AUTH_MSG.conexao)}
+  r=await pend.catch(function(e){return {error:e}});
+  if(op!==sbSenhaOp||sbSenhaSalvando||busy)return;
+  if(r&&r.error)return;
+  sbSenhaSalvando=op;busy=true;authFlowBusy=true;render();
+ }
+ if(sbSenhaPendente===pend)sbSenhaPendente=null;
+ if(op!==sbSenhaOp){
+  /* A sessão mudou durante o envio (outra aba, por exemplo). Se a senha foi
+     salva, o encerramento usa o token da sessão do link: só alcança essa conta. */
+  if(r&&!r.error){try{sb.auth.admin.signOut(token,ctx==="recovery"?"global":"local").catch(function(){})}catch(e){}sbSessaoGuardadaDoLink(sid)}
+  sbSenhaRetomar(op);return;
+ }
+ if(!r||r.error){
+  var err=(r&&r.error)||new Error("sem resposta");
+  if(sbSenhaSessaoInvalida(err)){
+   sbSenhaEncerrando=true;await sbSenhaEncerrarLocal(sid);sbSenhaEncerrando=false;
+   if(op!==sbSenhaOp){sbSenhaRetomar(op);return}
+   sbSenhaSalvando=0;sbSenhaLimpar();resetAccountState(null);sbLinkErro={tipo:ctx};
+   busy=false;authFlowBusy=false;authScreen="linkinvalido";render();return;
+  }
+  sbSenhaSalvando=0;busy=false;authFlowBusy=false;render();
+  sbAuthShowError(sbSenhaErroTexto(err)||sbAuthErrorText(err,"Não foi possível salvar a senha agora. Tente novamente."));
+  return;
+ }
+ /* Senha salva: registra nesta aba para concluir o encerramento mesmo depois de recarregar. */
+ try{sessionStorage.setItem(SB_SENHA_SALVA_KEY,JSON.stringify({sid:sid,tipo:ctx}))}catch(e){}
+ await sbSenhaFinalizar(ctx,sid,token,op);
+}
+/* "Voltar ao login" na tela de senha (indisponível durante o salvamento):
+   termina a sessão do link neste aparelho. */
 async function sbSenhaVoltar(){
+ if(sbSenhaSalvando)return;
+ var sid=sbSenhaSid;
  sbSenhaLimpar();sbSenhaOk=null;busy=false;
  authFlowBusy=true;sbSenhaEncerrando=true;
  resetAccountState(null);authScreen=rememberedAccounts().length?"accounts":"login";render();
- /* Um salvamento ainda pendente regrava a sessão do link quando termina:
-    espera ele terminar e só então encerra a sessão neste aparelho. */
+ /* Uma resposta ainda pendente (depois do prazo) regrava a sessão do link quando chega. */
  if(sbSenhaPendente){try{await sbSenhaPendente}catch(e){}}
- await sbSenhaEncerrarLocal();
+ await sbSenhaEncerrarLocal(sid);
  sbSenhaEncerrando=false;authFlowBusy=false;
 }
 function sbSenhaIrLogin(){sbSenhaOk=null;showAuth("login")}
@@ -4895,7 +4944,7 @@ function authHTML(){
    +sbAuthField({id:"new-password",label:"Nova senha",type:"password",icon:"lock",autocomplete:"new-password",placeholder:"Pelo menos 10 caracteres"})
    +sbAuthField({id:"new-password2",label:"Confirmar senha",type:"password",icon:"lock",autocomplete:"new-password",placeholder:"Digite a mesma senha"})
    +sbAuthSubmitHTML(conv?"Criar minha senha":"Redefinir minha senha","Salvando…",false,"")
-   +'<div class="sbAuthLinks">'+sbAuthLinkHTML("sbSenhaVoltar()","Voltar ao login","back")+"</div></form></section>");
+   +'<div class="sbAuthLinks"><button type="button" class="sbAuthLink" onclick="sbSenhaVoltar()"'+(sbSenhaSalvando?' disabled aria-disabled="true"':"")+">"+sbAuthIcon("back")+"<span>Voltar ao login</span></button></div></form></section>");
  }
  if(authScreen==="linkinvalido"&&sbLinkErro){
   var ci=sbLinkErro.tipo==="invite";
@@ -4911,7 +4960,7 @@ function authHTML(){
    +'<div class="sbAuthDone" role="status"><span class="sbAuthDoneIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">'+SB_AUTH_MSG_IC.success+'</svg></span>'
    +'<h1 class="sbAuthCardTitle" id="sb-auth-title" tabindex="-1">'+(cv?"Senha criada!":"Senha redefinida!")+"</h1>"
    +'<p class="sbAuthCardLead">'+(cv?"Sua senha foi criada com sucesso. Entre na sua conta para começar sua jornada com a SB Idiomas.":"Sua senha foi alterada com sucesso. Entre novamente para continuar sua jornada com a SB Idiomas.")+"</p></div>"
-   +(sbSenhaOk.parcial?sbAuthMsgHTML("warning","Não foi possível confirmar o encerramento das outras sessões da conta.",' role="status" style="margin-top:16px"'):"")
+   +(sbSenhaOk.parcial?sbAuthMsgHTML("warning","Sua senha foi alterada, mas não foi possível confirmar o encerramento das outras sessões da conta.",' role="status" style="margin-top:16px"'):"")
    +'<button type="button" class="sbAuthBtn" onclick="sbSenhaIrLogin()"><span class="sbAuthBtnLabel">Ir para o login</span></button>'
    +"</section>");
  }
@@ -10251,6 +10300,16 @@ async function init(){
   if(sbLinkCtx.erro){sbLinkErro={tipo:sbLinkCtx.tipo};authScreen="linkinvalido";loading=false;render();return}
   var s=await sb.auth.getSession();
   var session=s.data&&s.data.session;
+  /* PR D: senha já salva nesta aba e encerramento não concluído (página
+     recarregada no meio): conclui sem pedir a senha de novo. Se a sessão do
+     link não existe mais, mostra a confirmação sem afirmar o encerramento. */
+  var salva=sbSenhaSalvaLer();
+  if(salva){
+   var tkI=sbTokenInfo(session);
+   if(tkI&&tkI.sid===salva.sid&&sbContextoSessao(session)!=="normal"){me=session.user;loading=true;render();await sbSenhaFinalizar(salva.tipo==="invite"?"invite":"recovery",salva.sid,session.access_token,++sbSenhaOp);return}
+   sbSenhaSalvaLimpar();
+   if(!session){sbSenhaOk={tipo:salva.tipo==="invite"?"invite":"recovery",parcial:salva.tipo!=="invite"};authScreen="senhaok";loading=false;render();return}
+  }
   if(session&&session.user){
    me=session.user;
    /* Convite ou recuperação: quem decide a tela é o enterApp (pelo token). */
