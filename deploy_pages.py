@@ -93,6 +93,10 @@ ASSETS = [
     # Etapa 09.6 (PR B): Zuri acenando definitiva do login (1313 = arquivo recebido; 656 = redução)
     ("/zuri-acenando-1313.webp", (ROOT/"pwa/zuri-acenando-1313.webp").read_bytes(), "image/webp"),
     ("/zuri-acenando-656.webp", (ROOT/"pwa/zuri-acenando-656.webp").read_bytes(), "image/webp"),
+    # Etapa 09.6 (PR B, rodada final): Zuri acenando definitiva, pata do lado esquerdo (as duas acima ficam preservadas)
+    ("/zuri-acenando-esquerda-656.webp", (ROOT/"pwa/zuri-acenando-esquerda-656.webp").read_bytes(), "image/webp"),
+    ("/zuri-acenando-esquerda-984.webp", (ROOT/"pwa/zuri-acenando-esquerda-984.webp").read_bytes(), "image/webp"),
+    ("/zuri-acenando-esquerda-1312.webp", (ROOT/"pwa/zuri-acenando-esquerda-1312.webp").read_bytes(), "image/webp"),
     ("/abertura-crianca.jpg", (ROOT/"kids-assets/abertura-crianca.jpg").read_bytes(), "image/jpeg"),
     ("/abertura-pais.jpg", (ROOT/"kids-assets/abertura-pais.jpg").read_bytes(), "image/jpeg"),
     ("/nivel-iniciante.jpg", (ROOT/"kids-assets/nivel-iniciante.jpg").read_bytes(), "image/jpeg"),
