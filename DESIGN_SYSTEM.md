@@ -355,7 +355,7 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
   - a análise da 08.2 se baseia na documentação pública das plataformas; o comportamento real delas pode mudar.
 - **Correção da auditoria:** as ilustrações da seção de públicos já tinham `loading="lazy"` e dimensões reservadas. O "eager" do relatório de auditoria veio do script de medição, que forçava o carregamento.
 
-**Etapa 09 — Refinamento pós-publicação do login (em revisão; sem publicação)**
+**Etapa 09 — Refinamento pós-publicação do login (concluído: aprovado e publicado em produção em 24/12/2026)**
 
 - **Entrada do site:**
   - navegador comum sem sessão ativa: a raiz abre a página institucional, mesmo com termos aceitos ou contas lembradas;
@@ -374,6 +374,25 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
   - tablet e celular sem mudanças.
 - **Zuri ancorada:** a base arredondada do moletom fica fora do recorte (só CSS) e a cintura encosta no rodapé; o arquivo, as proporções e a expressão não mudam, e não há sombra nem plataforma.
 - **Quebras de linha (zoom e telas estreitas):** o ponto final do aceite fica sempre junto de "Política de Privacidade", e o link do rodapé que abre uma linha nova não mostra o separador vertical à esquerda.
+- **Publicação:**
+  - PR #36, merge `dcd60e6e03b5abb1fce9f27e07ba4e9c59c28c7a`;
+  - versão `133bdcea6d02`, deployment `ce4691eb`, publicada pelo Muse;
+  - integridade: 54/54 arquivos conferidos por SHA-256.
+- **Referências preservadas:**
+  - versão anterior em produção: `7674193b39e9`;
+  - hotfix histórica: `dc7d101`.
+- **Testes locais (antes da publicação, navegador simulado):**
+  - navegação, "← Página inicial", app instalado simulado, sessões, convite, recuperação, link expirado, zoom de 200% e aceite pendente;
+  - 1280×720, 1366×768, 1440×900, 1920×1080, 1024×768, tablet e celular simulados;
+  - suítes de autenticação e de quebras de linha.
+- **Verificação em produção pelo Muse:** publicação e integridade dos 54 arquivos.
+- **Não validado em produção** (coberto só pelos testes locais, ou não coberto):
+  - aplicativo instalado;
+  - tablet e celular reais;
+  - resoluções adicionais de desktop;
+  - aceite jurídico anterior combinado com contas lembradas;
+  - console de JavaScript e CSP (indisponíveis na ferramenta de validação);
+  - preferências de cookies.
 
 **Pendências das etapas anteriores resolvidas na Etapa 08**
 
