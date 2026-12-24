@@ -2369,14 +2369,12 @@ function togglePassword(id,btn){var i=document.getElementById(id);if(!i)return;v
    atual, que o 2FA foi concluído (aal2) ou que a conta não tem fator
    verificado. Qualquer erro, demora, resposta incompleta ou fator de tipo não
    suportado BLOQUEIA a entrada: falha de consulta nunca é tratada como
-   "conta sem 2FA". Só a aplicação é protegida aqui; ver o relatório reservado
-   sobre a proteção no servidor. */
+   "conta sem 2FA". */
 var sbAalOkFor=null,sbAalSid=null,sbAalNivel=null,sbAalState=null,sbAalSeq=0;
 var SB_AAL_MSG="Não foi possível concluir a verificação de segurança. Tente novamente.";
 /* A liberação vale para a pessoa E para a sessão verificada (session_id e
    nível do token). Outra sessão, mesmo da mesma pessoa, precisa de nova
-   verificação. Os dados do token servem só para comparar sessões; quem
-   autoriza de fato é o servidor. */
+   verificação. Os dados do token servem só para comparar sessões. */
 function sbAppLiberado(){return !!(me&&me.id&&sbAalOkFor===me.id&&sbAalSid)}
 function sbTokenInfo(session){
  try{
