@@ -40,7 +40,7 @@
 <script>document.title="SB Idiomas — Small School, Big Languages";</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,650;0,9..144,700;1,9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
 :root{
@@ -3333,9 +3333,8 @@ function rulesHTML(context){
   +'<div class="rulesBottom">'+backBtn+"</div></div>";
 }
 function rulesAuthHTML(){
- return '<div class="rulesAuthBrand"><div class="sideBrand"><div class="logo authBrandLogo">'+AUTH_BRAND_ICON+'</div><div><strong>Small School, <br>Big Languages</strong><small>SB Idiomas · Escola online</small></div></div></div>'
-  +rulesHTML("auth")
-  +'<p class="footer">Small School, Big Languages (SB Idiomas) · acesso privado, só para convidados</p>';
+ /* Etapa 09.6 (PR B): mesmo cabeçalho e rodapé da autenticação. */
+ return sbAuthShell("doc",'<div class="sbAuthDoc">'+rulesHTML("auth")+"</div>");
 }
 function viewRegras(){return rulesHTML("app")}
 function rulesEntryHTML(){
@@ -3473,9 +3472,7 @@ function legalDocHTML(context,kind){
 }
 function legalAuthHTML(kind){
  if(pubLegalFromSite&&legalReturnScreen==="matricula")return pubLegalPageHTML(kind);
- return '<div class="rulesAuthBrand"><div class="sideBrand"><div class="logo authBrandLogo">'+AUTH_BRAND_ICON+'</div><div><strong>Small School, <br>Big Languages</strong><small>SB Idiomas · Escola online</small></div></div></div>'
-  +legalDocHTML("auth",kind)
-  +'<p class="footer">Small School, Big Languages (SB Idiomas) · Portal do aluno e do professor</p>';
+ return sbAuthShell("doc",'<div class="sbAuthDoc">'+legalDocHTML("auth",kind)+"</div>");
 }
 function viewTermos(){return legalDocHTML("app","termos")}
 function viewPrivacidade(){return legalDocHTML("app","privacidade")}
@@ -4361,72 +4358,158 @@ function fmtWhats(raw){
  if(d.length===10)return "("+d.slice(0,2)+") "+d.slice(2,6)+"-"+d.slice(6);
  return String(raw||"");
 }
+/* ---------- Etapa 09.6 (PR B): interface de autenticação ----------
+   Só visual. A lógica (doLogin, doForgot, doMfaVerify, doSetPassword,
+   doReauth, captcha, aceite jurídico, contas lembradas) não mudou e os
+   ids usados por ela continuam os mesmos. A identidade é fixa: as cores
+   vêm do bloco de estilo "etapa096-pr-b-login" e não dos temas internos. */
+var SB_AUTH_IC={
+ mail:'<path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+ lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><path d="M12 15v2"/>',
+ eye:'<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>',
+ eyeOff:'<path d="M10.73 5.08A10.4 10.4 0 0 1 12 5c4.94 0 8.6 3.1 9.94 6.65a1 1 0 0 1 0 .7 10.8 10.8 0 0 1-1.67 2.84"/><path d="M14.08 14.16a3 3 0 0 1-4.24-4.24"/><path d="M17.48 17.5A10.75 10.75 0 0 1 2.06 12.35a1 1 0 0 1 0-.7 10.8 10.8 0 0 1 4.45-5.14"/><path d="m2 2 20 20"/>',
+ login:'<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/>',
+ shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1Z"/><path d="m9 12 2 2 4-4"/>',
+ back:'<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>'
+};
+function sbAuthIcon(n){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+SB_AUTH_IC[n]+"</svg>"}
+/* Mostrar/ocultar senha: botão com ícone e rótulo acessível (o togglePassword
+   antigo continua servindo aos campos da área interna). */
+function sbAuthTogglePw(id,btn){
+ var i=document.getElementById(id);if(!i)return;
+ var show=i.type==="password";i.type=show?"text":"password";
+ btn.innerHTML=sbAuthIcon(show?"eyeOff":"eye");
+ btn.setAttribute("aria-label",show?"Ocultar senha":"Mostrar senha");
+ btn.setAttribute("aria-pressed",show?"true":"false");
+ i.focus();
+}
+function sbAuthField(o){
+ var input='<input class="sbAuthInput" type="'+o.type+'" id="'+o.id+'" autocomplete="'+o.autocomplete+'" placeholder="'+esc(o.placeholder)+'"'
+  +(o.value!=null?' value="'+esc(o.value)+'"':"")+(o.attrs||"")+" required>";
+ var toggle=o.type==="password"?'<button type="button" class="sbAuthEye" onclick="sbAuthTogglePw(\''+o.id+'\',this)" aria-label="Mostrar senha" aria-pressed="false" aria-controls="'+o.id+'">'+sbAuthIcon("eye")+"</button>":"";
+ return '<div class="sbAuthField"><label class="sbAuthLabel" for="'+o.id+'">'+o.label+'</label>'
+  +'<div class="sbAuthControl'+(toggle?" hasToggle":"")+'"><span class="sbAuthFieldIcon">'+sbAuthIcon(o.icon)+"</span>"+input+toggle+"</div></div>";
+}
+function sbAuthErrorHTML(){return '<div class="errorBox authError" id="auth-error" role="alert" aria-live="polite"></div>'}
+function sbAuthNoticesHTML(){
+ return (pendingMeetingId&&authScreen!=="setpassword"?'<div class="notice">Você abriu o link de uma reunião. Entre para ir direto à sala.</div>':"")
+  +((authScreen==="login"||authScreen==="accounts"||!authScreen)?missionLoginNoticeHTML():"");
+}
+function sbAuthHeadHTML(level,title,lead){
+ return "<"+level+' class="sbAuthCardTitle" id="sb-auth-title">'+title+"</"+level+'><p class="sbAuthCardLead">'+lead+"</p>";
+}
+function sbAuthBrandHTML(){
+ return '<div class="sbAuthBrand"><span class="sbAuthLogo">'+AUTH_BRAND_ICON+'</span>'
+  +'<span class="sbAuthBrandText"><strong>Small School,<br>Big Languages</strong><span>SB Idiomas · Escola online</span></span></div>';
+}
+function sbAuthFooterHTML(){
+ var y=new Date().getFullYear();
+ return '<footer class="sbAuthFoot">'
+  +'<p class="sbAuthCopy">© '+y+' SB Idiomas. Todos os direitos reservados.</p>'
+  +'<nav class="sbAuthLegal" aria-label="Documentos da escola">'
+  +'<button type="button" class="sbAuthFootLink" onclick="openLegalDoc(\'regras\')">Regras de Uso e Segurança</button>'
+  +'<button type="button" class="sbAuthFootLink" onclick="openLegalDoc(\'termos\')">Termos de Uso</button>'
+  +'<button type="button" class="sbAuthFootLink" onclick="openLegalDoc(\'privacidade\')">Política de Privacidade</button>'
+  +'<button type="button" class="sbAuthFootLink" onclick="if(window.sbOpenCookies)sbOpenCookies()">Preferências de cookies</button>'
+  +"</nav></footer>";
+}
+/* Formas orgânicas do fundo (decorativas, sem a mascote). */
+var SB_AUTH_DECO='<svg class="sbAuthDeco" viewBox="0 0 1440 1000" preserveAspectRatio="none" aria-hidden="true" focusable="false">'
+ +'<path d="M1440 0v600c-70-70-120-190-118-330 1-110 30-200 76-270Z" fill="#DCC8F8" opacity=".55"/>'
+ +'<path d="M0 372C62 214 168 92 318 0h34C210 98 112 222 48 392L0 470Z" fill="#FBF8FF" opacity=".92"/>'
+ +'<path d="M0 470l48-78C90 520 70 660 0 760Z" fill="#F4ECFE" opacity=".7"/>'
+ +'<path d="M0 1000V820c250-80 560-108 870-80 230 20 400-16 570-120v380Z" fill="#F4ECFE" opacity=".95"/>'
+ +'<path d="M0 1000V905c300-56 690-50 1010-18 180 18 320 2 430-38v151Z" fill="#FAF6FF" opacity=".8"/>'
+ +"</svg>";
+function sbAuthShell(variant,inner){
+ return '<div class="sbAuth sbAuth--'+variant+'">'+SB_AUTH_DECO
+  +'<div class="sbAuthTop">'+sbAuthBrandHTML()+"</div>"
+  +'<div class="sbAuthMain"><div class="sbAuthInner">'+inner+"</div></div>"
+  +sbAuthFooterHTML()+"</div>";
+}
+function sbAuthIntroHTML(){
+ return '<div class="sbAuthIntro"><div class="sbAuthIntroText"><h1 class="sbAuthTitle">Que bom ter você aqui!</h1>'
+  +'<p class="sbAuthLead">Acesse sua conta e continue sua jornada nos idiomas com a SB Idiomas.</p></div>'
+  +'<img class="sbAuthZuri" src="/zuri-acenando-esquerda-656.webp" srcset="/zuri-acenando-esquerda-656.webp 656w, /zuri-acenando-esquerda-984.webp 984w, /zuri-acenando-esquerda-1312.webp 1312w" sizes="(min-width:1024px) min(600px, max(400px, 36vw)), (min-width:640px) 330px, 230px" width="1312" height="1199" alt="" decoding="async"></div>';
+}
+function sbAuthSubmitHTML(label,busyLabel,gate,icon){
+ return '<button class="sbAuthBtn" type="submit"'+(gate?" data-legal-gate":"")+" "+((busy||(gate&&!legalGateOk()))?"disabled":"")+">"
+  +(icon?sbAuthIcon(icon):"")+"<span>"+(busy?busyLabel:label)+"</span></button>";
+}
+function sbAuthLinkHTML(onclick,text,icon){
+ return '<button type="button" class="sbAuthLink" onclick="'+onclick+'">'+(icon?sbAuthIcon(icon):"")+"<span>"+text+"</span></button>";
+}
 function authHTML(){
- /* Etapa 08: botão flutuante de WhatsApp retirado temporariamente da página
-    pública (decisão da escola). waFloatHTML() continua disponível para
-    reativar: basta voltar a concatená-lo aqui. */
+ /* Etapa 08: botão flutuante de WhatsApp retirado da página pública.
+    Etapa 09.6: também fora de todas as telas de autenticação. */
  if(authScreen==="matricula")return enrollmentHTML();
  if(authScreen==="regras")return rulesAuthHTML();
  if(authScreen==="termos"||authScreen==="privacidade")return legalAuthHTML(authScreen);
- var form="";
- if(authScreen==="accounts"&&rememberedAccounts().length){
-  form=entryChoiceHTML("login")+missionLoginNoticeHTML()+'<h2 style="font-size:24px;margin-bottom:4px">Suas contas</h2><p class="muted" style="margin-top:0">Toque no seu nome para entrar.</p><div class="errorBox authError" id="auth-error" role="alert" aria-live="polite"></div>'
+ var hasAcc=rememberedAccounts().length>0;
+ if(authScreen==="accounts"&&hasAcc){
+  /* Temporário até o PR 4a: contas lembradas neste aparelho. */
+  return sbAuthShell("hero",sbAuthIntroHTML()+'<section class="sbAuthCard" aria-labelledby="sb-auth-title">'+sbAuthNoticesHTML()
+   +sbAuthHeadHTML("h2","Suas contas","Toque no seu nome para entrar.")+sbAuthErrorHTML()
    +legalAcceptHTML()
    +'<div class="accountList">'+accountRowsHTML()+"</div>"
-   +'<button type="button" class="btn secondary" style="width:100%;margin-top:16px;padding:14px" onclick="showAuth(\'other\')">Entrar com outra conta</button>'
-   +'<p class="muted small" style="margin:14px 0 0;line-height:1.55">Suas contas ficam guardadas <strong>só neste aparelho</strong>. Se ele for de outra pessoa, toque no <strong>×</strong> para esquecer a sua ao terminar.</p>'
-   +authLegalLinksHTML();
- }else if(authScreen==="reauth"&&accountById(reauthAccountId)){
+   +'<button type="button" class="sbAuthBtn secondary" onclick="showAuth(\'other\')"><span>Entrar com outra conta</span></button>'
+   +'<p class="sbAuthNote">Suas contas ficam guardadas <strong>só neste aparelho</strong>. Se ele for de outra pessoa, toque no <strong>×</strong> para esquecer a sua ao terminar.</p>'
+   +"</section>");
+ }
+ if(authScreen==="reauth"&&accountById(reauthAccountId)){
   var racc=accountById(reauthAccountId);
   var rname=racc.name||String(racc.email).split("@")[0];
   var rrole=storedRoleLabel(racc.email,racc.role);
-  form='<form onsubmit="doReauth(event)" novalidate><h2 style="font-size:24px;margin-bottom:4px">Confirme que é você</h2>'
-   +'<p class="muted" style="margin-top:0">Sua entrada guardada neste aparelho venceu. Digite a senha uma vez e você volta a entrar com um toque.</p>'
-   +'<div class="errorBox authError" id="auth-error" role="alert" aria-live="polite"></div>'
+  return sbAuthShell("card",'<section class="sbAuthCard" aria-labelledby="sb-auth-title">'+sbAuthNoticesHTML()
+   +'<form onsubmit="doReauth(event)" novalidate>'+sbAuthHeadHTML("h1","Confirme que é você","Sua entrada guardada neste aparelho venceu. Digite a senha uma vez e você volta a entrar com um toque.")
+   +sbAuthErrorHTML()
    +'<div class="accountRow"><div class="accountMain current" style="cursor:default">'+accountAvatarHTML(racc)
    +'<span class="accountMeta"><span class="accountName">'+esc(rname)
    +(rrole?'<span class="pill '+(/^Professor/.test(rrole)?"peach":"sky")+'">'+esc(rrole)+"</span>":"")+"</span>"
    +'<span class="accountEmail">'+esc(racc.email)+"</span></span></div></div>"
-   +pwField("reauth-password","Senha","current-password","Sua senha")
-   +legalAcceptHTML()
-   +turnstileHTML("reauth")
-   +'<button class="btn" type="submit" data-legal-gate style="width:100%;margin-top:20px;padding:14px" '+((busy||!legalGateOk())?"disabled":"")+">"+(busy?"Entrando…":"Entrar")+"</button>"
-   +'<p style="text-align:center;margin:10px 0 0"><button type="button" class="linkBtn" onclick="showAuth(\'forgot\')">Esqueci minha senha</button></p>'
-   +'<p style="text-align:center;margin:2px 0 0"><button type="button" class="linkBtn" onclick="cancelReauth()">← Voltar</button></p></form>';
- }else if(authScreen==="forgot"){
-  form='<form onsubmit="doForgot(event)" novalidate><h2 style="font-size:24px;margin-bottom:4px">Esqueceu a senha?</h2><p class="muted" style="margin-top:0">Digite seu e-mail para receber o link de recuperação.</p><div class="errorBox authError" id="auth-error" role="alert" aria-live="polite"></div>'
-   +'<label for="forgot-email">E-mail</label><input type="email" id="forgot-email" autocomplete="email" placeholder="nome.usuario@sbidiomas.edu.br" required aria-label="nome.usuario@sbidiomas.edu.br">'
-   +turnstileHTML("forgot")
-   +'<button class="btn" type="submit" style="width:100%;margin-top:20px;padding:14px" '+(busy?"disabled":"")+">"+(busy?"Enviando…":"Enviar link de recuperação")+"</button>"
-   +'<p style="text-align:center"><button type="button" class="linkBtn" onclick="showAuth(\'login\')">← Voltar para entrar</button></p></form>';
- }else if(authScreen==="mfa"){
-  form='<form onsubmit="doMfaVerify(event)" novalidate><h2 style="font-size:24px;margin-bottom:4px">Código de verificação</h2><p class="muted" style="margin-top:0">Digite o código de 6 números do seu aplicativo autenticador para entrar.</p><div class="errorBox authError" id="auth-error" role="alert" aria-live="polite"></div>'
-   +'<label for="mfa-code">Código</label><input type="text" id="mfa-code" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" maxlength="7" required aria-label="123456">'
-   +'<button class="btn" type="submit" style="width:100%;margin-top:20px;padding:14px" '+(busy?"disabled":"")+">"+(busy?"Conferindo…":"Confirmar e entrar")+"</button>"
-   +'<p style="text-align:center"><button type="button" class="linkBtn" onclick="logout()">Cancelar e sair</button></p></form>';
- }else if(authScreen==="setpassword"){
-  form='<form onsubmit="doSetPassword(event)" novalidate><h2 style="font-size:24px;margin-bottom:4px">Crie sua senha</h2><p class="muted" style="margin-top:0">Crie a senha que vai usar para entrar.</p><div class="errorBox authError" id="auth-error" role="alert" aria-live="polite"></div>'
-   +pwField("new-password","Nova senha","new-password","Pelo menos 10 caracteres")
-   +pwField("new-password2","Repita a nova senha","new-password","A mesma senha de novo")
-   +'<button class="btn" type="submit" style="width:100%;margin-top:20px;padding:14px" '+(busy?"disabled":"")+">"+(busy?"Salvando…":"Salvar senha e entrar")+"</button></form>";
- }else{
-  form=entryChoiceHTML("login")+missionLoginNoticeHTML()+'<form onsubmit="doLogin(event)" novalidate><h2 style="font-size:24px;margin-bottom:4px">'+(rememberedAccounts().length?"Entrar com outra conta":"Entrar")+'</h2><p class="muted" style="margin-top:0">Use o e-mail e a senha que a escola te passou.</p><div class="errorBox authError" id="auth-error" role="alert" aria-live="polite"></div>'
-   +'<label for="login-email">E-mail</label><input type="email" id="login-email" autocomplete="email" placeholder="nome.usuario@sbidiomas.edu.br" value="'+esc(loginDraftEmail)+'" required aria-label="nome.usuario@sbidiomas.edu.br">'
-   +pwField("login-password","Senha","current-password","Sua senha")
-   +'<label class="rememberRow"><input type="checkbox" id="login-remember" '+(((loginDraftRemember!==null)?loginDraftRemember:rememberPref)?"checked":"")+'><span>Lembrar minhas contas neste aparelho<small>Entrar e trocar de conta (professor/aluno) com um toque, sem digitar e-mail e senha de novo. Não ligue em aparelho de outra pessoa.</small></span></label>'
-   +legalAcceptHTML()
-   +turnstileHTML("login")
-   +'<button class="btn" type="submit" data-legal-gate style="width:100%;margin-top:20px;padding:14px" '+((busy||!legalGateOk())?"disabled":"")+">"+(busy?"Entrando…":"Entrar")+"</button>"
-   +(rememberedAccounts().length?'<p style="text-align:center;margin:10px 0 0"><button type="button" class="linkBtn" onclick="showAuth(\'accounts\')">← Voltar para as contas lembradas</button></p>':"")
-   +'<p style="text-align:center;margin:10px 0 0"><button type="button" class="linkBtn" onclick="showAuth(\'forgot\')">Esqueci minha senha</button></p>'
-   +authLegalLinksHTML()+"</form>";
+   +sbAuthField({id:"reauth-password",label:"Senha",type:"password",icon:"lock",autocomplete:"current-password",placeholder:"Sua senha"})
+   +legalAcceptHTML()+turnstileHTML("reauth")
+   +sbAuthSubmitHTML("Entrar","Entrando…",true,"login")
+   +'<div class="sbAuthLinks">'+sbAuthLinkHTML("showAuth('forgot')","Esqueci minha senha")+sbAuthLinkHTML("cancelReauth()","Voltar","back")+"</div></form></section>");
  }
- return '<div class="authWrap"><div class="authCard"><div class="authSide">'
-  +'<div class="sideBrand"><div class="logo authBrandLogo">'+AUTH_BRAND_ICON+'</div><div><strong>Small School, <br>Big Languages</strong><small>SB Idiomas · Escola online</small></div></div>'
-  +'<h1 class="authTitle">Entrar na<br>sua turma</h1>'
-  +'<p class="authIntro">Sua turma, suas aulas e suas atividades — tudo num lugar só, com acesso privado para quem faz parte da escola.</p>'
-  +'<div class="authFeatures"><div class="authFeature"><span class="authFeatureIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="m15 10 7-3v10l-7-3"/></svg></span><span class="authFeatureText"><strong>Aulas ao vivo com seu professor</strong><small>De onde você estiver</small></span></div><div class="authFeature"><span class="authFeatureIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg></span><span class="authFeatureText"><strong>Atividades e pronúncia</strong><small>Pratique entre uma aula e outra</small></span></div><div class="authFeature"><span class="authFeatureIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span><span class="authFeatureText"><strong>Seu progresso sempre à vista</strong><small>Presença, notas e boletim</small></span></div><div class="authFeature"><span class="authFeatureIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 6-6"/></svg></span><span class="authFeatureText"><strong>Teste oral com nota na hora</strong><small>Fale no microfone e veja como foi sua pronúncia</small></span></div><div class="authFeature"><span class="authFeatureIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></span><span class="authFeatureText"><strong>Material e slides da aula</strong><small>Revise o conteúdo quando quiser, no seu ritmo</small></span></div><div class="authFeature"><span class="authFeatureIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-7v16L3 13z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span><span class="authFeatureText"><strong>Mural e avisos da turma</strong><small>Recados e conversa da turma num lugar só</small></span></div><div class="authFeature"><span class="authFeatureIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span><span class="authFeatureText"><strong>Diário e presença automática</strong><small>Entrou na aula, sua presença já fica marcada</small></span></div></div>'
-  +'</div><div class="authForm">'+(pendingMeetingId&&authScreen!=="setpassword"?'<div class="notice" style="margin-bottom:16px">Você abriu o link de uma reunião. Entre para ir direto à sala.</div>':"")+form+"</div></div></div>"+((authScreen==="accounts"||authScreen==="login"||!authScreen)?waFloatHTML():"");
+ if(authScreen==="forgot"){
+  return sbAuthShell("card",'<section class="sbAuthCard" aria-labelledby="sb-auth-title">'+sbAuthNoticesHTML()
+   +'<form onsubmit="doForgot(event)" novalidate>'+sbAuthHeadHTML("h1","Esqueceu a senha?","Digite seu e-mail para receber o link de recuperação.")
+   +sbAuthErrorHTML()
+   +sbAuthField({id:"forgot-email",label:"E-mail",type:"email",icon:"mail",autocomplete:"email",placeholder:"Seu e-mail"})
+   +turnstileHTML("forgot")
+   +sbAuthSubmitHTML("Enviar link de recuperação","Enviando…",false,"")
+   +'<div class="sbAuthLinks">'+sbAuthLinkHTML("showAuth('login')","Voltar para entrar","back")+"</div></form></section>");
+ }
+ if(authScreen==="mfa"){
+  return sbAuthShell("card",'<section class="sbAuthCard" aria-labelledby="sb-auth-title">'+sbAuthNoticesHTML()
+   +'<form onsubmit="doMfaVerify(event)" novalidate>'+sbAuthHeadHTML("h1","Código de verificação","Digite o código de 6 números do seu aplicativo autenticador para entrar.")
+   +sbAuthErrorHTML()
+   +sbAuthField({id:"mfa-code",label:"Código",type:"text",icon:"shield",autocomplete:"one-time-code",placeholder:"123456",attrs:' inputmode="numeric" maxlength="7"'})
+   +sbAuthSubmitHTML("Confirmar e entrar","Conferindo…",false,"")
+   +'<div class="sbAuthLinks">'+sbAuthLinkHTML("logout()","Cancelar e sair")+"</div></form></section>");
+ }
+ if(authScreen==="setpassword"){
+  return sbAuthShell("card",'<section class="sbAuthCard" aria-labelledby="sb-auth-title">'+sbAuthNoticesHTML()
+   +'<form onsubmit="doSetPassword(event)" novalidate>'+sbAuthHeadHTML("h1","Crie sua senha","Crie a senha que vai usar para entrar.")
+   +sbAuthErrorHTML()
+   +sbAuthField({id:"new-password",label:"Nova senha",type:"password",icon:"lock",autocomplete:"new-password",placeholder:"Pelo menos 10 caracteres"})
+   +sbAuthField({id:"new-password2",label:"Repita a nova senha",type:"password",icon:"lock",autocomplete:"new-password",placeholder:"A mesma senha de novo"})
+   +sbAuthSubmitHTML("Salvar senha e entrar","Salvando…",false,"")+"</form></section>");
+ }
+ /* Login. "Lembrar minhas contas" continua até o PR 4a (temporário). */
+ var rememberOn=(loginDraftRemember!==null)?loginDraftRemember:rememberPref;
+ return sbAuthShell("hero",sbAuthIntroHTML()+'<section class="sbAuthCard" aria-labelledby="sb-auth-title">'+sbAuthNoticesHTML()
+  +'<form onsubmit="doLogin(event)" novalidate>'+sbAuthHeadHTML("h2","Entrar na sua conta","Use o e-mail e a senha fornecidos pela escola.")
+  +sbAuthErrorHTML()
+  +sbAuthField({id:"login-email",label:"E-mail",type:"email",icon:"mail",autocomplete:"email",placeholder:"Seu e-mail",value:loginDraftEmail})
+  +sbAuthField({id:"login-password",label:"Senha",type:"password",icon:"lock",autocomplete:"current-password",placeholder:"Sua senha"})
+  +'<div class="sbAuthCheck"><input type="checkbox" id="login-remember" '+(rememberOn?"checked":"")+' aria-describedby="login-remember-hint"><label for="login-remember">Lembrar minhas contas neste aparelho<small id="login-remember-hint">Entrar e trocar de conta (professor/aluno) com um toque, sem digitar e-mail e senha de novo. Não ligue em aparelho de outra pessoa.</small></label></div>'
+  +legalAcceptHTML()
+  +turnstileHTML("login")
+  +sbAuthSubmitHTML("Entrar","Entrando…",true,"login")
+  +'<div class="sbAuthLinks">'+sbAuthLinkHTML("showAuth('forgot')","Esqueci minha senha")
+  +(hasAcc?sbAuthLinkHTML("showAuth('accounts')","Voltar para as contas lembradas","back"):"")+"</div></form></section>");
 }
 /* Numeração das turmas da SB (estilo CIL, adaptada para 4 anos):
    Ano 1 = 1A/1B, Ano 2 = 2A/2B, Ano 3 = 3A/3B, Ano 4 = 4A/4B.
@@ -11693,5 +11776,233 @@ body:has(.pubPage) #sbA11yPanel .sbA11yRow:has(#sbA11yLight){display:none}
 
 
 
+<style id="etapa096-pr-b-login">
+/* Etapa 09.6 (PR B): interface de autenticação. Composição da primeira maquete
+   aprovada com o acabamento da implementação. Identidade fixa (não segue os
+   7 temas internos). Tudo escopado em .sbAuth; o botão de acessibilidade só
+   muda quando a página tem .sbAuth. Landing e área interna não usam .sbAuth. */
+body:has(.sbAuth){background:#FAF8FD!important;background-image:none!important;color:#281343!important;position:relative}
+body:has(.sbAuth) .wrap#app{max-width:none!important;padding:0!important;margin:0!important}
+.sbAuth{
+ --bg:#f6f4fb;--card-a:#ffffff;--card-b:#faf8ff;--card-border:#DED3EA;--item-bg:#efe9fd;--item-border:#DED3EA;--input-bg:#ffffff;
+ --ink:#281343;--muted:#62566F;--accent:#6924D9;--accent2:#5819B5;--accent-ink:#ffffff;--accent-soft:#45158A;--pill-bg:#EFE5FC;--pill-ink:#45158A;
+ --secondary-bg:#f3efff;--secondary-border:#9382A8;--nav-ink:#45158A;--label-ink:#281343;--placeholder:#6E6282;--form-bg:#ffffff;
+ --notice-bg:#F3ECFD;--notice-border:#D9C6F7;--notice-ink:#45158A;--sb-ink:#281343;--sb-muted:#62566F;--sb-line:#DED3EA;--sb-soft:#F6F1FD;--sb-accent:#6924D9;
+ position:relative;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;overflow-x:clip;
+ background:linear-gradient(160deg,#F1E8FD 0%,#EBDFFB 42%,#E2D1FA 100%);
+ color:#281343;color-scheme:light;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.5;text-align:left
+}
+.sbAuth *,.sbAuth *::before,.sbAuth *::after{box-sizing:border-box}
+.sbAuthDeco{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.sbAuth p{color:inherit!important;margin:0}
+.sbAuth :focus-visible{outline:3px solid #6924D9!important;outline-offset:2px!important}
+
+/* Cabeçalho institucional */
+.sbAuthTop{position:relative;z-index:1;background:rgba(248,244,254,.92);border-bottom:1px solid rgba(222,211,234,.55);padding:16px clamp(40px,4.2vw,64px)}
+.sbAuthBrand{display:flex;align-items:center;gap:16px}
+.sbAuthLogo{flex:0 0 auto;width:84px;height:84px;display:block}
+.sbAuthLogo img{display:block;width:100%!important;height:100%!important;object-fit:contain!important;border-radius:0!important}
+.sbAuthBrandText{display:flex;flex-direction:column;gap:3px}
+.sbAuthBrandText strong{font-family:Fraunces,Georgia,serif;font-weight:700;font-size:31px;line-height:1.02;letter-spacing:-.01em;color:#281343}
+.sbAuthBrandText span{font-weight:500;font-size:19px;line-height:1.25;color:#6924D9}
+
+/* Área principal */
+.sbAuthMain{position:relative;z-index:1;flex:1 0 auto;padding:clamp(24px,2.6vw,40px) clamp(40px,4.2vw,64px) clamp(28px,3vw,44px)}
+.sbAuthInner{max-width:1280px;margin:0 auto}
+.sbAuth--hero .sbAuthInner{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);gap:clamp(24px,3.4vw,64px);align-items:center}
+.sbAuth--card .sbAuthInner{max-width:528px}
+.sbAuth--doc .sbAuthInner{max-width:980px}
+/* Boas-vindas: título, descrição e Zuri como um só bloco */
+.sbAuthIntro{display:flex;flex-direction:column;align-items:center;text-align:center}
+.sbAuthTitle{font-family:Fraunces,Georgia,serif!important;font-weight:700!important;font-style:normal;font-size:48px!important;line-height:1.04!important;letter-spacing:-.015em;color:#281343!important;margin:0!important;text-wrap:balance}
+.sbAuth--hero .sbAuthTitle{font-style:italic!important;font-size:clamp(48px,4.25vw,64px)!important;max-width:7.4em;font-variation-settings:"opsz" 9;letter-spacing:-.02em}
+/* opsz 9: itálico firme, sem as letras alternativas "tortas" do Fraunces em tamanhos grandes (mais perto da maquete) */
+.sbAuthLead{margin-top:12px!important;max-width:30ch;font-size:18px;font-weight:500;line-height:1.4;color:#281343!important;text-wrap:balance}
+.sbAuthZuri{display:block;width:clamp(400px,36vw,600px);max-width:100%;height:auto;margin-top:clamp(4px,.8vw,12px)}
+
+/* Card */
+.sbAuthCard{position:relative;z-index:2;width:100%;background:#fff;border:1px solid rgba(222,211,234,.8);border-radius:24px;padding:40px;box-shadow:0 1px 2px rgba(40,19,67,.05),0 22px 48px -26px rgba(69,21,138,.32)}
+.sbAuth--hero .sbAuthCard{justify-self:end;max-width:560px}
+.sbAuth .sbAuthCardTitle{font-family:Fraunces,Georgia,serif!important;font-weight:700!important;font-style:normal!important;font-size:36px!important;line-height:1.1!important;letter-spacing:-.01em;color:#281343!important;margin:0!important}
+.sbAuthCardLead{margin-top:8px!important;color:#62566F!important;font-size:16px}
+.sbAuthCard form{margin:0}
+.sbAuthField{margin-top:20px}
+.sbAuthCardLead+.authError+.sbAuthField,.sbAuthCardLead+.sbAuthField{margin-top:24px}
+.sbAuth .sbAuthLabel{display:block;margin:0 0 8px!important;font:600 16px/1.3 Inter,system-ui,sans-serif!important;color:#281343!important;cursor:default}
+.sbAuthControl{position:relative}
+.sbAuth .sbAuthInput{display:block;width:100%!important;height:56px!important;margin:0!important;padding:0 16px 0 50px!important;border:1.5px solid #9382A8!important;border-radius:12px!important;background:#fff!important;color:#281343!important;font:400 16px/1.2 Inter,system-ui,sans-serif!important;box-shadow:none!important;outline:none;appearance:none;-webkit-appearance:none;transition:border-color .15s,box-shadow .15s}
+.sbAuth .hasToggle .sbAuthInput{padding-right:58px!important}
+.sbAuth .sbAuthInput::placeholder{color:#6E6282!important;opacity:1}
+.sbAuth .sbAuthInput:hover{border-color:#6F5E8A!important}
+.sbAuth .sbAuthInput:focus{border-color:#6924D9!important;box-shadow:0 0 0 3px rgba(105,36,217,.2)!important}
+.sbAuth .sbAuthInput:focus-visible{outline:none!important}
+.sbAuthFieldIcon{position:absolute;left:16px;top:50%;width:20px;height:20px;margin-top:-10px;color:#62566F;pointer-events:none}
+.sbAuthFieldIcon svg,.sbAuthEye svg,.sbAuthBtn svg,.sbAuthLink svg{display:block;width:100%;height:100%}
+.sbAuthEye{position:absolute;right:6px;top:50%;width:44px;height:44px;margin-top:-22px;display:grid;place-items:center;padding:11px;border:0;border-radius:10px;background:transparent;color:#62566F;cursor:pointer}
+.sbAuthEye:hover{background:#F3ECFD;color:#45158A}
+
+/* Caixas de seleção: alvo de 44 px, caixa visível de 24 px */
+.sbAuthCheck,.sbAuth .legalAccept{display:grid!important;grid-template-columns:44px minmax(0,1fr);column-gap:6px;align-items:start;margin:18px 0 0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;border-radius:0!important}
+.sbAuth .sbAuthCheck input[type=checkbox],.sbAuth .legalAccept input[type=checkbox]{appearance:none;-webkit-appearance:none;width:44px!important;height:44px!important;margin:-10px 0 0 -10px!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;cursor:pointer;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='.75' y='.75' width='22.5' height='22.5' rx='6' fill='%23fff' stroke='%239382A8' stroke-width='1.5'/%3E%3C/svg%3E") center/24px 24px no-repeat!important}
+.sbAuth .sbAuthCheck input[type=checkbox]:checked,.sbAuth .legalAccept input[type=checkbox]:checked{background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%236924D9'/%3E%3Cpath d='m6.5 12.5 3.5 3.5 7.5-8' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/24px 24px no-repeat!important}
+.sbAuth .sbAuthCheck input:focus-visible,.sbAuth .legalAccept input:focus-visible{outline-offset:-8px!important;border-radius:12px!important}
+.sbAuthCheck label{margin:0!important;padding-top:1px;font:500 15px/1.45 Inter,system-ui,sans-serif!important;color:#281343!important;cursor:pointer}
+.sbAuthCheck small{display:block;margin-top:2px;font-size:13px;font-weight:400;line-height:1.45;color:#62566F}
+.sbAuth .legalAccept>span{padding-top:1px;font:500 15px/1.45 Inter,system-ui,sans-serif;color:#281343}
+.sbAuth .legalAccept label{display:inline!important;margin:0!important;font:inherit!important;color:inherit!important;cursor:pointer}
+.sbAuth .legalInlineLink{display:inline;padding:0;border:0;background:none;font:inherit!important;font-weight:600!important;color:#6924D9!important;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.sbAuth .legalInlineLink:hover{color:#45158A!important}
+.sbAuth .legalAcceptHint{display:block;margin-top:4px;font-size:13px;font-weight:400;line-height:1.45;color:#62566F!important}
+
+/* Captcha, botão e links */
+.sbAuth [data-turnstile]{margin:20px auto 0!important}
+.sbAuthBtn{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:52px;margin-top:24px;padding:0 24px;border:0;border-radius:999px;background:linear-gradient(180deg,#6E2ADB 0%,#5A1BB9 55%,#4E17A3 100%);color:#fff!important;font:600 18px/1 Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 8px -4px rgba(69,21,138,.55);transition:background .15s,box-shadow .15s,transform .1s}
+.sbAuthBtn svg{width:22px;height:22px;flex:0 0 auto}
+.sbAuthBtn:hover:not(:disabled){background:linear-gradient(180deg,#5F1FC4 0%,#4C169F 55%,#45158A 100%)}
+.sbAuthBtn:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 3px -1px rgba(69,21,138,.5)}
+.sbAuthBtn:focus-visible{outline:3px solid #45158A!important;outline-offset:3px!important}
+.sbAuthBtn:disabled{background:linear-gradient(180deg,#C9B5F0 0%,#BCA4EC 100%);box-shadow:none;cursor:not-allowed}
+.sbAuthBtn.secondary{margin-top:16px;background:#fff;color:#45158A!important;border:1.5px solid #9382A8;box-shadow:none}
+.sbAuthBtn.secondary:hover{background:#F6F1FD}
+.sbAuthLinks{display:flex;flex-direction:column;align-items:center;gap:0;margin-top:10px}
+.sbAuthLink{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 8px;border:0;background:none;font:500 16px/1.3 Inter,system-ui,sans-serif;color:#6924D9;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;cursor:pointer}
+.sbAuthLink svg{width:18px;height:18px}
+.sbAuthLink:hover{color:#45158A}
+.sbAuthNote{margin-top:16px!important;font-size:14px;line-height:1.5;color:#62566F!important}
+
+/* Mensagens */
+.sbAuth .authError{display:none;margin:18px 0 0;padding:12px 14px;border-radius:12px;background:#FDEDEF;border:1px solid #F0A7B0;color:#8A1C2B;font:500 15px/1.45 Inter,system-ui,sans-serif}
+.sbAuth .authError.show{display:block}
+.sbAuth .notice{margin:0 0 18px;padding:12px 14px;border-radius:12px;background:#F3ECFD;border:1px solid #D9C6F7;color:#45158A;font:500 15px/1.45 Inter,system-ui,sans-serif}
+
+/* Contas lembradas (temporário até o PR 4a) */
+.sbAuth .accountList{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.sbAuth .accountMain{min-height:64px;border:1.5px solid #DED3EA;border-radius:14px;background:#fff;color:#281343}
+.sbAuth .accountMain:not(:disabled):hover{border-color:#9382A8;background:#FBF9FE}
+.sbAuth .accountName{color:#281343}
+.sbAuth .accountEmail{color:#62566F}
+.sbAuth .accountRow{margin-top:20px}
+.sbAuth .accountList .accountRow{margin-top:0}
+.sbAuth .accountRow{display:flex!important;align-items:stretch;gap:8px;width:100%;min-width:0}
+.sbAuth .accountMain{flex:1 1 auto;min-width:0;width:auto!important;max-width:none!important}
+.sbAuth .accountMeta,.sbAuth .accountEmail{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.sbAuth .accountRemove{flex:0 0 44px;width:44px!important;min-width:44px;min-height:44px;margin:0!important;border-radius:12px;border:1.5px solid #DED3EA;background:#fff;color:#8A1C2B;font-size:22px;line-height:1;cursor:pointer;position:static!important}
+.sbAuth .accountRemove:hover{border-color:#9382A8;background:#FDEDEF}
+
+/* Documentos dentro da autenticação */
+.sbAuthDoc{position:relative}
+.sbAuth--doc .sbAuthDeco{height:min(100%,1100px)}
+
+/* Rodapé */
+.sbAuthFoot{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 32px;min-height:84px;padding:14px clamp(40px,4.2vw,64px) calc(14px + env(safe-area-inset-bottom,0px)) calc(104px + env(safe-area-inset-left,0px));background:rgba(248,244,254,.92);border-top:1px solid rgba(222,211,234,.55)}
+.sbAuth .sbAuthCopy{padding-left:24px;border-left:1px solid #9382A8;font-size:15px;line-height:1.4;color:#281343!important}
+.sbAuthLegal{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+.sbAuthFootLink{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;border:0;background:none;font:500 15px/1.3 Inter,system-ui,sans-serif;color:#6924D9;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;cursor:pointer;white-space:nowrap}
+.sbAuthFootLink:hover{color:#45158A}
+.sbAuthFootLink+.sbAuthFootLink::before{content:"";display:inline-block;width:1px;height:18px;margin:0 20px 0 -10px;background:#9382A8;vertical-align:middle}
+
+/* Botão de acessibilidade na autenticação: círculo roxo de 48 px com a
+   silhueta humana branca e preenchida da primeira maquete (cabeça redonda,
+   braços abertos, pernas afastadas, pontas arredondadas). É o mesmo botão e o
+   mesmo painel do site: só a aparência e a posição mudam aqui.
+   Desktop: fixo no canto inferior esquerdo (sempre à mão, sem rolar).
+   Tablet e celular: na área reservada à direita do cabeçalho, para nunca
+   cobrir campos, links, botões, captcha ou mensagens. */
+body.sbA11yFloating:has(.sbAuth)>#sbA11yBtn{position:fixed!important;top:auto!important;right:auto!important;left:calc(24px + env(safe-area-inset-left,0px))!important;bottom:calc(18px + env(safe-area-inset-bottom,0px))!important;width:48px!important;height:48px!important;border-radius:50%!important;border:0!important;background:#6924D9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='4.3' r='2.55' fill='%23fff'/%3E%3Cg fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.4 8.8c2.6.75 5 1.1 7.6 1.1s5-.35 7.6-1.1' stroke-width='2.7'/%3E%3Cpath d='M12 10.3v4.2' stroke-width='3.7'/%3E%3Cpath d='M12 14.1 8.6 20.4M12 14.1l3.4 6.3' stroke-width='2.9'/%3E%3C/g%3E%3C/svg%3E") center/34px 34px no-repeat!important;color:#fff!important;box-shadow:0 3px 10px -4px rgba(40,19,67,.55)!important;z-index:30!important}
+body.sbA11yFloating:has(.sbAuth)>#sbA11yBtn:hover{background-color:#5819B5!important}
+body.sbA11yFloating:has(.sbAuth)>#sbA11yBtn svg{display:none!important}
+body.sbA11yFloating:has(.sbAuth)>#sbA11yBtn:focus-visible{outline:3px solid #45158A!important;outline-offset:3px!important}
+
+/* Desktop */
+@media(min-width:1024px){
+ /* A base visível da Zuri (sem margem transparente embaixo no arquivo) encosta
+    na divisão com o rodapé: a coluna de boas-vindas ocupa toda a altura da área
+    principal e agrupa título, descrição e Zuri no fim dela. */
+ .sbAuth--hero .sbAuthMain{display:flex;flex-direction:column;padding-bottom:0}
+ .sbAuth--hero .sbAuthInner{flex:1 0 auto;width:100%;align-items:stretch}
+ .sbAuth--hero .sbAuthIntro{justify-content:flex-end}
+ .sbAuth--hero .sbAuthCard{align-self:center;margin:0 0 clamp(28px,3vw,44px)}
+ .sbAuth--hero .sbAuthZuri{margin-bottom:0}
+}
+@media(min-width:1024px){
+ .sbAuthFoot{column-gap:20px}
+ .sbAuthFootLink{padding:0 8px}
+ .sbAuthFootLink+.sbAuthFootLink::before{margin:0 16px 0 -8px}
+}
+@media(min-width:1024px) and (max-width:1439px){
+ /* Rodapé em duas linhas alinhadas à esquerda quando não cabe numa só */
+ .sbAuthFoot{flex-direction:column;align-items:flex-start;justify-content:center;gap:0}
+ .sbAuthLegal{justify-content:flex-start;margin-left:16px}
+}
+@media(min-width:1280px){
+ .sbAuth--hero .sbAuthCard{padding:44px 48px}
+ .sbAuth--hero .sbAuthCardTitle{font-size:40px!important}
+ .sbAuth--hero .sbAuthCardLead{font-size:17px}
+ .sbAuth--hero .sbAuthLabel{font-size:17px!important}
+}
+@media(min-width:1440px){
+ .sbAuthLogo{width:92px;height:92px}
+ .sbAuthBrandText strong{font-size:33px}
+ .sbAuthBrandText span{font-size:20px}
+ .sbAuthLead{font-size:20px}
+}
+/* Tablet e celular: página toda lilás, cabeçalho centralizado e compacto,
+   título + Zuri lado a lado, formulário logo abaixo */
+@media(max-width:1023px){
+ .sbAuthTop{background:transparent;border:0;padding:24px 32px 0;display:grid;grid-template-columns:48px minmax(0,1fr) 48px;column-gap:8px;align-items:center}
+ .sbAuthTop>.sbAuthBrand{grid-column:2;justify-self:center}
+ body.sbA11yFloating:has(.sbAuth)>#sbA11yBtn{position:absolute!important;bottom:auto!important;left:auto!important;top:calc(34px + env(safe-area-inset-top,0px))!important;right:calc(32px + env(safe-area-inset-right,0px))!important}
+ body.sbA11yFloating:has(.sbAuth) #sbA11yPanel{position:fixed!important;top:calc(92px + env(safe-area-inset-top,0px))!important;right:16px!important;left:auto!important;bottom:auto!important;max-height:calc(100dvh - 108px)!important}
+ .sbAuthLogo{width:68px;height:68px}
+ .sbAuthBrand{gap:14px}
+ .sbAuthBrandText strong{font-size:27px}
+ .sbAuthBrandText span{font-size:16.5px}
+ .sbAuthMain{padding:8px 32px 28px}
+ .sbAuth--hero .sbAuthInner{grid-template-columns:minmax(0,1fr);gap:0;max-width:640px}
+ .sbAuth--card .sbAuthInner{max-width:560px}
+ .sbAuthIntro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,47%);align-items:end;column-gap:4px}
+ .sbAuthIntroText{align-self:center;padding:8px 0 30px}
+ .sbAuth--hero .sbAuthTitle{font-size:46px!important;max-width:none}
+ .sbAuthLead{font-size:17px;margin-left:auto;margin-right:auto}
+ .sbAuthZuri{width:100%;max-width:330px;justify-self:end;margin:0 0 -24px}
+ .sbAuth--hero .sbAuthCard{justify-self:stretch;max-width:none}
+ .sbAuthCard{padding:32px}
+ .sbAuth .sbAuthCardTitle{font-size:32px!important}
+ .sbAuthFoot{flex-direction:column;justify-content:center;gap:2px;background:transparent;border:0;padding:16px 24px calc(16px + env(safe-area-inset-bottom,0px));min-height:80px}
+ .sbAuthLegal{justify-content:center;order:1}
+ .sbAuth .sbAuthCopy{order:2;border:0;padding:0;text-align:center;font-size:14px}
+ .sbAuthFootLink{font-size:14px;padding:0 8px}
+ .sbAuthFootLink+.sbAuthFootLink::before{margin:0 14px 0 -8px;height:16px}
+}
+@media(max-width:639px){
+ .sbAuthTop{padding:14px 16px 0;grid-template-columns:44px minmax(0,1fr) 48px;column-gap:4px}
+ body.sbA11yFloating:has(.sbAuth)>#sbA11yBtn{top:calc(15px + env(safe-area-inset-top,0px))!important;right:calc(16px + env(safe-area-inset-right,0px))!important}
+ body.sbA11yFloating:has(.sbAuth) #sbA11yPanel{top:calc(72px + env(safe-area-inset-top,0px))!important;right:10px!important}
+ .sbAuthLogo{width:50px;height:50px}
+ .sbAuthBrand{gap:10px}
+ .sbAuthBrandText{gap:2px}
+ .sbAuthBrandText strong{font-size:20px}
+ .sbAuthBrandText span{font-size:13.5px}
+ .sbAuthMain{padding:4px 16px 20px}
+ .sbAuthIntro{grid-template-columns:minmax(0,1fr) minmax(0,46%)}
+ .sbAuthIntroText{padding:6px 0 24px}
+ .sbAuth--hero .sbAuthTitle{font-size:32px!important}
+ .sbAuthLead{font-size:14.5px;margin-top:8px!important}
+ .sbAuthZuri{max-width:230px;margin-bottom:-18px}
+ .sbAuthCard{padding:24px;border-radius:20px}
+ .sbAuth .sbAuthCardTitle{font-size:28px!important}
+ .sbAuthCardLead{font-size:15px}
+ .sbAuthFoot{padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px))}
+ .sbAuthLegal{column-gap:4px}
+ .sbAuthFootLink+.sbAuthFootLink::before{display:none}
+ .sbAuthFootLink{padding:0 7px}
+ .sbAuth .sbAuthCopy{font-size:13.5px}
+}
+@media(max-width:389px){.sbAuth--hero .sbAuthTitle{font-size:29px!important}.sbAuth .sbAuthCardTitle{font-size:26px!important}.sbAuthBrandText strong{font-size:18.5px}.sbAuthBrandText span{font-size:12.5px}.sbAuthLogo{width:46px;height:46px}}
+@media(max-width:339px){.sbAuthZuri{display:none}.sbAuthIntro{grid-template-columns:1fr}.sbAuthIntroText{padding-bottom:16px}}
+@media(prefers-reduced-motion:reduce){.sbAuthBtn,.sbAuth .sbAuthInput{transition:none}}
+html.a11y-contrast .sbAuth .sbAuthInput{background:#000!important;color:#fff!important;border:2px solid #fff!important}
+html.a11y-contrast .sbAuth .sbAuthInput::placeholder{color:#ddd!important}
+</style>
 </body>
 </html>
