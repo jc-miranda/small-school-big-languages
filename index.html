@@ -3879,12 +3879,13 @@ var ENROLL_WEEKLY=[
  {value:"Ainda não sei",desc:"A escola ajuda a escolher"}
 ];
 var ENROLL_STATES="AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split(" ");
-/* Primeira tela de quem não está logado: visitante novo cai no site
-   (vitrine + aula grátis); quem já usou a escola neste aparelho (conta
-   lembrada ou termos aceitos no login) ou abriu com ?entrar cai no login. */
+/* Primeira tela de quem não está logado. Navegador comum: sempre a página
+   institucional (vitrine + aula grátis), mesmo com termos aceitos ou contas
+   lembradas; o botão Entrar leva ao login. App instalado ou endereço com
+   ?entrar: login, ou "Suas contas" quando há contas lembradas. Sessões ativas
+   e links de convite/recuperação não passam por aqui (init → enterApp). */
 function publicEntryScreen(){
- if(rememberedAccounts().length)return "accounts";
- if(legalAccepted||/[?&#]entrar\b/.test(location.search+location.hash))return "login";
+ if(isStandaloneApp()||/[?&#]entrar\b/.test(location.search+location.hash))return rememberedAccounts().length?"accounts":"login";
  return "matricula";
 }
 function openEnrollment(){
@@ -4854,16 +4855,32 @@ var SB_AUTH_DECO='<svg class="sbAuthDeco" viewBox="0 0 1440 1000" preserveAspect
  +'<path d="M0 1000V820c250-80 560-108 870-80 230 20 400-16 570-120v380Z" fill="#F4ECFE" opacity=".95"/>'
  +'<path d="M0 1000V905c300-56 690-50 1010-18 180 18 320 2 430-38v151Z" fill="#FAF6FF" opacity=".8"/>'
  +"</svg>";
+/* "← Página inicial": só no login e em "Suas contas", só no navegador comum
+   (o app instalado abre direto no login) e só sem sessão. Volta à página
+   institucional; tira o ?entrar do endereço para um recarregar não trazer o
+   login de novo. O formulário de inscrição não muda (openEnrollment). */
+function sbAuthMostrarInicio(){return !me&&(authScreen==="login"||authScreen==="accounts")&&!isStandaloneApp()}
+function sbAuthIrInicio(){
+ try{
+  var u=new URL(location.href),mudou=false;
+  if(u.searchParams.has("entrar")){u.searchParams.delete("entrar");mudou=true}
+  if(u.hash==="#entrar"){u.hash="";mudou=true}
+  if(mudou)history.replaceState(history.state,"",u.pathname+u.search+u.hash);
+ }catch(e){}
+ openEnrollment();
+}
 function sbAuthShell(variant,inner){
+ var inicio=sbAuthMostrarInicio();
  return '<div class="sbAuth sbAuth--'+variant+'">'+SB_AUTH_DECO
-  +'<div class="sbAuthTop">'+sbAuthBrandHTML()+"</div>"
+  +'<div class="sbAuthTop'+(inicio?" hasInicio":"")+'">'+sbAuthBrandHTML()
+  +(inicio?'<a class="sbAuthInicio" href="/" onclick="sbAuthIrInicio();return false"><span class="sbAuthInicioSeta" aria-hidden="true">←</span><span class="sbAuthInicioTxt">Página inicial</span></a>':"")+"</div>"
   +'<div class="sbAuthMain"><div class="sbAuthInner">'+inner+"</div></div>"
   +sbAuthFooterHTML()+"</div>";
 }
 function sbAuthIntroHTML(){
  return '<div class="sbAuthIntro"><div class="sbAuthIntroText"><h1 class="sbAuthTitle">Que bom ter você aqui!</h1>'
   +'<p class="sbAuthLead">Acesse sua conta e continue sua jornada nos idiomas com a SB Idiomas.</p></div>'
-  +'<img class="sbAuthZuri" src="/zuri-acenando-esquerda-656.webp" srcset="/zuri-acenando-esquerda-656.webp 656w, /zuri-acenando-esquerda-984.webp 984w, /zuri-acenando-esquerda-1312.webp 1312w" sizes="(min-width:1024px) min(600px, max(400px, 36vw)), (min-width:640px) 330px, 230px" width="1312" height="1199" alt="" decoding="async"></div>';
+  +'<img class="sbAuthZuri" src="/zuri-acenando-esquerda-656.webp" srcset="/zuri-acenando-esquerda-656.webp 656w, /zuri-acenando-esquerda-984.webp 984w, /zuri-acenando-esquerda-1312.webp 1312w" sizes="(min-width:1024px) min(600px, max(340px, min(36vw, 60vh))), (min-width:640px) 330px, 230px" width="1312" height="1199" alt="" decoding="async"></div>';
 }
 function sbAuthSubmitHTML(label,busyLabel,gate,icon,isBusy){
  var busy=(typeof isBusy==="boolean")?isBusy:window.busy;
@@ -12552,6 +12569,91 @@ html.a11y-contrast .sbAuth .sbAuthInput::placeholder{color:#ddd!important}
 .sbAuth #sb-auth-title:focus-visible{outline:3px solid #6924D9!important;outline-offset:4px!important;border-radius:6px}
 @media(prefers-reduced-motion:reduce){.sbAuthSpinner{animation:none;border-color:#fff;border-right-color:rgba(255,255,255,.35)}}
 html.a11y-motion .sbAuthSpinner{animation:none;border-color:#fff;border-right-color:rgba(255,255,255,.35)}
+</style>
+<style id="etapa09-refino-pos-publicacao">
+/* Refino pós-publicação do login (desktop e notebook, a partir de 1024 px).
+   1) Tela inteira: cabeçalho, área principal e rodapé cabem na altura útil
+      quando há espaço; tamanhos acompanham a altura da janela (dvh) e, em
+      janelas baixas, o cartão fica mais compacto. Nada de overflow escondido:
+      se o conteúdo crescer (zoom, mensagens, aceite dos termos), a página rola.
+   2) Zuri ancorada: o arquivo não muda; a base arredondada do moletom fica
+      fora do recorte (clip-path) e a linha reta da cintura encosta no rodapé.
+   Tablet e celular não mudam. */
+@media(min-width:1024px){
+ .sbAuth--hero{--zw:clamp(340px,min(36vw,60dvh),600px)}
+ .sbAuth--hero .sbAuthZuri{width:var(--zw);margin-bottom:calc(var(--zw) * -.042);clip-path:inset(0 0 4.6% 0)}
+ .sbAuth--hero .sbAuthTitle{font-size:clamp(40px,min(4.25vw,7.2dvh),64px)!important}
+ .sbAuth--hero .sbAuthLead{margin-top:clamp(6px,1.2dvh,12px)!important}
+ .sbAuthTop{padding-top:clamp(10px,1.6dvh,16px);padding-bottom:clamp(10px,1.6dvh,16px)}
+ .sbAuthLogo{width:clamp(60px,8.4dvh,84px);height:clamp(60px,8.4dvh,84px)}
+ .sbAuthBrandText strong{font-size:clamp(26px,3.4dvh,31px)}
+ .sbAuthBrandText span{font-size:clamp(16px,2.1dvh,19px)}
+ .sbAuth--hero .sbAuthMain{padding-top:clamp(14px,3.2dvh,40px)}
+ .sbAuth--hero .sbAuthCard{margin-bottom:clamp(16px,3.2dvh,44px)}
+}
+@media(min-width:1440px){
+ .sbAuthLogo{width:clamp(60px,8.6dvh,92px);height:clamp(60px,8.6dvh,92px)}
+ .sbAuthBrandText strong{font-size:clamp(26px,3.5dvh,33px)}
+ .sbAuthBrandText span{font-size:clamp(16px,2.2dvh,20px)}
+}
+@media(min-width:1280px) and (max-width:1439px){
+ /* O rodapé já cabe numa linha a partir de 1280 px */
+ .sbAuthFoot{flex-direction:row;align-items:center;justify-content:space-between;gap:8px 16px}
+ .sbAuthLegal{justify-content:flex-end;margin-left:0}
+ .sbAuth .sbAuthCopy{padding-left:18px}
+ .sbAuthFootLink{padding:0 6px}
+ .sbAuthFootLink+.sbAuthFootLink::before{margin:0 12px 0 -6px}
+}
+@media(min-width:1024px) and (max-height:960px){
+ .sbAuthFoot{min-height:68px;padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+ .sbAuth--hero .sbAuthCard{padding:28px 40px}
+ .sbAuth--hero .sbAuthCardTitle{font-size:34px!important}
+ .sbAuth--hero .sbAuthCardLead{font-size:16px}
+ .sbAuth--hero .sbAuthField{margin-top:14px}
+ .sbAuth--hero .sbAuthCardLead+.authError+.sbAuthField,.sbAuth--hero .sbAuthCardLead+.sbAuthField{margin-top:18px}
+ .sbAuth--hero .sbAuthLabel{margin-bottom:6px!important}
+ .sbAuth--hero .sbAuthInput{height:50px!important}
+ .sbAuth--hero .sbAuthCheck{margin-top:14px!important}
+ .sbAuth--hero [data-turnstile]{margin-top:14px!important}
+ .sbAuth--hero .sbAuthBtn{height:50px;margin-top:16px}
+ .sbAuth--hero .sbAuthLinks{margin-top:4px}
+}
+@media(min-width:1024px) and (max-height:790px){
+ /* Notebooks de 720 e 768 px de altura */
+ .sbAuthLogo{width:56px;height:56px}
+ .sbAuthBrandText strong{font-size:24px}
+ .sbAuthBrandText span{font-size:15px}
+ .sbAuthFoot{min-height:62px}
+ .sbAuth--hero .sbAuthMain{padding-top:8px}
+ .sbAuth--hero .sbAuthCard{padding:22px 36px;margin-bottom:10px}
+ .sbAuth--hero .sbAuthCardTitle{font-size:30px!important}
+ .sbAuth--hero .sbAuthCardLead{margin-top:4px!important}
+ .sbAuth--hero .sbAuthField{margin-top:12px}
+ .sbAuth--hero .sbAuthCardLead+.authError+.sbAuthField,.sbAuth--hero .sbAuthCardLead+.sbAuthField{margin-top:14px}
+ .sbAuth--hero .sbAuthLabel{margin-bottom:4px!important}
+ .sbAuth--hero .sbAuthInput{height:46px!important}
+ .sbAuth--hero .sbAuthCheck{margin-top:12px!important}
+ .sbAuth--hero [data-turnstile]{margin-top:12px!important}
+ .sbAuth--hero .sbAuthBtn{height:48px;margin-top:14px}
+ .sbAuth--hero .sbAuthLinks{margin-top:0}
+ .sbAuth--hero .sbAuthLink{min-height:40px}
+}
+/* "← Página inicial" (navegador comum, login e "Suas contas").
+   Desktop: canto superior direito do cabeçalho. Tablet e celular: linha
+   própria acima da marca, à esquerda, longe do botão de acessibilidade
+   (que fica à direita). Alvo de toque de 44 px. */
+.sbAuthInicio{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:12px;font:500 15px/1.3 Inter,system-ui,sans-serif;color:#6924D9!important;text-decoration:none!important;white-space:nowrap}
+.sbAuthInicio:hover{color:#45158A!important;background:rgba(105,36,217,.06)}
+.sbAuthInicioSeta{font-size:18px;line-height:1}
+.sbAuthInicioTxt{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+@media(min-width:1024px){
+ .sbAuthTop.hasInicio{display:flex;align-items:center;justify-content:space-between;gap:24px}
+ .sbAuthTop.hasInicio .sbAuthInicio{margin-right:-12px}
+}
+@media(max-width:1023px){
+ .sbAuthTop.hasInicio .sbAuthInicio{grid-row:1;grid-column:1/-1;justify-self:start;margin:-10px 0 4px -12px}
+ .sbAuthTop.hasInicio>.sbAuthBrand{grid-row:2}
+}
 </style>
 </body>
 </html>
