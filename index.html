@@ -1959,6 +1959,7 @@ function resetAccountState(user){
  if(typeof examDraft!=="undefined"){examFormOpen=false;examDraft=null;examOpenId=null;examConfirmId=null;examError="";examAnswerDrafts={};examGradeDrafts={}}
  stopNotifications();notifList=[];notifOpen=false;notifMarkingAll=false;notifClearedAt=0;
  enteredFor=user?user.id:null;
+ sbAalInvalidar();sbAalState=null;
 }
 async function signOutLocalAndReset(screen){
  authFlowBusy=true;
@@ -2006,7 +2007,7 @@ async function switchToAccount(id){
   switchingAccountId=null;
   await enterApp(true);
   authFlowBusy=false;
-  if(me&&me.id===id&&authScreen!=="mfa")toast("Você entrou como "+myName()+" ("+currentRoleLabel()+").");
+  if(me&&me.id===id&&sbAppLiberado())toast("Você entrou como "+myName()+" ("+currentRoleLabel()+").");
  }catch(err){
   authFlowBusy=false;switchingAccountId=null;
   var msg=String((err&&err.message)||err||"").toLowerCase();
@@ -2039,16 +2040,10 @@ async function doReauth(ev){
   if(r.data.user.id!==acc.id)saveRememberedAccounts(rememberedAccounts().filter(function(a){return a.id!==acc.id}));
   resetAccountState(r.data.user);authScreen="login";
   try{sessionStorage.removeItem("ssbe-audit-login")}catch(e){}
-  var aal=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
-  if(aal.data&&aal.data.nextLevel==="aal2"&&aal.data.currentLevel!=="aal2"){
-   var lf=await sb.auth.mfa.listFactors();
-   var totp=(lf.data&&lf.data.totp&&lf.data.totp[0])||null;
-   if(totp){mfaState.challengeFactorId=totp.id;authScreen="mfa";busy=false;authFlowBusy=false;render();return}
-  }
   reauthAccountId=null;
   await enterApp(true);
   authFlowBusy=false;
-  if(authScreen!=="mfa")toast("Você entrou como "+myName()+" ("+currentRoleLabel()+"). A conta voltou a ficar lembrada neste aparelho.");
+  if(sbAppLiberado())toast("Você entrou como "+myName()+" ("+currentRoleLabel()+"). A conta voltou a ficar lembrada neste aparelho.");
  }catch(err){
   resetTurnstile("reauth");
   authFlowBusy=false;busy=false;render();
@@ -2390,6 +2385,84 @@ window.sbTurnstileReset=resetTurnstile;
 function validEmail(e){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)}
 function authError(msg){var b=document.getElementById("auth-error");if(b){b.textContent=msg;b.classList.add("show")}else toast(msg)}
 function togglePassword(id,btn){var i=document.getElementById(id);if(!i)return;var show=i.type==="password";i.type=show?"text":"password";btn.textContent=show?"Ocultar":"Mostrar";btn.setAttribute("aria-label",show?"Ocultar senha":"Mostrar senha");i.focus()}
+/* ---------- Verificação do nível de autenticação (fail-closed) ----------
+   A área interna só é liberada quando a verificação confirma, para a sessão
+   atual, que o 2FA foi concluído (aal2) ou que a conta não tem fator
+   verificado. Qualquer erro, demora, resposta incompleta ou fator de tipo não
+   suportado BLOQUEIA a entrada: falha de consulta nunca é tratada como
+   "conta sem 2FA". Só a aplicação é protegida aqui; ver o relatório reservado
+   sobre a proteção no servidor. */
+var sbAalOkFor=null,sbAalSid=null,sbAalNivel=null,sbAalState=null,sbAalSeq=0;
+var SB_AAL_MSG="Não foi possível concluir a verificação de segurança. Tente novamente.";
+/* A liberação vale para a pessoa E para a sessão verificada (session_id e
+   nível do token). Outra sessão, mesmo da mesma pessoa, precisa de nova
+   verificação. Os dados do token servem só para comparar sessões; quem
+   autoriza de fato é o servidor. */
+function sbAppLiberado(){return !!(me&&me.id&&sbAalOkFor===me.id&&sbAalSid)}
+function sbTokenInfo(session){
+ try{
+  var t=session&&session.access_token;if(!t)return null;
+  var pl=JSON.parse(atob(String(t).split(".")[1].replace(/-/g,"+").replace(/_/g,"/")));
+  return {uid:pl.sub||null,sid:pl.session_id||null,aal:pl.aal||null};
+ }catch(e){return null}
+}
+/* Retira a liberação: nada protegido volta a carregar e o tempo real é
+   encerrado até uma nova verificação. Devolve o novo número da verificação. */
+function sbAalInvalidar(){
+ sbAalSeq++;sbAalOkFor=null;sbAalSid=null;sbAalNivel=null;
+ try{if(typeof stopNotifications==="function")stopNotifications()}catch(e){}
+ try{if(typeof stopDoubts==="function")stopDoubts()}catch(e){}
+ sbLimparDadosProtegidos();
+ return sbAalSeq;
+}
+/* Tira da memória os dados escolares já carregados (a nova verificação, se
+   der certo, carrega tudo de novo para a sessão atual). Não mexe em "me". */
+function sbLimparDadosProtegidos(){
+ try{
+  myProfile=null;myPhotoUrl="";myPhotoForId=null;
+  state.classes=[];state.members=[];state.profiles={};state.profilePhotoUrls={};state.posts=[];state.lessons=[];
+  state.activities=[];state.diary=[];state.oralTests=[];state.attendance=[];state.doubts=[];state.exams=[];
+  if(typeof doubtSelKey!=="undefined"){doubtSelKey=null;doubtDrafts={};doubtError=""}
+  if(typeof examDraft!=="undefined"){examFormOpen=false;examDraft=null;examOpenId=null;examConfirmId=null;examError="";examAnswerDrafts={};examGradeDrafts={}}
+  if(typeof notifList!=="undefined"){notifList=[];notifOpen=false}
+ }catch(e){}
+}
+function sbComPrazo(pr,ms){return Promise.race([pr,new Promise(function(_,rej){setTimeout(function(){rej(new Error("prazo da verificação esgotado"))},ms)})])}
+async function sbVerificarAal(){
+ try{
+  if(!sb||!sb.auth||!sb.auth.mfa)return {estado:"erro"};
+  var aal=await sbComPrazo(sb.auth.mfa.getAuthenticatorAssuranceLevel(),15000);
+  if(!aal||aal.error||!aal.data)return {estado:"erro"};
+  var cur=aal.data.currentLevel,next=aal.data.nextLevel;
+  if(cur==="aal2")return {estado:"ok",nivel:"aal2"};
+  if(cur!=="aal1"||(next!=="aal1"&&next!=="aal2"))return {estado:"erro"};
+  /* Confirma no servidor quais fatores existem (não confia só no que está
+     guardado) e exige que a resposta seja do mesmo usuário da sessão atual. */
+  var ss=await sbComPrazo(sb.auth.getSession(),15000);
+  var sid=ss&&ss.data&&ss.data.session&&ss.data.session.user&&ss.data.session.user.id;
+  if(!sid)return {estado:"erro"};
+  var gu=await sbComPrazo(sb.auth.getUser(),15000);
+  var u=gu&&!gu.error&&gu.data&&gu.data.user;
+  if(!u||u.id!==sid)return {estado:"erro"};
+  if(u.factors!=null&&!Array.isArray(u.factors))return {estado:"erro"};
+  var ver=(u.factors||[]).filter(function(f){return f&&f.status==="verified"});
+  if(!ver.length)return next==="aal2"?{estado:"erro"}:{estado:"ok",nivel:"aal1"};
+  var totp=ver.filter(function(f){return f.factor_type==="totp"&&f.id})[0];
+  if(!totp)return {estado:"erro"}; /* fator de outro tipo: o app só verifica TOTP */
+  return {estado:"mfa",factorId:totp.id};
+ }catch(e){if(window.console&&console.error)console.error(e);return {estado:"erro"}}
+}
+function sbAalTentarDeNovo(){if(enterAppBusy)return;sbAalState=null;enterApp(false)}
+function sbAuthGateHTML(){
+ var erro=sbAalState==="erro";
+ return sbAuthShell("card",'<section class="sbAuthCard" aria-labelledby="sb-auth-title">'
+  +'<h1 class="sbAuthCardTitle" id="sb-auth-title">Verificação de segurança</h1>'
+  +(erro
+   ?'<div class="errorBox authError show" id="auth-error" role="alert">'+SB_AAL_MSG+"</div>"
+    +'<button type="button" class="sbAuthBtn" onclick="sbAalTentarDeNovo()"><span class="sbAuthBtnLabel">Tentar novamente</span></button>'
+   :sbAuthMsgHTML("info","Verificando a segurança da sua conta…",' role="status"'))
+  +'<div class="sbAuthLinks">'+sbAuthLinkHTML("logout()","Sair da conta")+"</div></section>");
+}
 /* PR C (correção): resposta atrasada do login.
    - Login recusado (ou falha do captcha), sem sessão criada: só é mostrado na
      tela de login; fora dela é ignorado na interface.
@@ -2426,15 +2499,9 @@ async function doLogin(ev){
   sessaoCriada=true;
   /* Limpa perfil/foto da conta anterior antes de abrir esta. */
   resetAccountState(r.data.user);
-  var aal=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
-  if(aal.data&&aal.data.nextLevel==="aal2"&&aal.data.currentLevel!=="aal2"){
-   var lf=await sb.auth.mfa.listFactors();
-   var totp=(lf.data&&lf.data.totp&&lf.data.totp[0])||null;
-   if(totp){mfaState.challengeFactorId=totp.id;authScreen="mfa";busy=false;authFlowBusy=false;render();return}
-  }
   await enterApp(true);
   authFlowBusy=false;
-  if(forgetAfterLogin&&me){saveRememberedAccounts(rememberedAccounts().filter(function(a){return a.id!==me.id}));forgetAfterLogin=false}
+  if(forgetAfterLogin&&me&&sbAppLiberado()){saveRememberedAccounts(rememberedAccounts().filter(function(a){return a.id!==me.id}));forgetAfterLogin=false}
  }catch(err){
   resetTurnstile("login");authFlowBusy=false;forgetAfterLogin=false;busy=false;
   /* PR C (correção): se o login foi recusado (nenhuma sessão criada) e a pessoa
@@ -2458,7 +2525,7 @@ async function doMfaVerify(ev){
   if(v.error)throw v.error;
   authScreen="login";reauthAccountId=null;await enterApp(true);
   authFlowBusy=false;
-  if(forgetAfterLogin&&me){saveRememberedAccounts(rememberedAccounts().filter(function(a){return a.id!==me.id}));forgetAfterLogin=false}
+  if(forgetAfterLogin&&me&&sbAppLiberado()){saveRememberedAccounts(rememberedAccounts().filter(function(a){return a.id!==me.id}));forgetAfterLogin=false}
  }catch(err){authFlowBusy=false;busy=false;render();sbAuthShowError(sbAuthErrorText(err,"Código incorreto. Tente de novo."))}
 }
 /* PR C (correção): a recuperação tem carregamento e operação próprios.
@@ -2564,15 +2631,19 @@ async function enterApp(freshLogin){
  enterAppBusy=true;
  loading=true;render();
  try{
-  var aal=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
-  if(aal.data&&aal.data.nextLevel==="aal2"&&aal.data.currentLevel!=="aal2"){
-   var lf=await sb.auth.mfa.listFactors();
-   var totp=(lf.data&&lf.data.totp&&lf.data.totp[0])||null;
-   if(totp){mfaState.challengeFactorId=totp.id;authScreen="mfa";loading=false;busy=false;render();return}
-  }
+  var seq=sbAalInvalidar();sbAalState=null;
+  var v=await sbVerificarAal();
+  if(seq!==sbAalSeq)return; /* resposta atrasada de outra verificação/conta: ignorada */
+  if(v.estado==="mfa"){mfaState.challengeFactorId=v.factorId;authScreen="mfa";loading=false;busy=false;render();return}
+  if(v.estado!=="ok"){sbAalState="erro";loading=false;busy=false;render();return}
   var s=await sb.auth.getSession();
+  if(seq!==sbAalSeq)return;
   me=(s.data&&s.data.session&&s.data.session.user)||me;
   if(!me){loading=false;render();return}
+  var tk=sbTokenInfo(s.data&&s.data.session);
+  if(!tk||tk.uid!==me.id||!tk.sid||(v.nivel&&tk.aal!==v.nivel)){sbAalState="erro";loading=false;busy=false;render();return}
+  sbAalOkFor=me.id;sbAalSid=tk.sid;sbAalNivel=tk.aal;sbAalState=null;
+  if(authScreen==="mfa")authScreen="login"; /* verificação concluída: a tela do código não é mais necessária */
   enteredFor=me.id;
   if(myProfile&&myProfile.id!==me.id){myProfile=null;myPhotoUrl="";myPhotoForId=null}
   if(myPhotoForId&&myPhotoForId!==me.id){myPhotoUrl="";myPhotoForId=null}
@@ -2604,16 +2675,17 @@ async function enterApp(freshLogin){
  }
 }
 async function ensureProfile(){
+ var gen=sbAalSeq; /* geração da verificação: resposta de outra sessão é descartada */
  var forId=me.id;
  var meta=me.user_metadata||{};
  var metaName=meta.display_name||meta.full_name||meta.name||"";
  var r=await sb.from("profiles").select("id,display_name,institutional_email,photo_path,created_at,theme").eq("id",forId).maybeSingle();
  if(r.error)throw r.error;
- if(!me||me.id!==forId)return; /* trocou de conta no meio: não mistura perfis */
+ if(!me||me.id!==forId||gen!==sbAalSeq)return; /* trocou de conta no meio: não mistura perfis */
  if(!r.data){
   var ins=await sb.from("profiles").insert({id:forId,display_name:metaName||me.email.split("@")[0],institutional_email:me.email}).select("id,display_name,institutional_email,photo_path,created_at,theme").single();
   if(ins.error)throw ins.error;
-  if(!me||me.id!==forId)return;
+  if(!me||me.id!==forId||gen!==sbAalSeq)return;
   myProfile=ins.data;
  }else{
   myProfile=r.data;
@@ -2622,13 +2694,13 @@ async function ensureProfile(){
   if(myProfile.institutional_email!==me.email)patch.institutional_email=me.email;
   if(Object.keys(patch).length){
    var up=await sb.from("profiles").update(patch).eq("id",forId).select("id,display_name,institutional_email,photo_path,created_at,theme").single();
-   if(!me||me.id!==forId)return;
+   if(!me||me.id!==forId||gen!==sbAalSeq)return;
    if(!up.error)myProfile=up.data;
   }
  }
  /* Foto sempre buscada do perfil desta conta no banco (photo_path). */
  var photoUrl=ownPhotoPath(myProfile.photo_path)?await signedUrl(myProfile.photo_path):"";
- if(!me||me.id!==forId)return;
+ if(!me||me.id!==forId||gen!==sbAalSeq)return;
  myPhotoUrl=photoUrl;myPhotoForId=forId;
  applyTheme(myProfile.theme&&themeById(myProfile.theme)?myProfile.theme:"branco",!!(myProfile.theme&&themeById(myProfile.theme)));
 }
@@ -2662,19 +2734,21 @@ async function refreshMyPhoto(){
  return currentPhotoUrl();
 }
 async function loadAll(){
+ var gen=sbAalSeq; /* geração da verificação: resposta de outra sessão é descartada */
+ if(!sbAppLiberado())return; /* verificação de segurança pendente ou bloqueada */
  var loadFor=me?me.id:null;
  var mem=await sb.from("class_members").select("*").eq("user_id",me.id);
  if(mem.error)throw mem.error;
  /* Se a conta trocou no meio do carregamento (ex.: atualização automática da
     aba Reunião), não sobrescreve os dados da conta nova com os da antiga. */
- if(!me||me.id!==loadFor)return;
+ if(!me||me.id!==loadFor||gen!==sbAalSeq)return;
  var myMemberships=mem.data||[];
  var classIds=myMemberships.map(function(m){return m.class_id});
  state.classes=[];state.members=[];state.profiles={};state.profilePhotoUrls={};state.posts=[];state.lessons=[];state.activities=[];state.diary=[];state.oralTests=[];state.attendance=[];
  if(!classIds.length){selClass=null;return}
  var cls=await sb.from("classes").select("*").in("id",classIds);
  if(cls.error)throw cls.error;
- if(!me||me.id!==loadFor)return;
+ if(!me||me.id!==loadFor||gen!==sbAalSeq)return;
  var roleBy={};myMemberships.forEach(function(m){roleBy[m.class_id]=m.role});
  state.classes=(cls.data||[]).map(function(c){
   return {id:c.id,name:c.name,desc:c.description||"",teacherId:c.teacher_id,role:roleBy[c.id]||"student",
@@ -2689,27 +2763,27 @@ async function loadAll(){
   sb.from("class_diary").select("*").in("class_id",classIds).order("diary_date",{ascending:false}),
   sb.from("oral_tests").select("*").in("class_id",classIds).order("created_at",{ascending:false})
  ]);
- if(!me||me.id!==loadFor)return;
+ if(!me||me.id!==loadFor||gen!==sbAalSeq)return;
  results.forEach(function(r){if(r.error)throw r.error});
  state.members=results[0].data||[];
  var userIds={};state.members.forEach(function(m){userIds[m.user_id]=true});
  var profs=await sb.from("profiles").select("id,display_name,institutional_email,photo_path").in("id",Object.keys(userIds));
- if(!me||me.id!==loadFor)return;
+ if(!me||me.id!==loadFor||gen!==sbAalSeq)return;
  if(!profs.error)(profs.data||[]).forEach(function(p){state.profiles[p.id]=p});
- if(!me||me.id!==loadFor)return;
+ if(!me||me.id!==loadFor||gen!==sbAalSeq)return;
  var photoUrls={};
  await Promise.all(Object.keys(state.profiles).map(async function(id){
   var path=ownPhotoPath(state.profiles[id].photo_path);
   if(path)photoUrls[id]=await signedUrl(path);
  }));
- if(!me||me.id!==loadFor)return;
+ if(!me||me.id!==loadFor||gen!==sbAalSeq)return;
  state.profilePhotoUrls=photoUrls;
  state.lessons=(results[1].data||[]).map(mapLesson);
  /* Presença automática (quem entrou na reunião de cada aula). Se a leitura
     falhar, a escola continua abrindo — só sem mostrar as presenças. */
  try{
   var attR=await sb.from("lesson_attendance").select("*").in("class_id",classIds).order("joined_at",{ascending:true});
-  if(!me||me.id!==loadFor)return;
+  if(!me||me.id!==loadFor||gen!==sbAalSeq)return;
   if(attR.error){if(window.console)console.warn("presença automática",attR.error.message);state.attendance=[]}
   else state.attendance=(attR.data||[]).map(mapAttendance);
  }catch(e){state.attendance=[]}
@@ -2730,7 +2804,7 @@ async function loadAll(){
   var ar=await Promise.all(attQueries);
   ar.forEach(function(r){if(!r.error)atts=atts.concat(r.data||[])});
  }
- if(!me||me.id!==loadFor)return;
+ if(!me||me.id!==loadFor||gen!==sbAalSeq)return;
  state.activities=assignments.map(function(a){return mapActivity(a,subs,atts)});
  state.lessons.forEach(function(l){l.attachments=atts.filter(function(x){return x.lesson_id===l.id}).map(mapAttachment)});
 }
@@ -2800,6 +2874,7 @@ function syncMeetingAutoRefresh(){
  }else stopMeetingAutoRefresh();
 }
 async function refreshMeetingList(){
+ if(!sbAppLiberado())return; /* verificação de segurança pendente ou bloqueada */
  if(!me||view!=="reuniao"||loading||meetingRefreshing)return;
  /* Não interrompe quem já está na sala, excluindo reunião, escolhendo como
     compartilhar, trocando de conta ou digitando na busca/seletor de turma:
@@ -2895,11 +2970,13 @@ function refreshNotifUI(){
  }
 }
 async function loadNotifications(){
+ var gen=sbAalSeq; /* geração da verificação: resposta de outra sessão é descartada */
+ if(!sbAppLiberado())return; /* verificação de segurança pendente ou bloqueada */
  if(!me||!sb)return;
  var forId=me.id,startedAt=Date.now();
  try{
   var r=await sb.from("notifications").select("*").eq("user_id",forId).is("read_at",null).order("created_at",{ascending:false}).limit(50);
-  if(!me||me.id!==forId)return;
+  if(!me||me.id!==forId||gen!==sbAalSeq)return;
   /* "Marcar tudo como lido" venceu esta recarga: descarta o resultado
      velho (senão as mensagens voltariam) e recarrega já limpo. */
   if(notifClearedAt>startedAt){loadNotifications();return}
@@ -2910,6 +2987,8 @@ async function loadNotifications(){
  }catch(e){if(window.console)console.warn("notificações",e&&e.message)}
 }
 function subscribeNotifications(){
+ var gen=sbAalSeq; /* geração da verificação: resposta de outra sessão é descartada */
+ if(!sbAppLiberado())return; /* verificação de segurança pendente ou bloqueada */
  stopNotifications();
  if(!me||!sb||!sb.channel)return;
  var forId=me.id;
@@ -2917,7 +2996,7 @@ function subscribeNotifications(){
   notifChannel=sb.channel("notifications-"+forId+"-"+Date.now())
 .on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"user_id=eq."+forId},function(payload){
     var n=payload&&payload.new;
-    if(!n||!me||me.id!==forId||n.user_id!==forId)return;
+    if(!n||!me||me.id!==forId||gen!==sbAalSeq||n.user_id!==forId)return;
     if(n.read_at||notifList.some(function(x){return x.id===n.id}))return;
     notifList.unshift(n);
     refreshNotifUI();
@@ -2925,7 +3004,7 @@ function subscribeNotifications(){
    })
 .on("postgres_changes",{event:"UPDATE",schema:"public",table:"notifications",filter:"user_id=eq."+forId},function(payload){
     var n=payload&&payload.new;
-    if(!n||!me||me.id!==forId)return;
+    if(!n||!me||me.id!==forId||gen!==sbAalSeq)return;
     /* Marcada como lida (aqui ou em outro aparelho): some da lista. */
     if(n.read_at)notifList=notifList.filter(function(x){return x.id!==n.id});
     else notifList=notifList.map(function(x){return x.id===n.id?Object.assign({},x,n):x});
@@ -5707,6 +5786,7 @@ function render(){
  if(loading){app.innerHTML='<main><div class="authWrap"><div style="text-align:center;color:var(--ink)"><div class="logo" style="width:84px;height:84px;margin:0 auto;border-radius:22px;overflow:hidden">'+SCHOOL_ICON+'</div><h2 style="color:var(--ink);margin-top:18px">Small School, Big Languages</h2><p class="muted">Carregando sua escola…</p></div></div></main>';return}
  if(!me||sbAuthPreview){app.innerHTML='<main>'+authHTML()+'</main>'+forgetConfirmHTML();mountTurnstileWidgets();sbSyncHistory();return}
  if(authScreen==="setpassword"||authScreen==="mfa"||authScreen==="reauth"||authScreen==="matricula"||authScreen==="termos"||authScreen==="privacidade"||authScreen==="regras"){app.innerHTML='<main>'+authHTML()+'</main>'+forgetConfirmHTML();mountTurnstileWidgets();sbSyncHistory();return}
+ if(!sbAppLiberado()){app.innerHTML='<main>'+sbAuthGateHTML()+'</main>';return}
  normalizeSelClass();
  if(view==="oral"&&selClass&&isTeacher(selClass))view="dashboard";
  if(view==="suporte")view="dashboard";
@@ -7228,6 +7308,8 @@ function refreshDoubtUI(){
  }
 }
 async function loadDoubts(){
+ var gen=sbAalSeq; /* geração da verificação: resposta de outra sessão é descartada */
+ if(!sbAppLiberado())return; /* verificação de segurança pendente ou bloqueada */
  if(!me||!sb||!state.classes.length)return;
  var forId=me.id;
  var classIds=state.classes.map(function(c){return c.id});
@@ -7235,17 +7317,17 @@ async function loadDoubts(){
  try{
   var r=await sb.from("doubt_messages").select("*").in("class_id",classIds)
 .order("created_at",{ascending:false}).limit(500);
-  if(!me||me.id!==forId)return;
+  if(!me||me.id!==forId||gen!==sbAalSeq)return;
   if(r.error)throw r.error;
   state.doubts=(r.data||[]).slice().reverse();
   doubtError="";
  }catch(e){
   if(window.console)console.warn("dúvidas",e&&e.message);
-  if(me&&me.id===forId&&view==="duvidas")
+  if(me&&me.id===forId&&gen===sbAalSeq&&view==="duvidas")
    doubtError="Não consegui carregar as dúvidas agora. Confira a internet e tente de novo.";
  }
  doubtLoading=false;
- if(!me||me.id!==forId)return;
+ if(!me||me.id!==forId||gen!==sbAalSeq)return;
  refreshDoubtUI();
  if(view==="duvidas"){
   var t=currentDoubtThread();
@@ -7544,20 +7626,22 @@ async function sendDoubt(ev){
  }
 }
 function subscribeDoubts(){
+ var gen=sbAalSeq; /* geração da verificação: resposta de outra sessão é descartada */
+ if(!sbAppLiberado())return; /* verificação de segurança pendente ou bloqueada */
  stopDoubts();
  if(!me||!sb)return;
  var forId=me.id;
  /* Reserva do tempo real: recarrega de tempos em tempos enquanto a
     conta está aberta (contador do menu sempre certo). */
  doubtPollTimer=setInterval(function(){
-  if(me&&me.id===forId&&!document.hidden)loadDoubts();
+  if(me&&me.id===forId&&gen===sbAalSeq&&!document.hidden)loadDoubts();
  },25000);
  if(!sb.channel)return;
  try{
   doubtChannel=sb.channel("doubt-messages-"+forId+"-"+Date.now())
 .on("postgres_changes",{event:"INSERT",schema:"public",table:"doubt_messages"},function(payload){
     var m=payload&&payload.new;
-    if(!m||!me||me.id!==forId)return;
+    if(!m||!me||me.id!==forId||gen!==sbAalSeq)return;
     if(!state.classes.some(function(c){return c.id===m.class_id}))return;
     if(!(state.doubts||[]).some(function(x){return x.id===m.id})){
      state.doubts.push(m);
@@ -7574,7 +7658,7 @@ function subscribeDoubts(){
    })
 .on("postgres_changes",{event:"UPDATE",schema:"public",table:"doubt_messages"},function(payload){
     var m=payload&&payload.new;
-    if(!m||!me||me.id!==forId)return;
+    if(!m||!me||me.id!==forId||gen!==sbAalSeq)return;
     state.doubts=(state.doubts||[]).map(function(x){return x.id===m.id?Object.assign({},x,m):x});
     refreshDoubtUI();
    })
@@ -8707,12 +8791,14 @@ function newExamDraft(){
   ]};
 }
 async function loadExams(){
+ var gen=sbAalSeq; /* geração da verificação: resposta de outra sessão é descartada */
+ if(!sbAppLiberado())return; /* verificação de segurança pendente ou bloqueada */
  if(!me||!sb||!state.classes.length)return;
  var forId=me.id,classIds=state.classes.map(function(c){return c.id});
  try{
   var er=await sb.from("exams").select("*").in("class_id",classIds)
 .order("created_at",{ascending:false});
-  if(!me||me.id!==forId)return;
+  if(!me||me.id!==forId||gen!==sbAalSeq)return;
   if(er.error)throw er.error;
   var exams=er.data||[],examIds=exams.map(function(e){return e.id});
   var questions=[],keys=[],submissions=[],answers=[];
@@ -8737,7 +8823,7 @@ async function loadExams(){
     answers=ar.data||[];
    }
   }
-  if(!me||me.id!==forId)return;
+  if(!me||me.id!==forId||gen!==sbAalSeq)return;
   var keyBy={};keys.forEach(function(k){keyBy[k.question_id]=k.correct_option});
   state.exams=exams.map(function(e){
    return {id:e.id,classId:e.class_id,title:e.title,instructions:e.instructions||"",
@@ -8761,10 +8847,10 @@ async function loadExams(){
   examError="";
  }catch(e){
   if(window.console)console.warn("provas",e&&e.message);
-  if(me&&me.id===forId&&(view==="provas"||view==="boletim"))
+  if(me&&me.id===forId&&gen===sbAalSeq&&(view==="provas"||view==="boletim"))
    examError="Não consegui carregar as provas agora. Confira a internet e tente de novo.";
  }
- if(me&&me.id===forId&&(view==="provas"||view==="boletim"||view==="dashboard"))render();
+ if(me&&me.id===forId&&gen===sbAalSeq&&(view==="provas"||view==="boletim"||view==="dashboard"))render();
 }
 function selExams(){return selItems(state.exams||[])}
 function examById(id){return (state.exams||[]).filter(function(e){return e.id===id})[0]||null}
@@ -9928,6 +10014,20 @@ var authListenerBound=false,enteredFor=null;
 function bindAuthListener(){
  if(!sb)return;
  sb.auth.onAuthStateChange(function(event,session){
+  /* Segurança: a liberação só vale para a sessão verificada. Outra sessão
+     (outra aba, novo login da mesma pessoa) ou nível rebaixado retiram a
+     liberação e disparam nova verificação. */
+  if(sbAalOkFor){
+   var tk=session?sbTokenInfo(session):null;
+   if(!tk||tk.uid!==sbAalOkFor||tk.sid!==sbAalSid||(sbAalNivel==="aal2"&&tk.aal!=="aal2")){
+    sbAalInvalidar();
+    if(session&&session.user&&!authFlowBusy){setTimeout(function(){enterApp(false)},0)}
+    else if(!authFlowBusy)render();
+   }
+  }
+  /* 2FA concluído fora do fluxo de login (por exemplo, no desbloqueio por
+     inatividade): refaz a verificação para liberar, sem pedir o código de novo. */
+  if(event==="MFA_CHALLENGE_VERIFIED"&&!sbAalOkFor&&!authFlowBusy&&session&&session.user&&me&&me.id===session.user.id){setTimeout(function(){enterApp(false)},0)}
   /* Refresh token rotaciona: mantém a sessão guardada da conta sempre atual. */
   if(event==="TOKEN_REFRESHED"&&session){updateStoredTokens(session);return}
   if(authFlowBusy)return;
@@ -10104,12 +10204,12 @@ init();
     if(window.sbTurnstileReset)window.sbTurnstileReset("idle");
     if(r.error)throw r.error;
     if(!r.data||!r.data.user||r.data.user.id!==window.me.id)throw new Error("Conta diferente da que estava aberta.");
-    var aal=await window.sb.auth.mfa.getAuthenticatorAssuranceLevel();
-    if(aal.data&&aal.data.nextLevel==="aal2"&&aal.data.currentLevel!=="aal2"){
-     var lf=await window.sb.auth.mfa.listFactors();
-     var totp=(lf.data&&lf.data.totp&&lf.data.totp[0])||null;
-     if(totp){
-      lockFactorId=totp.id;
+    /* Verificação central (fail-closed): erro ou resposta incompleta mantém a tela bloqueada. */
+    var vv=(typeof window.sbVerificarAal==="function")?await window.sbVerificarAal():{estado:"erro"};
+    if(vv.estado==="erro"){var ea=new Error("sb-aal");ea.sbAal=true;throw ea}
+    if(vv.estado==="mfa"){
+     {
+      lockFactorId=vv.factorId;
       el("idleLockSenha").value="";el("idleLockSenha").style.display="none";
       var tbox2=el("idleLockTurnstile");if(tbox2)tbox2.style.display="none";
       el("idleLockCode").style.display="";
@@ -10128,7 +10228,7 @@ init();
    if(typeof window.toast==="function")window.toast("Desbloqueado ✓");
   }catch(err){
    if(!lockFactorId&&window.sbTurnstileReset)window.sbTurnstileReset("idle");
-   lockError(lockFactorId?"Código incorreto. Tente de novo.":"Senha incorreta. Tente de novo.");
+   lockError(err&&err.sbAal?(window.SB_AAL_MSG||"Não foi possível concluir a verificação de segurança. Tente novamente."):(lockFactorId?"Código incorreto. Tente de novo.":"Senha incorreta. Tente de novo."));
   }
   busy=false;btn.disabled=false;
   btn.textContent=lockFactorId?"Confirmar código":"Desbloquear";
