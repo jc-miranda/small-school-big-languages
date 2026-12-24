@@ -1959,7 +1959,7 @@ function resetAccountState(user){
  if(typeof examDraft!=="undefined"){examFormOpen=false;examDraft=null;examOpenId=null;examConfirmId=null;examError="";examAnswerDrafts={};examGradeDrafts={}}
  stopNotifications();notifList=[];notifOpen=false;notifMarkingAll=false;notifClearedAt=0;
  enteredFor=user?user.id:null;
- sbAalSeq++;sbAalOkFor=null;sbAalState=null;
+ sbAalInvalidar();sbAalState=null;
 }
 async function signOutLocalAndReset(screen){
  authFlowBusy=true;
@@ -2392,9 +2392,28 @@ function togglePassword(id,btn){var i=document.getElementById(id);if(!i)return;v
    suportado BLOQUEIA a entrada: falha de consulta nunca é tratada como
    "conta sem 2FA". Só a aplicação é protegida aqui; ver o relatório reservado
    sobre a proteção no servidor. */
-var sbAalOkFor=null,sbAalState=null,sbAalSeq=0;
+var sbAalOkFor=null,sbAalSid=null,sbAalNivel=null,sbAalState=null,sbAalSeq=0;
 var SB_AAL_MSG="Não foi possível concluir a verificação de segurança. Tente novamente.";
-function sbAppLiberado(){return !!(me&&me.id&&sbAalOkFor===me.id)}
+/* A liberação vale para a pessoa E para a sessão verificada (session_id e
+   nível do token). Outra sessão, mesmo da mesma pessoa, precisa de nova
+   verificação. Os dados do token servem só para comparar sessões; quem
+   autoriza de fato é o servidor. */
+function sbAppLiberado(){return !!(me&&me.id&&sbAalOkFor===me.id&&sbAalSid)}
+function sbTokenInfo(session){
+ try{
+  var t=session&&session.access_token;if(!t)return null;
+  var pl=JSON.parse(atob(String(t).split(".")[1].replace(/-/g,"+").replace(/_/g,"/")));
+  return {uid:pl.sub||null,sid:pl.session_id||null,aal:pl.aal||null};
+ }catch(e){return null}
+}
+/* Retira a liberação: nada protegido volta a carregar e o tempo real é
+   encerrado até uma nova verificação. Devolve o novo número da verificação. */
+function sbAalInvalidar(){
+ sbAalSeq++;sbAalOkFor=null;sbAalSid=null;sbAalNivel=null;
+ try{if(typeof stopNotifications==="function")stopNotifications()}catch(e){}
+ try{if(typeof stopDoubts==="function")stopDoubts()}catch(e){}
+ return sbAalSeq;
+}
 function sbComPrazo(pr,ms){return Promise.race([pr,new Promise(function(_,rej){setTimeout(function(){rej(new Error("prazo da verificação esgotado"))},ms)})])}
 async function sbVerificarAal(){
  try{
@@ -2402,7 +2421,7 @@ async function sbVerificarAal(){
   var aal=await sbComPrazo(sb.auth.mfa.getAuthenticatorAssuranceLevel(),15000);
   if(!aal||aal.error||!aal.data)return {estado:"erro"};
   var cur=aal.data.currentLevel,next=aal.data.nextLevel;
-  if(cur==="aal2")return {estado:"ok"};
+  if(cur==="aal2")return {estado:"ok",nivel:"aal2"};
   if(cur!=="aal1"||(next!=="aal1"&&next!=="aal2"))return {estado:"erro"};
   /* Confirma no servidor quais fatores existem (não confia só no que está
      guardado) e exige que a resposta seja do mesmo usuário da sessão atual. */
@@ -2414,7 +2433,7 @@ async function sbVerificarAal(){
   if(!u||u.id!==sid)return {estado:"erro"};
   if(u.factors!=null&&!Array.isArray(u.factors))return {estado:"erro"};
   var ver=(u.factors||[]).filter(function(f){return f&&f.status==="verified"});
-  if(!ver.length)return next==="aal2"?{estado:"erro"}:{estado:"ok"};
+  if(!ver.length)return next==="aal2"?{estado:"erro"}:{estado:"ok",nivel:"aal1"};
   var totp=ver.filter(function(f){return f.factor_type==="totp"&&f.id})[0];
   if(!totp)return {estado:"erro"}; /* fator de outro tipo: o app só verifica TOTP */
   return {estado:"mfa",factorId:totp.id};
@@ -2599,7 +2618,7 @@ async function enterApp(freshLogin){
  enterAppBusy=true;
  loading=true;render();
  try{
-  var seq=++sbAalSeq;sbAalOkFor=null;sbAalState=null;
+  var seq=sbAalInvalidar();sbAalState=null;
   var v=await sbVerificarAal();
   if(seq!==sbAalSeq)return; /* resposta atrasada de outra verificação/conta: ignorada */
   if(v.estado==="mfa"){mfaState.challengeFactorId=v.factorId;authScreen="mfa";loading=false;busy=false;render();return}
@@ -2608,7 +2627,10 @@ async function enterApp(freshLogin){
   if(seq!==sbAalSeq)return;
   me=(s.data&&s.data.session&&s.data.session.user)||me;
   if(!me){loading=false;render();return}
-  sbAalOkFor=me.id;sbAalState=null;
+  var tk=sbTokenInfo(s.data&&s.data.session);
+  if(!tk||tk.uid!==me.id||!tk.sid||(v.nivel&&tk.aal!==v.nivel)){sbAalState="erro";loading=false;busy=false;render();return}
+  sbAalOkFor=me.id;sbAalSid=tk.sid;sbAalNivel=tk.aal;sbAalState=null;
+  if(authScreen==="mfa")authScreen="login"; /* verificação concluída: a tela do código não é mais necessária */
   enteredFor=me.id;
   if(myProfile&&myProfile.id!==me.id){myProfile=null;myPhotoUrl="";myPhotoForId=null}
   if(myPhotoForId&&myPhotoForId!==me.id){myPhotoUrl="";myPhotoForId=null}
@@ -9972,6 +9994,20 @@ var authListenerBound=false,enteredFor=null;
 function bindAuthListener(){
  if(!sb)return;
  sb.auth.onAuthStateChange(function(event,session){
+  /* Segurança: a liberação só vale para a sessão verificada. Outra sessão
+     (outra aba, novo login da mesma pessoa) ou nível rebaixado retiram a
+     liberação e disparam nova verificação. */
+  if(sbAalOkFor){
+   var tk=session?sbTokenInfo(session):null;
+   if(!tk||tk.uid!==sbAalOkFor||tk.sid!==sbAalSid||(sbAalNivel==="aal2"&&tk.aal!=="aal2")){
+    sbAalInvalidar();
+    if(session&&session.user&&!authFlowBusy){setTimeout(function(){enterApp(false)},0)}
+    else if(!authFlowBusy)render();
+   }
+  }
+  /* 2FA concluído fora do fluxo de login (por exemplo, no desbloqueio por
+     inatividade): refaz a verificação para liberar, sem pedir o código de novo. */
+  if(event==="MFA_CHALLENGE_VERIFIED"&&!sbAalOkFor&&!authFlowBusy&&session&&session.user&&me&&me.id===session.user.id){setTimeout(function(){enterApp(false)},0)}
   /* Refresh token rotaciona: mantém a sessão guardada da conta sempre atual. */
   if(event==="TOKEN_REFRESHED"&&session){updateStoredTokens(session);return}
   if(authFlowBusy)return;
