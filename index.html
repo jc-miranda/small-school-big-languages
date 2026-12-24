@@ -2443,25 +2443,54 @@ async function doMfaVerify(ev){
   if(forgetAfterLogin&&me){saveRememberedAccounts(rememberedAccounts().filter(function(a){return a.id!==me.id}));forgetAfterLogin=false}
  }catch(err){authFlowBusy=false;busy=false;render();sbAuthShowError(sbAuthErrorText(err,"Código incorreto. Tente de novo."))}
 }
+/* PR C (correção): a recuperação tem carregamento e operação próprios.
+   - sbForgotBusy: trava contra envio duplo só da recuperação (o login usa "busy").
+   - sbForgotOp: número da operação atual. Sair pela tela ("Voltar ao login") ou
+     abrir uma nova visita invalida a anterior; a resposta antiga é ignorada na
+     interface (o pedido já enviado não é "cancelado" no servidor).
+   - A resposta só mexe na tela se ainda pertence à operação atual e a pessoa
+     continua na tela de recuperação. */
+var sbForgotBusy=false,sbForgotOp=0;
+function sbForgotCurrent(op){return op===sbForgotOp&&authScreen==="forgot"}
+function sbForgotInvalidate(){sbForgotOp++;sbForgotBusy=false}
 async function doForgot(ev){
- ev.preventDefault();if(busy)return;
+ ev.preventDefault();if(sbForgotBusy)return;
  sbAuthResetFeedback();
  var email=document.getElementById("forgot-email").value.trim().toLowerCase();
  if(!validEmail(email)){sbFieldError("forgot-email","Digite o e-mail da sua conta.");return}
- busy=true;setFormWaiting(ev,true);
+ var op=++sbForgotOp;
+ sbForgotBusy=true;setFormWaiting(ev,true);
  var captchaToken;
  try{captchaToken=await requireTurnstileToken("forgot")}
- catch(cerr){busy=false;setFormWaiting(ev,false);authError(cerr.message);return}
+ catch(cerr){
+  if(op!==sbForgotOp)return;
+  sbForgotBusy=false;
+  if(sbForgotCurrent(op)){setFormWaiting(ev,false);authError(cerr.message)}
+  return;
+ }
+ /* Saiu da tela (ou abriu outra visita) enquanto esperava o captcha: não envia. */
+ if(op!==sbForgotOp)return;
+ if(authScreen!=="forgot"){sbForgotBusy=false;return}
  render();
  try{
   var r=await sb.auth.resetPasswordForEmail(email,{captchaToken:captchaToken});
+  if(op!==sbForgotOp)return;
+  sbForgotBusy=false;
+  if(!sbForgotCurrent(op))return;
   resetTurnstile("forgot");
   if(r.error)throw r.error;
-  /* PR C: confirmação neutra na própria tela (só depois de o pedido ser aceito
-     pelo servidor). Não diz se a conta existe nem garante a entrega. */
-  busy=false;sbForgotSent=true;authScreen="forgot";render();
+  /* Confirmação neutra (só depois de o pedido ser aceito pelo servidor).
+     Não diz se a conta existe nem garante a entrega. */
+  sbForgotSent=true;render();
   setTimeout(function(){var h=document.getElementById("sb-auth-title");if(h)h.focus()},30);
- }catch(err){resetTurnstile("forgot");busy=false;render();var em2=document.getElementById("forgot-email");if(em2)em2.value=email;sbAuthShowError(sbAuthErrorText(err,SB_AUTH_MSG.servico))}
+ }catch(err){
+  if(op!==sbForgotOp)return;
+  sbForgotBusy=false;
+  if(!sbForgotCurrent(op))return;
+  resetTurnstile("forgot");render();
+  var em2=document.getElementById("forgot-email");if(em2)em2.value=email;
+  sbAuthShowError(sbAuthErrorText(err,SB_AUTH_MSG.servico));
+ }
 }
 async function doSetPassword(ev){
  ev.preventDefault();if(busy)return;
@@ -4447,8 +4476,8 @@ function sbAuthResetFeedback(){
  document.querySelectorAll(".sbAuth [aria-invalid=\"true\"]").forEach(sbFieldErrorClear);
  var b=document.getElementById("auth-error");if(b){b.classList.remove("show");b.textContent=""}
 }
-function sbAuthGoForgot(){sbForgotSent=false;showAuth("forgot")}
-function sbAuthBackToLogin(){sbForgotSent=false;showAuth("login")}
+function sbAuthGoForgot(){sbForgotSent=false;sbForgotInvalidate();showAuth("forgot")}
+function sbAuthBackToLogin(){sbForgotSent=false;sbForgotInvalidate();showAuth("login")}
 /* Aviso de conexão: aparece/some com os eventos do navegador, sem redesenhar a tela. */
 function sbAuthSyncOffline(){
  var el=document.getElementById("sb-auth-offline");if(!el)return;
@@ -4541,7 +4570,8 @@ function sbAuthIntroHTML(){
   +'<p class="sbAuthLead">Acesse sua conta e continue sua jornada nos idiomas com a SB Idiomas.</p></div>'
   +'<img class="sbAuthZuri" src="/zuri-acenando-esquerda-656.webp" srcset="/zuri-acenando-esquerda-656.webp 656w, /zuri-acenando-esquerda-984.webp 984w, /zuri-acenando-esquerda-1312.webp 1312w" sizes="(min-width:1024px) min(600px, max(400px, 36vw)), (min-width:640px) 330px, 230px" width="1312" height="1199" alt="" decoding="async"></div>';
 }
-function sbAuthSubmitHTML(label,busyLabel,gate,icon){
+function sbAuthSubmitHTML(label,busyLabel,gate,icon,isBusy){
+ var busy=(typeof isBusy==="boolean")?isBusy:window.busy;
  /* Carregando: o botão mantém o tamanho, mostra um indicador discreto e
     fica desabilitado (a trava "busy" de cada fluxo continua evitando envio duplo). */
  return '<button class="sbAuthBtn'+(busy?" isBusy":"")+'" type="submit"'+(gate?" data-legal-gate":"")+(busy?' aria-busy="true"':"")+" "+((busy||(gate&&!legalGateOk()))?"disabled":"")+">"
@@ -4596,7 +4626,7 @@ function authHTML(){
      +sbAuthErrorHTML()
      +sbAuthField({id:"forgot-email",label:"E-mail",type:"email",icon:"mail",autocomplete:"email",placeholder:"Seu e-mail"})
      +turnstileHTML("forgot")
-     +sbAuthSubmitHTML("Enviar instruções","Enviando…",false,"")
+     +sbAuthSubmitHTML("Enviar instruções","Enviando…",false,"",sbForgotBusy)
      +'<div class="sbAuthLinks">'+sbAuthLinkHTML("sbAuthBackToLogin()","Voltar ao login","back")+"</div></form>")
    +"</section>");
  }
