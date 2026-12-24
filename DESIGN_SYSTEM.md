@@ -355,6 +355,26 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
   - a análise da 08.2 se baseia na documentação pública das plataformas; o comportamento real delas pode mudar.
 - **Correção da auditoria:** as ilustrações da seção de públicos já tinham `loading="lazy"` e dimensões reservadas. O "eager" do relatório de auditoria veio do script de medição, que forçava o carregamento.
 
+**Etapa 09 — Refinamento pós-publicação do login (em revisão; sem publicação)**
+
+- **Entrada do site:**
+  - navegador comum sem sessão ativa: a raiz abre a página institucional, mesmo com termos aceitos ou contas lembradas;
+  - botão Entrar e endereço com `?entrar`: login, ou "Suas contas" quando há contas lembradas;
+  - app instalado: abre direto no login (ou em "Suas contas");
+  - sessões ativas e links de convite e de recuperação seguem como antes;
+  - Aula grátis continua levando ao formulário de inscrição existente, sem mudanças.
+- **"← Página inicial":**
+  - link discreto no cabeçalho do login e de "Suas contas", só no navegador comum;
+  - desktop: canto superior direito; tablet e celular: linha própria acima da marca, à esquerda, longe do botão de acessibilidade;
+  - alvo de toque de 44 px; ao voltar, `?entrar` sai do endereço.
+- **Login em tela inteira (a partir de 1024 px):**
+  - cabeçalho, área principal e rodapé cabem na altura útil de 1280×720, 1366×768, 1440×900 e 1920×1080;
+  - tamanhos acompanham a altura da janela, e o cartão fica mais compacto em janelas baixas;
+  - sem `overflow: hidden`: zoom, mensagens e o aceite dos termos fazem a página rolar normalmente;
+  - tablet e celular sem mudanças.
+- **Zuri ancorada:** a base arredondada do moletom fica fora do recorte (só CSS) e a cintura encosta no rodapé; o arquivo, as proporções e a expressão não mudam, e não há sombra nem plataforma.
+- **Quebras de linha (zoom e telas estreitas):** o ponto final do aceite fica sempre junto de "Política de Privacidade", e o link do rodapé que abre uma linha nova não mostra o separador vertical à esquerda.
+
 **Pendências das etapas anteriores resolvidas na Etapa 08**
 
 - Faixa clara abaixo do rodapé no celular e reserva dupla em 640 px: resolvidas (rodapé #45158A até o fim da página).
