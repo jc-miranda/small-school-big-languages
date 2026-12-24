@@ -40,7 +40,7 @@
 <script>document.title="SB Idiomas — Small School, Big Languages";</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,650;0,9..144,700;1,9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
 :root{
@@ -4415,10 +4415,11 @@ function sbAuthFooterHTML(){
 }
 /* Formas orgânicas do fundo (decorativas, sem a mascote). */
 var SB_AUTH_DECO='<svg class="sbAuthDeco" viewBox="0 0 1440 1000" preserveAspectRatio="none" aria-hidden="true" focusable="false">'
- +'<path d="M0 0h330C190 150 92 330 58 560L0 640Z" fill="#F8F3FE" opacity=".85"/>'
- +'<path d="M0 0h210C110 120 46 270 22 450L0 500Z" fill="#FCFAFF" opacity=".7"/>'
- +'<path d="M1440 0v1000h-150c78-230 40-470-120-690C1110 210 1130 80 1200 0Z" fill="#E6D7FB" opacity=".75"/>'
- +'<path d="M0 860c300-110 640-120 960-40 200 50 350 40 480-20v200H0Z" fill="#F6F0FE" opacity=".9"/>'
+ +'<path d="M1440 0v600c-70-70-120-190-118-330 1-110 30-200 76-270Z" fill="#DCC8F8" opacity=".55"/>'
+ +'<path d="M0 372C62 214 168 92 318 0h34C210 98 112 222 48 392L0 470Z" fill="#FBF8FF" opacity=".92"/>'
+ +'<path d="M0 470l48-78C90 520 70 660 0 760Z" fill="#F4ECFE" opacity=".7"/>'
+ +'<path d="M0 1000V820c250-80 560-108 870-80 230 20 400-16 570-120v380Z" fill="#F4ECFE" opacity=".95"/>'
+ +'<path d="M0 1000V905c300-56 690-50 1010-18 180 18 320 2 430-38v151Z" fill="#FAF6FF" opacity=".8"/>'
  +"</svg>";
 function sbAuthShell(variant,inner){
  return '<div class="sbAuth sbAuth--'+variant+'">'+SB_AUTH_DECO
@@ -11776,9 +11777,10 @@ body:has(.pubPage) #sbA11yPanel .sbA11yRow:has(#sbA11yLight){display:none}
 
 
 <style id="etapa096-pr-b-login">
-/* Etapa 09.6 (PR B): interface de autenticação. Identidade fixa (não segue
-   os 7 temas internos). Tudo escopado em .sbAuth; o botão de acessibilidade
-   só muda quando a página tem .sbAuth. Landing e área interna não usam .sbAuth. */
+/* Etapa 09.6 (PR B): interface de autenticação. Composição da primeira maquete
+   aprovada com o acabamento da implementação. Identidade fixa (não segue os
+   7 temas internos). Tudo escopado em .sbAuth; o botão de acessibilidade só
+   muda quando a página tem .sbAuth. Landing e área interna não usam .sbAuth. */
 body:has(.sbAuth){background:#FAF8FD!important;background-image:none!important;color:#281343!important;position:relative}
 body:has(.sbAuth) .wrap#app{max-width:none!important;padding:0!important;margin:0!important}
 .sbAuth{
@@ -11787,7 +11789,7 @@ body:has(.sbAuth) .wrap#app{max-width:none!important;padding:0!important;margin:
  --secondary-bg:#f3efff;--secondary-border:#9382A8;--nav-ink:#45158A;--label-ink:#281343;--placeholder:#6E6282;--form-bg:#ffffff;
  --notice-bg:#F3ECFD;--notice-border:#D9C6F7;--notice-ink:#45158A;--sb-ink:#281343;--sb-muted:#62566F;--sb-line:#DED3EA;--sb-soft:#F6F1FD;--sb-accent:#6924D9;
  position:relative;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;overflow-x:clip;
- background:linear-gradient(165deg,#F2EAFD 0%,#ECE1FB 46%,#E2D1FA 100%);
+ background:linear-gradient(160deg,#F1E8FD 0%,#EBDFFB 42%,#E2D1FA 100%);
  color:#281343;color-scheme:light;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.5;text-align:left
 }
 .sbAuth *,.sbAuth *::before,.sbAuth *::after{box-sizing:border-box}
@@ -11796,35 +11798,35 @@ body:has(.sbAuth) .wrap#app{max-width:none!important;padding:0!important;margin:
 .sbAuth :focus-visible{outline:3px solid #6924D9!important;outline-offset:2px!important}
 
 /* Cabeçalho institucional */
-.sbAuthTop{position:relative;z-index:1;background:#F7F3FD;border-bottom:1px solid rgba(222,211,234,.6);padding:18px clamp(48px,4.4vw,64px)}
-.sbAuthBrand{display:flex;align-items:center;gap:18px}
-.sbAuthLogo{flex:0 0 auto;width:88px;height:88px;display:block}
+.sbAuthTop{position:relative;z-index:1;background:rgba(248,244,254,.92);border-bottom:1px solid rgba(222,211,234,.55);padding:16px clamp(40px,4.2vw,64px)}
+.sbAuthBrand{display:flex;align-items:center;gap:16px}
+.sbAuthLogo{flex:0 0 auto;width:84px;height:84px;display:block}
 .sbAuthLogo img{display:block;width:100%!important;height:100%!important;object-fit:contain!important;border-radius:0!important}
-.sbAuthBrandText{display:flex;flex-direction:column;gap:4px}
-.sbAuthBrandText strong{font-family:Fraunces,Georgia,serif;font-weight:700;font-size:32px;line-height:1.02;letter-spacing:-.01em;color:#281343}
+.sbAuthBrandText{display:flex;flex-direction:column;gap:3px}
+.sbAuthBrandText strong{font-family:Fraunces,Georgia,serif;font-weight:700;font-size:31px;line-height:1.02;letter-spacing:-.01em;color:#281343}
 .sbAuthBrandText span{font-weight:500;font-size:19px;line-height:1.25;color:#6924D9}
 
 /* Área principal */
-.sbAuthMain{position:relative;z-index:1;flex:1 0 auto;padding:clamp(32px,4.2vw,64px) clamp(48px,4.4vw,64px) clamp(40px,5vw,72px)}
-.sbAuthInner{max-width:1240px;margin:0 auto}
-.sbAuth--hero .sbAuthInner{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,528px);gap:clamp(40px,6vw,104px);align-items:stretch}
-.sbAuth--hero .sbAuthCard{align-self:center}
+.sbAuthMain{position:relative;z-index:1;flex:1 0 auto;padding:clamp(24px,2.6vw,40px) clamp(40px,4.2vw,64px) clamp(28px,3vw,44px)}
+.sbAuthInner{max-width:1280px;margin:0 auto}
+.sbAuth--hero .sbAuthInner{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);gap:clamp(24px,3.4vw,64px);align-items:center}
 .sbAuth--card .sbAuthInner{max-width:528px}
 .sbAuth--doc .sbAuthInner{max-width:980px}
+/* Boas-vindas: título, descrição e Zuri como um só bloco */
 .sbAuthIntro{display:flex;flex-direction:column;align-items:center;text-align:center}
-.sbAuthTitle{font-family:Fraunces,Georgia,serif!important;font-weight:700!important;font-style:normal;font-size:48px!important;line-height:1.06!important;letter-spacing:-.015em;color:#281343!important;margin:0!important;text-wrap:balance}
-.sbAuth--hero .sbAuthTitle{max-width:7.2em}
-.sbAuthLead{margin-top:14px!important;max-width:32ch;font-size:16px;line-height:1.5;color:#281343!important;text-wrap:pretty}
-.sbAuthZuri{display:block;width:clamp(320px,30vw,460px);height:auto;margin-top:auto;padding-top:clamp(20px,2.4vw,32px);margin-bottom:calc(-1 * clamp(40px,5vw,72px))}
-.sbAuth--hero .sbAuthIntro{justify-content:space-between}
+.sbAuthTitle{font-family:Fraunces,Georgia,serif!important;font-weight:700!important;font-style:normal;font-size:48px!important;line-height:1.04!important;letter-spacing:-.015em;color:#281343!important;margin:0!important;text-wrap:balance}
+.sbAuth--hero .sbAuthTitle{font-style:italic!important;font-size:clamp(48px,4.25vw,64px)!important;max-width:7.4em;font-variation-settings:"opsz" 9;letter-spacing:-.02em}
+/* opsz 9: itálico firme, sem as letras alternativas "tortas" do Fraunces em tamanhos grandes (mais perto da maquete) */
+.sbAuthLead{margin-top:12px!important;max-width:30ch;font-size:18px;font-weight:500;line-height:1.4;color:#281343!important;text-wrap:balance}
+.sbAuthZuri{display:block;width:clamp(400px,36vw,600px);max-width:100%;height:auto;margin-top:clamp(4px,.8vw,12px)}
 
 /* Card */
-.sbAuthCard{position:relative;z-index:2;width:100%;background:#fff;border:1px solid rgba(222,211,234,.75);border-radius:24px;padding:40px;box-shadow:0 1px 2px rgba(40,19,67,.05),0 24px 56px -24px rgba(69,21,138,.28)}
-.sbAuth--hero .sbAuthCard{justify-self:end;max-width:528px}
-.sbAuth .sbAuthCardTitle{font-family:Fraunces,Georgia,serif!important;font-weight:700!important;font-size:36px!important;line-height:1.1!important;letter-spacing:-.01em;color:#281343!important;margin:0!important}
+.sbAuthCard{position:relative;z-index:2;width:100%;background:#fff;border:1px solid rgba(222,211,234,.8);border-radius:24px;padding:40px;box-shadow:0 1px 2px rgba(40,19,67,.05),0 22px 48px -26px rgba(69,21,138,.32)}
+.sbAuth--hero .sbAuthCard{justify-self:end;max-width:560px}
+.sbAuth .sbAuthCardTitle{font-family:Fraunces,Georgia,serif!important;font-weight:700!important;font-style:normal!important;font-size:36px!important;line-height:1.1!important;letter-spacing:-.01em;color:#281343!important;margin:0!important}
 .sbAuthCardLead{margin-top:8px!important;color:#62566F!important;font-size:16px}
 .sbAuthCard form{margin:0}
-.sbAuthField{margin-top:22px}
+.sbAuthField{margin-top:20px}
 .sbAuthCardLead+.authError+.sbAuthField,.sbAuthCardLead+.sbAuthField{margin-top:24px}
 .sbAuth .sbAuthLabel{display:block;margin:0 0 8px!important;font:600 16px/1.3 Inter,system-ui,sans-serif!important;color:#281343!important;cursor:default}
 .sbAuthControl{position:relative}
@@ -11854,11 +11856,12 @@ body:has(.sbAuth) .wrap#app{max-width:none!important;padding:0!important;margin:
 
 /* Captcha, botão e links */
 .sbAuth [data-turnstile]{margin:20px auto 0!important}
-.sbAuthBtn{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:52px;margin-top:24px;padding:0 24px;border:0;border-radius:999px;background:linear-gradient(180deg,#6924D9 0%,#5819B5 100%);color:#fff!important;font:600 18px/1 Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 10px 22px -10px rgba(69,21,138,.7);transition:background .15s,box-shadow .15s,transform .1s}
+.sbAuthBtn{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:52px;margin-top:24px;padding:0 24px;border:0;border-radius:999px;background:linear-gradient(180deg,#6E2ADB 0%,#5A1BB9 55%,#4E17A3 100%);color:#fff!important;font:600 18px/1 Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 8px -4px rgba(69,21,138,.55);transition:background .15s,box-shadow .15s,transform .1s}
 .sbAuthBtn svg{width:22px;height:22px;flex:0 0 auto}
-.sbAuthBtn:hover:not(:disabled){background:linear-gradient(180deg,#5819B5 0%,#45158A 100%)}
-.sbAuthBtn:active:not(:disabled){transform:translateY(1px)}
-.sbAuthBtn:disabled{background:#C3AEEE;box-shadow:none;cursor:not-allowed}
+.sbAuthBtn:hover:not(:disabled){background:linear-gradient(180deg,#5F1FC4 0%,#4C169F 55%,#45158A 100%)}
+.sbAuthBtn:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 3px -1px rgba(69,21,138,.5)}
+.sbAuthBtn:focus-visible{outline:3px solid #45158A!important;outline-offset:3px!important}
+.sbAuthBtn:disabled{background:linear-gradient(180deg,#C9B5F0 0%,#BCA4EC 100%);box-shadow:none;cursor:not-allowed}
 .sbAuthBtn.secondary{margin-top:16px;background:#fff;color:#45158A!important;border:1.5px solid #9382A8;box-shadow:none}
 .sbAuthBtn.secondary:hover{background:#F6F1FD}
 .sbAuthLinks{display:flex;flex-direction:column;align-items:center;gap:0;margin-top:10px}
@@ -11891,76 +11894,88 @@ body:has(.sbAuth) .wrap#app{max-width:none!important;padding:0!important;margin:
 .sbAuth--doc .sbAuthDeco{height:min(100%,1100px)}
 
 /* Rodapé */
-.sbAuthFoot{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 32px;min-height:88px;padding:16px clamp(48px,4.4vw,64px) calc(16px + env(safe-area-inset-bottom,0px)) calc(104px + env(safe-area-inset-left,0px));background:#F7F3FD;border-top:1px solid rgba(222,211,234,.6)}
+.sbAuthFoot{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 32px;min-height:84px;padding:14px clamp(40px,4.2vw,64px) calc(14px + env(safe-area-inset-bottom,0px)) calc(104px + env(safe-area-inset-left,0px));background:rgba(248,244,254,.92);border-top:1px solid rgba(222,211,234,.55)}
 .sbAuth .sbAuthCopy{padding-left:24px;border-left:1px solid #9382A8;font-size:15px;line-height:1.4;color:#281343!important}
 .sbAuthLegal{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end}
-.sbAuthFootLink{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;border:0;background:none;font:500 15px/1.3 Inter,system-ui,sans-serif;color:#6924D9;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;cursor:pointer}
+.sbAuthFootLink{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;border:0;background:none;font:500 15px/1.3 Inter,system-ui,sans-serif;color:#6924D9;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;cursor:pointer;white-space:nowrap}
 .sbAuthFootLink:hover{color:#45158A}
 .sbAuthFootLink+.sbAuthFootLink::before{content:"";display:inline-block;width:1px;height:18px;margin:0 20px 0 -10px;background:#9382A8;vertical-align:middle}
 
 /* Botão de acessibilidade na autenticação: círculo roxo de 48 px, silhueta
-   branca, no canto inferior esquerdo, dentro da faixa do rodapé (não cobre
-   campos, botões ou links). Some com o banner de cookies, como antes. */
-body.sbA11yFloating:has(.sbAuth)>#sbA11yBtn{position:absolute!important;top:auto!important;left:calc(24px + env(safe-area-inset-left,0px))!important;bottom:calc(20px + env(safe-area-inset-bottom,0px))!important;width:48px!important;height:48px!important;border-radius:50%!important;border:0!important;background:#6924D9!important;color:#fff!important;box-shadow:0 8px 18px -8px rgba(69,21,138,.7)!important;z-index:30!important}
+   branca reforçada, no canto inferior esquerdo, dentro da faixa do rodapé
+   (não cobre campos, botões ou links). Some com o banner de cookies, como antes. */
+body.sbA11yFloating:has(.sbAuth)>#sbA11yBtn{position:absolute!important;top:auto!important;left:calc(24px + env(safe-area-inset-left,0px))!important;bottom:calc(18px + env(safe-area-inset-bottom,0px))!important;width:48px!important;height:48px!important;border-radius:50%!important;border:0!important;background:#6924D9!important;color:#fff!important;box-shadow:0 4px 12px -6px rgba(69,21,138,.7)!important;z-index:30!important}
 body.sbA11yFloating:has(.sbAuth)>#sbA11yBtn:hover{background:#5819B5!important}
-body.sbA11yFloating:has(.sbAuth)>#sbA11yBtn svg{width:28px!important;height:28px!important}
+body.sbA11yFloating:has(.sbAuth)>#sbA11yBtn svg{width:36px!important;height:36px!important;overflow:visible}
+body.sbA11yFloating:has(.sbAuth)>#sbA11yBtn svg :is(path,circle){stroke:currentColor;stroke-width:.7px;stroke-linejoin:round;paint-order:stroke}
 body.sbA11yFloating:has(.sbAuth)>#sbA11yBtn:focus-visible{outline:3px solid #45158A!important;outline-offset:3px!important}
 
-/* Largura grande */
-@media(min-width:1440px){
- .sbAuthLogo{width:96px;height:96px}
- .sbAuthBrandText strong{font-size:34px}
- .sbAuthBrandText span{font-size:20px}
- .sbAuthLead{font-size:18px}
+/* Desktop */
+@media(min-width:1024px){
+ .sbAuth--hero .sbAuthInner{align-items:center}
+ .sbAuth--hero .sbAuthCard{align-self:center}
 }
-/* Tablet e celular: página toda lilás, cabeçalho centralizado, formulário abaixo */
+@media(min-width:1280px){
+ .sbAuth--hero .sbAuthCard{padding:44px 48px}
+ .sbAuth--hero .sbAuthCardTitle{font-size:40px!important}
+ .sbAuth--hero .sbAuthCardLead{font-size:17px}
+ .sbAuth--hero .sbAuthLabel{font-size:17px!important}
+}
+@media(min-width:1440px){
+ .sbAuthLogo{width:92px;height:92px}
+ .sbAuthBrandText strong{font-size:33px}
+ .sbAuthBrandText span{font-size:20px}
+ .sbAuthLead{font-size:20px}
+}
+/* Tablet e celular: página toda lilás, cabeçalho centralizado e compacto,
+   título + Zuri lado a lado, formulário logo abaixo */
 @media(max-width:1023px){
- .sbAuthTop{background:transparent;border:0;padding:32px 32px 0;display:flex;justify-content:center}
- .sbAuthLogo{width:72px;height:72px}
+ .sbAuthTop{background:transparent;border:0;padding:24px 32px 0;display:flex;justify-content:center}
+ .sbAuthLogo{width:68px;height:68px}
  .sbAuthBrand{gap:14px}
- .sbAuthBrandText strong{font-size:28px}
- .sbAuthBrandText span{font-size:17px}
- .sbAuthMain{padding:24px 32px 32px}
+ .sbAuthBrandText strong{font-size:27px}
+ .sbAuthBrandText span{font-size:16.5px}
+ .sbAuthMain{padding:8px 32px 28px}
  .sbAuth--hero .sbAuthInner{grid-template-columns:minmax(0,1fr);gap:0;max-width:640px}
  .sbAuth--card .sbAuthInner{max-width:560px}
- .sbAuthIntro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,44%);align-items:end;column-gap:8px}
- .sbAuthIntroText{align-self:center;padding-bottom:28px}
- .sbAuthTitle{font-size:40px!important}
- .sbAuth--hero .sbAuthTitle{max-width:none}
- .sbAuthLead{margin-left:auto;margin-right:auto}
- .sbAuthZuri{width:100%;max-width:340px;justify-self:end;margin:0 0 -30px;padding:0}
+ .sbAuthIntro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,47%);align-items:end;column-gap:4px}
+ .sbAuthIntroText{align-self:center;padding:8px 0 30px}
+ .sbAuth--hero .sbAuthTitle{font-size:46px!important;max-width:none}
+ .sbAuthLead{font-size:17px;margin-left:auto;margin-right:auto}
+ .sbAuthZuri{width:100%;max-width:330px;justify-self:end;margin:0 0 -34px}
  .sbAuth--hero .sbAuthCard{justify-self:stretch;max-width:none}
  .sbAuthCard{padding:32px}
  .sbAuth .sbAuthCardTitle{font-size:32px!important}
- .sbAuthFoot{flex-direction:column;justify-content:center;gap:4px;background:transparent;border:0;padding:20px 24px calc(20px + env(safe-area-inset-bottom,0px)) calc(88px + env(safe-area-inset-left,0px));min-height:96px}
+ .sbAuthFoot{flex-direction:column;justify-content:center;gap:2px;background:transparent;border:0;padding:16px 24px calc(16px + env(safe-area-inset-bottom,0px)) calc(88px + env(safe-area-inset-left,0px));min-height:88px}
  .sbAuthLegal{justify-content:center;order:1}
- .sbAuth .sbAuthCopy{order:2;border:0;padding:0;text-align:center}
- .sbAuthLegal{column-gap:14px}
- .sbAuthFootLink+.sbAuthFootLink::before{display:none}
+ .sbAuth .sbAuthCopy{order:2;border:0;padding:0;text-align:center;font-size:14px}
+ .sbAuthFootLink{font-size:14px;padding:0 8px}
+ .sbAuthFootLink+.sbAuthFootLink::before{margin:0 14px 0 -8px;height:16px}
 }
 @media(max-width:639px){
- .sbAuthTop{padding:24px 20px 0}
- .sbAuthLogo{width:56px;height:56px}
- .sbAuthBrand{gap:12px}
- .sbAuthBrandText strong{font-size:23px}
- .sbAuthBrandText span{font-size:14.5px}
- .sbAuthMain{padding:16px 20px 24px}
- .sbAuthIntro{grid-template-columns:minmax(0,1fr) minmax(0,44%)}
- .sbAuthIntroText{padding-bottom:22px}
- .sbAuthTitle{font-size:32px!important}
- .sbAuthLead{font-size:15px;margin-top:10px!important}
- .sbAuthZuri{max-width:220px;margin-bottom:-22px}
+ .sbAuthTop{padding:16px 16px 0}
+ .sbAuthLogo{width:50px;height:50px}
+ .sbAuthBrand{gap:10px}
+ .sbAuthBrandText{gap:2px}
+ .sbAuthBrandText strong{font-size:20px}
+ .sbAuthBrandText span{font-size:13.5px}
+ .sbAuthMain{padding:4px 16px 20px}
+ .sbAuthIntro{grid-template-columns:minmax(0,1fr) minmax(0,46%)}
+ .sbAuthIntroText{padding:6px 0 24px}
+ .sbAuth--hero .sbAuthTitle{font-size:32px!important}
+ .sbAuthLead{font-size:14.5px;margin-top:8px!important}
+ .sbAuthZuri{max-width:230px;margin-bottom:-26px}
  .sbAuthCard{padding:24px;border-radius:20px}
- .sbAuth .sbAuthCardTitle{font-size:30px!important}
+ .sbAuth .sbAuthCardTitle{font-size:28px!important}
  .sbAuthCardLead{font-size:15px}
- .sbAuthFoot{padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
- .sbAuth .sbAuthCopy{display:flex;align-items:center;justify-content:center;min-height:56px;padding-left:64px!important;text-align:left}
- .sbAuthFootLink{font-size:14px;padding:0 8px}
- .sbAuthFootLink+.sbAuthFootLink::before{margin:0 12px 0 -8px}
- .sbAuth .sbAuthCopy{font-size:13.5px}
- body.sbA11yFloating:has(.sbAuth)>#sbA11yBtn{left:calc(16px + env(safe-area-inset-left,0px))!important;bottom:calc(20px + env(safe-area-inset-bottom,0px))!important}
+ .sbAuthFoot{padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px))}
+ .sbAuthLegal{column-gap:4px}
+ .sbAuthFootLink+.sbAuthFootLink::before{display:none}
+ .sbAuthFootLink{padding:0 7px}
+ .sbAuth .sbAuthCopy{display:flex;align-items:center;justify-content:center;min-height:52px;padding-left:60px!important;text-align:left;font-size:13.5px}
+ body.sbA11yFloating:has(.sbAuth)>#sbA11yBtn{left:calc(16px + env(safe-area-inset-left,0px))!important;bottom:calc(16px + env(safe-area-inset-bottom,0px))!important}
 }
-@media(max-width:389px){.sbAuth .sbAuthCardTitle{font-size:27px!important}.sbAuthTitle{font-size:30px!important}}
+@media(max-width:389px){.sbAuth--hero .sbAuthTitle{font-size:29px!important}.sbAuth .sbAuthCardTitle{font-size:26px!important}.sbAuthBrandText strong{font-size:19px}}
 @media(max-width:339px){.sbAuthZuri{display:none}.sbAuthIntro{grid-template-columns:1fr}.sbAuthIntroText{padding-bottom:16px}}
 @media(prefers-reduced-motion:reduce){.sbAuthBtn,.sbAuth .sbAuthInput{transition:none}}
 html.a11y-contrast .sbAuth .sbAuthInput{background:#000!important;color:#fff!important;border:2px solid #fff!important}
