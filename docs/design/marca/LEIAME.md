@@ -41,6 +41,8 @@ O ícone oficial foi aprovado pelo proprietário e a prancha comparativa foi apr
 | Cabeçalho das páginas jurídicas públicas (`.pubLegalLogo`) | `marca-zuri-*` (`sizes="40px"`) |
 | Cabeçalho da autenticação: login e páginas de Regras, Termos e Privacidade no fluxo de entrada (`AUTH_BRAND_ICON`) | `marca-zuri-*` (`sizes="94px"`) |
 
+Nos cabeçalhos da autenticação, o recipiente (`.logo.authBrandLogo`) não tem fundo, borda nem sombra, como na landing (`.pubLogo`). O ícone já traz fundo e cantos próprios. Tamanho e posição são os mesmos de antes.
+
 ## O que continua com o ícone anterior
 
 - **Área interna:** barra lateral, rodapé interno e tela de carregamento continuam com `SCHOOL_ICON` (`/icon-192.png`). Ficam para a Etapa 10.
