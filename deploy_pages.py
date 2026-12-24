@@ -62,6 +62,15 @@ ASSETS = [
     ("/icon-192.png", (ROOT/"pwa/icon-192.png").read_bytes(), "image/png"),
     ("/icon-512.png", (ROOT/"pwa/icon-512.png").read_bytes(), "image/png"),
     ("/icon-maskable-512.png", (ROOT/"pwa/icon-maskable-512.png").read_bytes(), "image/png"),
+    # Etapa 09.6 (PR A): ícone oficial novo — favicon, cabeçalho da landing, da
+    # autenticação e das páginas jurídicas. Os icon-* acima seguem no manifesto (Etapa 12).
+    ("/favicon.ico", (ROOT/"pwa/favicon.ico").read_bytes(), "image/x-icon"),
+    ("/favicon-16.png", (ROOT/"pwa/favicon-16.png").read_bytes(), "image/png"),
+    ("/favicon-32.png", (ROOT/"pwa/favicon-32.png").read_bytes(), "image/png"),
+    ("/favicon-48.png", (ROOT/"pwa/favicon-48.png").read_bytes(), "image/png"),
+    ("/marca-zuri-64.png", (ROOT/"pwa/marca-zuri-64.png").read_bytes(), "image/png"),
+    ("/marca-zuri-128.png", (ROOT/"pwa/marca-zuri-128.png").read_bytes(), "image/png"),
+    ("/marca-zuri-256.png", (ROOT/"pwa/marca-zuri-256.png").read_bytes(), "image/png"),
     ("/avatar-professor.webp", (ROOT/"pwa/avatar-professor.webp").read_bytes(), "image/webp"),
     ("/avatar-aluno.webp", (ROOT/"pwa/avatar-aluno.webp").read_bytes(), "image/webp"),
     ("/og-capa.jpg", (ROOT/"pwa/og-capa.jpg").read_bytes(), "image/jpeg"),  # capa antiga: mantida para compartilhamentos já feitos
@@ -94,7 +103,7 @@ ASSETS = [
 ]
 if CHECK_ONLY:
     _sources = [ROOT / "index.html", ROOT / "_headers"] + [
-        ROOT / ("pwa" + path if path in {"/manifest.json", "/sw.js"} or path.startswith(("/icon-", "/avatar-", "/og-", "/zuri-")) else "kids-assets" + path if path.startswith(("/abertura-", "/nivel-", "/logo-", "/sb-")) else path.lstrip("/"))
+        ROOT / ("pwa" + path if path in {"/manifest.json", "/sw.js"} or path.startswith(("/icon-", "/avatar-", "/og-", "/zuri-", "/favicon", "/marca-")) else "kids-assets" + path if path.startswith(("/abertura-", "/nivel-", "/logo-", "/sb-")) else path.lstrip("/"))
         for path, _data, _ctype in ASSETS[4:]
     ]
     _missing = [str(p.relative_to(ROOT)) for p in _sources if not p.is_file()]
