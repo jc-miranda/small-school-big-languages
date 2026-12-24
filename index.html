@@ -1767,6 +1767,25 @@ function authLegalLinksHTML(){
   +'<button type="button" class="linkBtn rulesLink" onclick="openLegalDoc(\'privacidade\')">Política de Privacidade</button>'
   +'<button type="button" class="linkBtn rulesLink" onclick="if(window.sbOpenCookies)sbOpenCookies()">Cookies</button></nav>';
 }
+/* ---------- Etapa 09.6 (PR D): links de convite e de recuperação ----------
+   O endereço é lido antes de o cliente do Supabase processá-lo. Serve só para
+   escolher a tela e nunca libera nada: quem decide se a sessão é normal é o
+   próprio token emitido pelo servidor (sbContextoSessao). Um erro no link
+   (inválido, expirado ou já usado) sai do endereço sem ser registrado. */
+var sbLinkCtx=(function(){
+ var r={tipo:null,temToken:false,erro:false,vinculado:false};
+ try{
+  var h=String(location.hash||"").replace(/^#/,"");if(!h)return r;
+  var q=new URLSearchParams(h),t=q.get("type");
+  r.tipo=(t==="recovery"||t==="invite")?t:null;
+  r.temToken=!!q.get("access_token");
+  if(q.get("error")||q.get("error_code")||q.get("error_description")){
+   r.erro=true;
+   history.replaceState(history.state,"",location.pathname+location.search);
+  }
+ }catch(e){}
+ return r;
+})();
 var sb=null;
 function makeClient(remember){
  if(!window.supabase||!window.supabase.createClient)return null;
@@ -1848,6 +1867,7 @@ function currentRoleLabel(){
 }
 function updateStoredTokens(session){
  if(!session||!session.user||!session.refresh_token)return;
+ if(sbContextoSessao(session)!=="normal")return; /* PR D: sessão de link não vira conta lembrada */
  if(!accountById(session.user.id))return;
  upsertRememberedAccount({id:session.user.id,email:session.user.email,
   access_token:session.access_token,refresh_token:session.refresh_token,
@@ -1959,6 +1979,7 @@ function resetAccountState(user){
  if(typeof examDraft!=="undefined"){examFormOpen=false;examDraft=null;examOpenId=null;examConfirmId=null;examError="";examAnswerDrafts={};examGradeDrafts={}}
  stopNotifications();notifList=[];notifOpen=false;notifMarkingAll=false;notifClearedAt=0;
  enteredFor=user?user.id:null;
+ sbSenhaCtx=null;sbSenhaSid=null;sbSenhaOp++;
  sbAalInvalidar();sbAalState=null;
 }
 async function signOutLocalAndReset(screen){
@@ -2398,7 +2419,7 @@ var SB_AAL_MSG="Não foi possível concluir a verificação de segurança. Tente
    nível do token). Outra sessão, mesmo da mesma pessoa, precisa de nova
    verificação. Os dados do token servem só para comparar sessões; quem
    autoriza de fato é o servidor. */
-function sbAppLiberado(){return !!(me&&me.id&&sbAalOkFor===me.id&&sbAalSid)}
+function sbAppLiberado(){return !!(me&&me.id&&sbAalOkFor===me.id&&sbAalSid&&!sbSenhaCtx)}
 function sbTokenInfo(session){
  try{
   var t=session&&session.access_token;if(!t)return null;
@@ -2406,6 +2427,45 @@ function sbTokenInfo(session){
   return {uid:pl.sub||null,sid:pl.session_id||null,aal:pl.aal||null};
  }catch(e){return null}
 }
+/* PR D: contexto da sessão, a partir do método de autenticação gravado pelo
+   servidor no token ("amr").
+   - "normal": só métodos de entrada normal (senha e, se houver, o código do 2FA).
+   - "recovery" / "invite": sessão temporária criada por link. Nunca libera a
+     área interna, nem depois do código do 2FA (o método do link continua no
+     token, inclusive depois de recarregar a página ou renovar o token).
+   - "indeterminado": qualquer outro caso; a entrada é bloqueada.
+   A dica guardada nesta aba (link processado para esta sessão) só serve para
+   escolher a tela quando o token não diz o método; nunca libera. */
+var sbSenhaCtx=null,sbSenhaSid=null,sbSenhaOp=0,sbSenhaOk=null,sbSenhaEncerrando=false,sbSenhaPendente=null,sbLinkErro=null,sbLinkFluxo=false;
+var SB_SENHA_KEY="sb-senha-link-v1",SB_AMR_NORMAL={password:1,totp:1};
+function sbAmr(session){
+ try{
+  var t=session&&session.access_token;if(!t)return null;
+  var pl=JSON.parse(atob(String(t).split(".")[1].replace(/-/g,"+").replace(/_/g,"/")));
+  if(!Array.isArray(pl.amr))return null;
+  return pl.amr.map(function(a){return String(a&&typeof a==="object"?a.method:a)});
+ }catch(e){return null}
+}
+function sbSenhaDica(sid){
+ try{var d=JSON.parse(sessionStorage.getItem(SB_SENHA_KEY)||"null");if(d&&sid&&d.sid===sid&&(d.tipo==="recovery"||d.tipo==="invite"))return d.tipo}catch(e){}
+ return null;
+}
+function sbSenhaGuardarDica(sid,tipo){try{if(sid)sessionStorage.setItem(SB_SENHA_KEY,JSON.stringify({sid:sid,tipo:tipo}))}catch(e){}}
+function sbContextoSessao(session){
+ var tk=sbTokenInfo(session);if(!tk||!tk.sid)return "indeterminado";
+ var m=sbAmr(session)||[];
+ if(m.indexOf("recovery")>=0)return "recovery";
+ if(m.indexOf("invite")>=0)return "invite";
+ if(m.length&&m.every(function(x){return SB_AMR_NORMAL[x]===1}))return "normal";
+ return sbSenhaDica(tk.sid)||"indeterminado";
+}
+function sbSenhaEntrar(ctx,sid){
+ if(sbSenhaSid!==sid)sbSenhaOp++;
+ sbSenhaCtx=ctx;sbSenhaSid=sid;sbSenhaOk=null;sbLinkErro=null;sbLinkFluxo=false;
+ authScreen="setpassword";
+ sbSenhaGuardarDica(sid,ctx);
+}
+function sbSenhaLimpar(){sbSenhaCtx=null;sbSenhaSid=null;sbSenhaOp++;try{sessionStorage.removeItem(SB_SENHA_KEY)}catch(e){}}
 /* Retira a liberação: nada protegido volta a carregar e o tempo real é
    encerrado até uma nova verificação. Devolve o novo número da verificação. */
 function sbAalInvalidar(){
@@ -2577,23 +2637,105 @@ async function doForgot(ev){
   sbAuthShowError(sbAuthErrorText(err,SB_AUTH_MSG.servico));
  }
 }
+/* ---------- PR D: criar (convite) ou redefinir (recuperação) a senha ----------
+   A sessão do link é temporária: nunca libera a área interna. Depois de salvar,
+   a sessão do link termina e a pessoa entra de novo no login (com 2FA, o código
+   é pedido de novo). Na recuperação, pede ao servidor o encerramento de todas
+   as sessões da conta (signOut global); os tokens de acesso já emitidos podem
+   continuar válidos até expirarem. */
+function sbSenhaErroTexto(err){
+ var code=String((err&&err.code)||"").toLowerCase(),m=String((err&&err.message)||"").toLowerCase();
+ if(code==="same_password"||m.indexOf("different from the old")>=0)return "A nova senha precisa ser diferente da anterior.";
+ if(code==="weak_password"||(err&&err.name==="AuthWeakPasswordError"))return "Esta senha não foi aceita. Escolha uma senha mais longa ou diferente.";
+ if(code==="insufficient_aal")return SB_AAL_MSG;
+ return null;
+}
+function sbSenhaSessaoInvalida(err){
+ var code=String((err&&err.code)||"").toLowerCase(),st=(err&&typeof err.status==="number")?err.status:0;
+ if(code==="insufficient_aal")return false;
+ return code==="session_not_found"||code==="session_expired"||code==="refresh_token_not_found"||code==="bad_jwt"||code==="user_not_found"||(err&&err.name==="AuthSessionMissingError")||st===401||st===403;
+}
+async function sbSenhaEncerrarLocal(){try{if(sb)await sb.auth.signOut({scope:"local"})}catch(e){}}
+/* Resposta de um salvamento que deixou de valer (sessão trocada em outra aba,
+   por exemplo): solta as travas e reavalia a sessão atual pela verificação de
+   sempre. Se a saída foi pela própria tela ("Voltar ao login"), ela cuida do resto. */
+async function sbSenhaRetomar(){
+ busy=false;
+ if(sbSenhaEncerrando)return; /* "Voltar ao login" em andamento: as travas são dela */
+ authFlowBusy=false;
+ var se=null;try{var g=await sb.auth.getSession();se=g.data&&g.data.session}catch(e){}
+ if(se&&se.user){me=se.user;enterApp(false)}else{resetAccountState(null);authScreen=rememberedAccounts().length?"accounts":"login";render()}
+}
 async function doSetPassword(ev){
- ev.preventDefault();if(busy)return;
+ ev.preventDefault();if(busy||!sbSenhaCtx||!sb)return;
  sbAuthResetFeedback();
  var pw=document.getElementById("new-password").value,pw2=document.getElementById("new-password2").value;
  if(pw.length<10){sbFieldError("new-password","A senha precisa ter pelo menos 10 caracteres.");return}
  if(pw!==pw2){sbFieldError("new-password2","As senhas não conferem. Digite a mesma senha nos dois campos.");return}
- busy=true;render();
- try{
-  authFlowBusy=true;
-  var r=await sb.auth.updateUser({password:pw});
-  if(r.error)throw r.error;
-  authScreen="login";
-  try{history.replaceState(null,"",location.pathname)}catch(e){}
-  await enterApp(true);
-  authFlowBusy=false;
-  toast("Senha criada.");
- }catch(err){authFlowBusy=false;busy=false;render();sbAuthShowError(sbAuthErrorText(err,"Não consegui salvar a senha. Abra o link do e-mail de novo."))}
+ var ctx=sbSenhaCtx,sid=sbSenhaSid,op=++sbSenhaOp;
+ busy=true;authFlowBusy=true;render();
+ var r;
+ sbSenhaPendente=sb.auth.updateUser({password:pw});
+ try{r=await sbSenhaPendente}catch(e){r={error:e}}
+ sbSenhaPendente=null;pw=pw2="";
+ /* Saiu da tela ("Voltar ao login") ou a sessão mudou durante o envio: a
+    resposta não mexe mais na tela. */
+ if(op!==sbSenhaOp){sbSenhaRetomar();return}
+ if(!r||r.error){
+  var err=(r&&r.error)||new Error("sem resposta");
+  if(sbSenhaSessaoInvalida(err)){
+   sbSenhaEncerrando=true;await sbSenhaEncerrarLocal();sbSenhaEncerrando=false;
+   if(op!==sbSenhaOp){sbSenhaRetomar();return}
+   sbSenhaLimpar();resetAccountState(null);sbLinkErro={tipo:ctx};
+   busy=false;authFlowBusy=false;authScreen="linkinvalido";render();return;
+  }
+  busy=false;authFlowBusy=false;render();
+  sbAuthShowError(sbSenhaErroTexto(err)||sbAuthErrorText(err,"Não foi possível salvar a senha agora. Tente novamente."));
+  return;
+ }
+ /* Senha salva. Só encerra a sessão se ela ainda for a mesma do link (outra
+    aba pode ter trocado a sessão; nunca encerra a sessão de outra entrada). */
+ var cur=null;try{var gs=await sb.auth.getSession();cur=gs.data&&gs.data.session}catch(e){}
+ if(op!==sbSenhaOp){sbSenhaRetomar();return}
+ var tk=sbTokenInfo(cur);
+ if(!tk||tk.sid!==sid){sbSenhaLimpar();busy=false;authFlowBusy=false;if(cur&&cur.user){me=cur.user;enterApp(false)}else{resetAccountState(null);showAuth("login")}return}
+ var encerrado=false;
+ sbSenhaEncerrando=true;
+ if(ctx==="recovery"){
+  try{var so=await sb.auth.signOut({scope:"global"});encerrado=!(so&&so.error)}catch(e){encerrado=false}
+ }
+ /* Convite, ou encerramento global não confirmado: termina a sessão do link neste aparelho. */
+ if(ctx!=="recovery"||!encerrado)await sbSenhaEncerrarLocal();
+ sbSenhaEncerrando=false;
+ if(op!==sbSenhaOp){sbSenhaRetomar();return}
+ sbSenhaLimpar();resetAccountState(null);
+ try{sessionStorage.removeItem("ssbe-audit-login")}catch(e){}
+ sbSenhaOk={tipo:ctx,parcial:ctx==="recovery"&&!encerrado};
+ busy=false;authFlowBusy=false;loading=false;authScreen="senhaok";render();
+ setTimeout(function(){var h=document.getElementById("sb-auth-title");if(h)h.focus()},30);
+}
+/* "Voltar ao login" na tela de senha: termina a sessão do link neste aparelho.
+   Uma resposta ainda pendente do salvamento é ignorada na tela. */
+async function sbSenhaVoltar(){
+ sbSenhaLimpar();sbSenhaOk=null;busy=false;
+ authFlowBusy=true;sbSenhaEncerrando=true;
+ resetAccountState(null);authScreen=rememberedAccounts().length?"accounts":"login";render();
+ /* Um salvamento ainda pendente regrava a sessão do link quando termina:
+    espera ele terminar e só então encerra a sessão neste aparelho. */
+ if(sbSenhaPendente){try{await sbSenhaPendente}catch(e){}}
+ await sbSenhaEncerrarLocal();
+ sbSenhaEncerrando=false;authFlowBusy=false;
+}
+function sbSenhaIrLogin(){sbSenhaOk=null;showAuth("login")}
+/* Link inválido: "Solicitar novo link" abre a recuperação; "Voltar ao login"
+   retoma uma sessão anterior que já existia neste aparelho (passando pela
+   verificação de sempre) ou abre o login. */
+function sbLinkNovo(){sbLinkErro=null;sbLinkFluxo=true;sbAuthGoForgot()}
+async function sbLinkVoltar(){
+ sbLinkErro=null;sbLinkFluxo=false;
+ var session=null;try{if(sb){var g=await sb.auth.getSession();session=g.data&&g.data.session}}catch(e){}
+ if(session&&session.user){me=session.user;enteredFor=me.id;authScreen="login";enterApp(false);return}
+ showAuth("login");
 }
 async function logout(){
  profileMenuOpen=null;accountSwitcherOpen=false;forgettingAccountId=null;forgetAfterLogin=false;
@@ -2642,6 +2784,13 @@ async function enterApp(freshLogin){
   if(!me){loading=false;render();return}
   var tk=sbTokenInfo(s.data&&s.data.session);
   if(!tk||tk.uid!==me.id||!tk.sid||(v.nivel&&tk.aal!==v.nivel)){sbAalState="erro";loading=false;busy=false;render();return}
+  /* PR D: link processado nesta carga da página fica associado a esta sessão
+     (só para escolher a tela; o token decide primeiro). */
+  if(sbLinkCtx.temToken&&sbLinkCtx.tipo&&!sbLinkCtx.vinculado){sbLinkCtx.vinculado=true;if(sbContextoSessao(s.data&&s.data.session)!=="normal")sbSenhaGuardarDica(tk.sid,sbLinkCtx.tipo)}
+  var ctxS=sbContextoSessao(s.data&&s.data.session);
+  if(ctxS==="recovery"||ctxS==="invite"){sbSenhaEntrar(ctxS,tk.sid);loading=false;busy=false;render();return}
+  if(ctxS!=="normal"){sbAalState="erro";loading=false;busy=false;render();return}
+  sbSenhaCtx=null;sbSenhaSid=null;sbLinkErro=null;sbLinkFluxo=false;
   sbAalOkFor=me.id;sbAalSid=tk.sid;sbAalNivel=tk.aal;sbAalState=null;
   if(authScreen==="mfa")authScreen="login"; /* verificação concluída: a tela do código não é mais necessária */
   enteredFor=me.id;
@@ -4526,7 +4675,7 @@ function sbAuthErrorText(err,fallback){
  if(code==="invalid_credentials"||m.indexOf("invalid login credentials")>=0)return SB_AUTH_MSG.credenciais;
  if(m.indexOf("captcha")>=0)return "A verificação de segurança não passou. Complete a verificação na tela e tente de novo.";
  if(m.indexOf("email not confirmed")>=0)return "Seu e-mail ainda não foi confirmado. Abra o convite que você recebeu e confirme o acesso.";
- if(m.indexOf("password")>=0&&(m.indexOf("weak")>=0||m.indexOf("short")>=0||m.indexOf("least")>=0))return "A senha é muito curta ou fraca. Use pelo menos 10 caracteres, com letras e números.";
+ if(m.indexOf("password")>=0&&(m.indexOf("weak")>=0||m.indexOf("short")>=0||m.indexOf("least")>=0))return "Esta senha não foi aceita. Escolha uma senha mais longa ou diferente.";
  if(m.indexOf("invalid totp")>=0||m.indexOf("invalid code")>=0||m.indexOf("verification")>=0)return "Código de verificação incorreto ou vencido. Digite o código atual do aplicativo autenticador.";
  /* Servidor indisponível (5xx) ou falha de rede com o aparelho on-line: não é falta de internet. */
  if(st>=500||(err&&err.name==="AuthRetryableFetchError")||/failed to fetch|networkerror|network request failed|load failed/.test(m))return SB_AUTH_MSG.servico;
@@ -4574,7 +4723,7 @@ function sbAuthResetFeedback(){
  var b=document.getElementById("auth-error");if(b){b.classList.remove("show");b.textContent=""}
 }
 function sbAuthGoForgot(){sbForgotSent=false;sbForgotInvalidate();showAuth("forgot")}
-function sbAuthBackToLogin(){sbForgotSent=false;sbForgotInvalidate();showAuth("login")}
+function sbAuthBackToLogin(){sbForgotSent=false;sbForgotInvalidate();if(sbLinkFluxo){sbLinkVoltar();return}showAuth("login")}
 /* Aviso de conexão: aparece/some com os eventos do navegador, sem redesenhar a tela. */
 function sbAuthSyncOffline(){
  var el=document.getElementById("sb-auth-offline");if(!el)return;
@@ -4627,7 +4776,7 @@ function sbAuthErrorHTML(){return '<div class="errorBox authError" id="auth-erro
 function sbAuthNoticesHTML(){
  return sbAuthMsgHTML("warning",SB_AUTH_MSG.conexao,' id="sb-auth-offline" role="status"'+(sbAuthOffline()?"":" hidden"))
   +((sbAuthNotice&&(authScreen==="login"||authScreen==="accounts"||!authScreen))?sbAuthMsgHTML(sbAuthNotice.kind,esc(sbAuthNotice.text),' role="status"'):"")
-  +(pendingMeetingId&&authScreen!=="setpassword"?'<div class="notice">Você abriu o link de uma reunião. Entre para ir direto à sala.</div>':"")
+  +(pendingMeetingId&&["setpassword","linkinvalido","senhaok"].indexOf(authScreen)<0?'<div class="notice">Você abriu o link de uma reunião. Entre para ir direto à sala.</div>':"")
   +((authScreen==="login"||authScreen==="accounts"||!authScreen)?missionLoginNoticeHTML():"");
 }
 function sbAuthHeadHTML(level,title,lead){
@@ -4684,6 +4833,8 @@ function authHTML(){
  if(authScreen==="matricula")return enrollmentHTML();
  if(authScreen==="regras")return rulesAuthHTML();
  if(authScreen==="termos"||authScreen==="privacidade")return legalAuthHTML(authScreen);
+ /* PR D: telas do link só existem com o estado delas (ex.: voltar no histórico cai no login). */
+ if((authScreen==="setpassword"&&!sbSenhaCtx)||(authScreen==="linkinvalido"&&!sbLinkErro)||(authScreen==="senhaok"&&!sbSenhaOk))authScreen=rememberedAccounts().length?"accounts":"login";
  var hasAcc=rememberedAccounts().length>0;
  if(authScreen==="accounts"&&hasAcc){
   /* Temporário até o PR 4a: contas lembradas neste aparelho. */
@@ -4735,13 +4886,34 @@ function authHTML(){
    +sbAuthSubmitHTML("Confirmar e entrar","Conferindo…",false,"")
    +'<div class="sbAuthLinks">'+sbAuthLinkHTML("logout()","Cancelar e sair")+"</div></form></section>");
  }
- if(authScreen==="setpassword"){
+ /* PR D: telas do link de convite ou de recuperação (mesmo cartão das telas auxiliares). */
+ if(authScreen==="setpassword"&&sbSenhaCtx){
+  var conv=sbSenhaCtx==="invite";
   return sbAuthShell("card",'<section class="sbAuthCard" aria-labelledby="sb-auth-title">'+sbAuthNoticesHTML()
-   +'<form onsubmit="doSetPassword(event)" novalidate>'+sbAuthHeadHTML("h1","Crie sua senha","Crie a senha que vai usar para entrar.")
+   +'<form onsubmit="doSetPassword(event)" novalidate>'+sbAuthHeadHTML("h1",conv?"Crie sua senha":"Redefina sua senha",conv?"Escolha uma senha para acessar sua conta na SB Idiomas.":"Escolha uma nova senha para voltar a acessar sua conta.")
    +sbAuthErrorHTML()
    +sbAuthField({id:"new-password",label:"Nova senha",type:"password",icon:"lock",autocomplete:"new-password",placeholder:"Pelo menos 10 caracteres"})
-   +sbAuthField({id:"new-password2",label:"Repita a nova senha",type:"password",icon:"lock",autocomplete:"new-password",placeholder:"A mesma senha de novo"})
-   +sbAuthSubmitHTML("Salvar senha e entrar","Salvando…",false,"")+"</form></section>");
+   +sbAuthField({id:"new-password2",label:"Confirmar senha",type:"password",icon:"lock",autocomplete:"new-password",placeholder:"Digite a mesma senha"})
+   +sbAuthSubmitHTML(conv?"Criar minha senha":"Redefinir minha senha","Salvando…",false,"")
+   +'<div class="sbAuthLinks">'+sbAuthLinkHTML("sbSenhaVoltar()","Voltar ao login","back")+"</div></form></section>");
+ }
+ if(authScreen==="linkinvalido"&&sbLinkErro){
+  var ci=sbLinkErro.tipo==="invite";
+  return sbAuthShell("card",'<section class="sbAuthCard" aria-labelledby="sb-auth-title">'+sbAuthNoticesHTML()
+   +sbAuthHeadHTML("h1","Link inválido ou expirado",ci?"Não foi possível continuar com este convite. Peça um novo convite à escola.":"Não foi possível continuar com este link. Solicite um novo link para recuperar sua senha.")
+   +(ci?"":'<button type="button" class="sbAuthBtn" onclick="sbLinkNovo()"><span class="sbAuthBtnLabel">Solicitar novo link</span></button>')
+   +(sbLinkErro.tipo?"":'<p class="sbAuthNote">Recebeu um convite da escola? Peça um novo convite à escola.</p>')
+   +'<div class="sbAuthLinks">'+sbAuthLinkHTML("sbLinkVoltar()","Voltar ao login","back")+"</div></section>");
+ }
+ if(authScreen==="senhaok"&&sbSenhaOk){
+  var cv=sbSenhaOk.tipo==="invite";
+  return sbAuthShell("card",'<section class="sbAuthCard" aria-labelledby="sb-auth-title">'+sbAuthNoticesHTML()
+   +'<div class="sbAuthDone" role="status"><span class="sbAuthDoneIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">'+SB_AUTH_MSG_IC.success+'</svg></span>'
+   +'<h1 class="sbAuthCardTitle" id="sb-auth-title" tabindex="-1">'+(cv?"Senha criada!":"Senha redefinida!")+"</h1>"
+   +'<p class="sbAuthCardLead">'+(cv?"Sua senha foi criada com sucesso. Entre na sua conta para começar sua jornada com a SB Idiomas.":"Sua senha foi alterada com sucesso. Entre novamente para continuar sua jornada com a SB Idiomas.")+"</p></div>"
+   +(sbSenhaOk.parcial?sbAuthMsgHTML("warning","Não foi possível confirmar o encerramento das outras sessões da conta.",' role="status" style="margin-top:16px"'):"")
+   +'<button type="button" class="sbAuthBtn" onclick="sbSenhaIrLogin()"><span class="sbAuthBtnLabel">Ir para o login</span></button>'
+   +"</section>");
  }
  /* Login. "Lembrar minhas contas" continua até o PR 4a (temporário). */
  var rememberOn=(loginDraftRemember!==null)?loginDraftRemember:rememberPref;
@@ -5670,7 +5842,7 @@ var sbAuthPreview=false,sbHistoryReady=false,sbHistoryApplying=false,sbLastRoute
 function sbRouteMode(){
  if(loading)return "";
  if(!me||sbAuthPreview)return "auth";
- if(["setpassword","mfa","reauth","matricula","termos","privacidade","regras"].indexOf(authScreen)>=0)return "auth";
+ if(["setpassword","mfa","reauth","matricula","termos","privacidade","regras","linkinvalido","senhaok"].indexOf(authScreen)>=0)return "auth";
  return "app";
 }
 function sbRouteSnapshot(){
@@ -5785,7 +5957,7 @@ function render(){
  var app=document.getElementById("app");
  if(loading){app.innerHTML='<main><div class="authWrap"><div style="text-align:center;color:var(--ink)"><div class="logo" style="width:84px;height:84px;margin:0 auto;border-radius:22px;overflow:hidden">'+SCHOOL_ICON+'</div><h2 style="color:var(--ink);margin-top:18px">Small School, Big Languages</h2><p class="muted">Carregando sua escola…</p></div></div></main>';return}
  if(!me||sbAuthPreview){app.innerHTML='<main>'+authHTML()+'</main>'+forgetConfirmHTML();mountTurnstileWidgets();sbSyncHistory();return}
- if(authScreen==="setpassword"||authScreen==="mfa"||authScreen==="reauth"||authScreen==="matricula"||authScreen==="termos"||authScreen==="privacidade"||authScreen==="regras"){app.innerHTML='<main>'+authHTML()+'</main>'+forgetConfirmHTML();mountTurnstileWidgets();sbSyncHistory();return}
+ if(authScreen==="setpassword"||authScreen==="mfa"||authScreen==="reauth"||authScreen==="matricula"||authScreen==="termos"||authScreen==="privacidade"||authScreen==="regras"||authScreen==="linkinvalido"||authScreen==="senhaok"){app.innerHTML='<main>'+authHTML()+'</main>'+forgetConfirmHTML();mountTurnstileWidgets();sbSyncHistory();return}
  if(!sbAppLiberado()){app.innerHTML='<main>'+sbAuthGateHTML()+'</main>';return}
  normalizeSelClass();
  if(view==="oral"&&selClass&&isTeacher(selClass))view="dashboard";
@@ -10025,24 +10197,39 @@ function bindAuthListener(){
     else if(!authFlowBusy)render();
    }
   }
+  /* PR D: em modo senha, outra sessão (outra aba, troca de conta) ou saída
+     encerra o modo; a nova sessão passa de novo pela verificação. */
+  if(sbSenhaCtx&&!sbSenhaEncerrando){
+   var tkS=session?sbTokenInfo(session):null;
+   if(!tkS||tkS.sid!==sbSenhaSid){
+    sbSenhaCtx=null;sbSenhaSid=null;sbSenhaOp++;busy=false;
+    if(session&&session.user&&!authFlowBusy){setTimeout(function(){enterApp(false)},0)}
+   }
+  }
   /* 2FA concluído fora do fluxo de login (por exemplo, no desbloqueio por
      inatividade): refaz a verificação para liberar, sem pedir o código de novo. */
   if(event==="MFA_CHALLENGE_VERIFIED"&&!sbAalOkFor&&!authFlowBusy&&session&&session.user&&me&&me.id===session.user.id){setTimeout(function(){enterApp(false)},0)}
   /* Refresh token rotaciona: mantém a sessão guardada da conta sempre atual. */
   if(event==="TOKEN_REFRESHED"&&session){updateStoredTokens(session);return}
   if(authFlowBusy)return;
-  if(event==="PASSWORD_RECOVERY"||(session&&/type=(invite|recovery)/.test(location.hash))){
-   me=session?session.user:me;authScreen="setpassword";loading=false;render();return;
+  /* PR D: o evento de recuperação só marca a sessão como de link (dica nesta
+     aba) e passa pela verificação; não abre tela nem libera nada sozinho. */
+  if(event==="PASSWORD_RECOVERY"){
+   var tkR=session?sbTokenInfo(session):null;
+   if(tkR&&tkR.sid&&sbContextoSessao(session)!=="normal")sbSenhaGuardarDica(tkR.sid,"recovery");
+   if(session&&session.user&&!(sbSenhaCtx&&tkR&&sbSenhaSid===tkR.sid)){me=session.user;setTimeout(function(){enterApp(false)},0)}
+   return;
   }
   if(event==="SIGNED_OUT"){
    /* PR C: saída que não veio da própria pessoa (as saídas manuais passam com
       authFlowBusy e não chegam aqui): avisa no login que a sessão expirou. */
    if(me&&me.id)sbAuthNotice={kind:"warning",text:SB_AUTH_MSG.sessao};
+   if(sbSenhaCtx)sbSenhaLimpar();
    resetAccountState(null);loading=false;
    authScreen=rememberedAccounts().length?"accounts":"login";
    render();return;
   }
-  if(session&&session.user&&enteredFor!==session.user.id&&authScreen!=="mfa"&&authScreen!=="setpassword"&&authScreen!=="reauth"){
+  if(session&&session.user&&enteredFor!==session.user.id&&authScreen!=="mfa"&&authScreen!=="setpassword"&&authScreen!=="reauth"&&authScreen!=="linkinvalido"&&authScreen!=="senhaok"){
    /* Conta diferente da que estava aberta: limpa perfil/foto em memória
       antes de carregar a nova, para nunca mostrar a foto da anterior. */
    resetAccountState(session.user);
@@ -10059,12 +10246,14 @@ async function init(){
  }
  bindAuthListener();
  try{
-  var hashType=(location.hash.match(/type=([a-z]+)/)||[])[1];
+  /* PR D: link inválido, expirado ou já usado: tela própria. Uma sessão que já
+     existia neste aparelho continua guardada e só é retomada em "Voltar ao login". */
+  if(sbLinkCtx.erro){sbLinkErro={tipo:sbLinkCtx.tipo};authScreen="linkinvalido";loading=false;render();return}
   var s=await sb.auth.getSession();
   var session=s.data&&s.data.session;
   if(session&&session.user){
    me=session.user;
-   if(hashType==="invite"||hashType==="recovery"){authScreen="setpassword";loading=false;render();return}
+   /* Convite ou recuperação: quem decide a tela é o enterApp (pelo token). */
    enteredFor=me.id;
    await loadMfaFactors();
    await enterApp(false);
