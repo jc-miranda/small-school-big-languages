@@ -1747,7 +1747,7 @@ function legalAcceptHTML(){
   +'<span><label for="legal-accept">Li e concordo com os</label> '
   +'<button type="button" class="legalInlineLink" onclick="openLegalDoc(\'termos\')">Termos de Uso</button> '
   +'<label for="legal-accept">e a</label> '
-  +'<button type="button" class="legalInlineLink" onclick="openLegalDoc(\'privacidade\')">Política de Privacidade</button>.'
+  +'<span class="legalSemQuebra"><button type="button" class="legalInlineLink" onclick="openLegalDoc(\'privacidade\')">Política de Privacidade</button>.</span>'
   +'<span class="legalAcceptHint" id="legal-accept-hint">Marque a caixinha para liberar a entrada. Guardamos neste aparelho só o necessário para manter você conectado com segurança.</span></span></div>';
 }
 /* Dois caminhos da entrada, grandes e claros no topo do cartão:
@@ -4836,8 +4836,27 @@ function sbAuthBrandHTML(){
  return '<div class="sbAuthBrand"><span class="sbAuthLogo">'+AUTH_BRAND_ICON+'</span>'
   +'<span class="sbAuthBrandText"><strong>Small School,<br>Big Languages</strong><span>SB Idiomas · Escola online</span></span></div>';
 }
+/* Separadores do rodapé: o link que abre uma linha nova (rodapé quebrado em
+   telas estreitas ou com zoom) não mostra o separador da esquerda. Só
+   apresentação: o separador é posicionado sem ocupar espaço próprio, então
+   escondê-lo não muda a quebra das linhas. */
+function sbAuthFootSeps(){
+ var navs=document.querySelectorAll(".sbAuthLegal");
+ for(var i=0;i<navs.length;i++){
+  var prev=null,kids=navs[i].children;
+  for(var j=0;j<kids.length;j++){var t=kids[j].offsetTop;kids[j].classList.toggle("sbFootInicioLinha",prev!==null&&t>prev+4);prev=t}
+ }
+}
+var sbAuthFootSepsBound=false;
+function sbAuthFootSepsAgendar(){
+ setTimeout(sbAuthFootSeps,0);
+ if(sbAuthFootSepsBound)return;sbAuthFootSepsBound=true;
+ window.addEventListener("resize",function(){requestAnimationFrame(sbAuthFootSeps)});
+ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(sbAuthFootSeps);
+}
 function sbAuthFooterHTML(){
  var y=new Date().getFullYear();
+ sbAuthFootSepsAgendar();
  return '<footer class="sbAuthFoot">'
   +'<p class="sbAuthCopy">© '+y+' SB Idiomas. Todos os direitos reservados.</p>'
   +'<nav class="sbAuthLegal" aria-label="Documentos da escola">'
@@ -12646,6 +12665,19 @@ html.a11y-motion .sbAuthSpinner{animation:none;border-color:#fff;border-right-co
 .sbAuthInicio:hover{color:#45158A!important;background:rgba(105,36,217,.06)}
 .sbAuthInicioSeta{font-size:18px;line-height:1}
 .sbAuthInicioTxt{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+/* "Política de Privacidade." nunca deixa o ponto final sozinho na linha */
+.legalSemQuebra{white-space:nowrap}
+/* Separadores do rodapé sem ocupar espaço próprio: o espaço que ocupavam
+   vira recuo do link (mesma distância de antes em cada faixa) e o link que
+   abre uma linha nova esconde o seu (sbAuthFootSeps). */
+.sbAuthFootLink{position:relative}
+.sbAuthFootLink+.sbAuthFootLink{padding-left:21px}
+.sbAuthFootLink+.sbAuthFootLink::before{position:absolute;left:0;top:50%;margin:0;transform:translateY(-50%)}
+.sbAuthFootLink.sbFootInicioLinha::before{visibility:hidden}
+@media(min-width:1024px){.sbAuthFootLink+.sbAuthFootLink{padding-left:17px}}
+@media(min-width:1280px) and (max-width:1439px){.sbAuthFootLink+.sbAuthFootLink{padding-left:13px}}
+@media(min-width:640px) and (max-width:1023px){.sbAuthFootLink+.sbAuthFootLink{padding-left:15px}}
+@media(max-width:639px){.sbAuthFootLink+.sbAuthFootLink{padding-left:7px}}
 @media(min-width:1024px){
  .sbAuthTop.hasInicio{display:flex;align-items:center;justify-content:space-between;gap:24px}
  .sbAuthTop.hasInicio .sbAuthInicio{margin-right:-12px}

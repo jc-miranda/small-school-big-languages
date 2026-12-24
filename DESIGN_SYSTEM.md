@@ -373,6 +373,7 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
   - sem `overflow: hidden`: zoom, mensagens e o aceite dos termos fazem a página rolar normalmente;
   - tablet e celular sem mudanças.
 - **Zuri ancorada:** a base arredondada do moletom fica fora do recorte (só CSS) e a cintura encosta no rodapé; o arquivo, as proporções e a expressão não mudam, e não há sombra nem plataforma.
+- **Quebras de linha (zoom e telas estreitas):** o ponto final do aceite fica sempre junto de "Política de Privacidade", e o link do rodapé que abre uma linha nova não mostra o separador vertical à esquerda.
 
 **Pendências das etapas anteriores resolvidas na Etapa 08**
 
