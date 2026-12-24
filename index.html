@@ -2390,6 +2390,15 @@ window.sbTurnstileReset=resetTurnstile;
 function validEmail(e){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)}
 function authError(msg){var b=document.getElementById("auth-error");if(b){b.textContent=msg;b.classList.add("show")}else toast(msg)}
 function togglePassword(id,btn){var i=document.getElementById(id);if(!i)return;var show=i.type==="password";i.type=show?"text":"password";btn.textContent=show?"Ocultar":"Mostrar";btn.setAttribute("aria-label",show?"Ocultar senha":"Mostrar senha");i.focus()}
+/* PR C (correção): resposta atrasada do login.
+   - Login recusado (ou falha do captcha), sem sessão criada: só é mostrado na
+     tela de login; fora dela é ignorado na interface.
+   - Erros depois de a sessão existir: caminho original, sem mudança.
+   - Sucesso: a sessão criada pelo Supabase é respeitada como antes (2FA quando
+     exigido, ou entrada no app), qualquer que seja a tela atual.
+   - Concorrência: login, reautenticação, 2FA, criar senha e troca de conta
+     usam a mesma trava "busy"; não há duas operações de sessão ao mesmo tempo. */
+function sbLoginOnScreen(){return authScreen==="login"||!authScreen}
 async function doLogin(ev){
  ev.preventDefault();if(busy)return;
  sbAuthResetFeedback();
@@ -2404,8 +2413,9 @@ async function doLogin(ev){
  busy=true;setFormWaiting(ev,true);
  var captchaToken;
  try{captchaToken=await requireTurnstileToken("login")}
- catch(cerr){busy=false;setFormWaiting(ev,false);authError(cerr.message);return}
+ catch(cerr){busy=false;setFormWaiting(ev,false);if(sbLoginOnScreen())authError(cerr.message);return}
  render();
+ var sessaoCriada=false;
  try{
   if(remember!==rememberPref){rememberPref=remember;try{localStorage.setItem("ssbe-remember",remember?"1":"0")}catch(e){}cleanOtherStorage(remember);replaceClient(remember)}
   forgetAfterLogin=!remember;
@@ -2413,6 +2423,7 @@ async function doLogin(ev){
   var r=await sb.auth.signInWithPassword({email:email,password:pw,options:{captchaToken:captchaToken}});
   resetTurnstile("login");
   if(r.error)throw r.error;
+  sessaoCriada=true;
   /* Limpa perfil/foto da conta anterior antes de abrir esta. */
   resetAccountState(r.data.user);
   var aal=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
@@ -2424,7 +2435,14 @@ async function doLogin(ev){
   await enterApp(true);
   authFlowBusy=false;
   if(forgetAfterLogin&&me){saveRememberedAccounts(rememberedAccounts().filter(function(a){return a.id!==me.id}));forgetAfterLogin=false}
- }catch(err){resetTurnstile("login");authFlowBusy=false;forgetAfterLogin=false;busy=false;authScreen="login";render();var em=document.getElementById("login-email");if(em)em.value=email;var rm=document.getElementById("login-remember");if(rm)rm.checked=remember;sbAuthShowError(sbAuthErrorText(err,SB_AUTH_MSG.servico))}
+ }catch(err){
+  resetTurnstile("login");authFlowBusy=false;forgetAfterLogin=false;busy=false;
+  /* PR C (correção): se o login foi recusado (nenhuma sessão criada) e a pessoa
+     saiu da tela de login, a tela atual não é trocada nem recebe a mensagem.
+     Erros depois de a sessão existir seguem exatamente o caminho original. */
+  if(!sessaoCriada&&!sbLoginOnScreen()){if(window.console&&console.error)console.error(err);return}
+  authScreen="login";render();var em=document.getElementById("login-email");if(em)em.value=email;var rm=document.getElementById("login-remember");if(rm)rm.checked=remember;sbAuthShowError(sbAuthErrorText(err,SB_AUTH_MSG.servico));
+ }
 }
 async function doMfaVerify(ev){
  ev.preventDefault();if(busy)return;
