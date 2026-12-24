@@ -2412,7 +2412,20 @@ function sbAalInvalidar(){
  sbAalSeq++;sbAalOkFor=null;sbAalSid=null;sbAalNivel=null;
  try{if(typeof stopNotifications==="function")stopNotifications()}catch(e){}
  try{if(typeof stopDoubts==="function")stopDoubts()}catch(e){}
+ sbLimparDadosProtegidos();
  return sbAalSeq;
+}
+/* Tira da memória os dados escolares já carregados (a nova verificação, se
+   der certo, carrega tudo de novo para a sessão atual). Não mexe em "me". */
+function sbLimparDadosProtegidos(){
+ try{
+  myProfile=null;myPhotoUrl="";myPhotoForId=null;
+  state.classes=[];state.members=[];state.profiles={};state.profilePhotoUrls={};state.posts=[];state.lessons=[];
+  state.activities=[];state.diary=[];state.oralTests=[];state.attendance=[];state.doubts=[];state.exams=[];
+  if(typeof doubtSelKey!=="undefined"){doubtSelKey=null;doubtDrafts={};doubtError=""}
+  if(typeof examDraft!=="undefined"){examFormOpen=false;examDraft=null;examOpenId=null;examConfirmId=null;examError="";examAnswerDrafts={};examGradeDrafts={}}
+  if(typeof notifList!=="undefined"){notifList=[];notifOpen=false}
+ }catch(e){}
 }
 function sbComPrazo(pr,ms){return Promise.race([pr,new Promise(function(_,rej){setTimeout(function(){rej(new Error("prazo da verificação esgotado"))},ms)})])}
 async function sbVerificarAal(){
@@ -2662,16 +2675,17 @@ async function enterApp(freshLogin){
  }
 }
 async function ensureProfile(){
+ var gen=sbAalSeq; /* geração da verificação: resposta de outra sessão é descartada */
  var forId=me.id;
  var meta=me.user_metadata||{};
  var metaName=meta.display_name||meta.full_name||meta.name||"";
  var r=await sb.from("profiles").select("id,display_name,institutional_email,photo_path,created_at,theme").eq("id",forId).maybeSingle();
  if(r.error)throw r.error;
- if(!me||me.id!==forId)return; /* trocou de conta no meio: não mistura perfis */
+ if(!me||me.id!==forId||gen!==sbAalSeq)return; /* trocou de conta no meio: não mistura perfis */
  if(!r.data){
   var ins=await sb.from("profiles").insert({id:forId,display_name:metaName||me.email.split("@")[0],institutional_email:me.email}).select("id,display_name,institutional_email,photo_path,created_at,theme").single();
   if(ins.error)throw ins.error;
-  if(!me||me.id!==forId)return;
+  if(!me||me.id!==forId||gen!==sbAalSeq)return;
   myProfile=ins.data;
  }else{
   myProfile=r.data;
@@ -2680,13 +2694,13 @@ async function ensureProfile(){
   if(myProfile.institutional_email!==me.email)patch.institutional_email=me.email;
   if(Object.keys(patch).length){
    var up=await sb.from("profiles").update(patch).eq("id",forId).select("id,display_name,institutional_email,photo_path,created_at,theme").single();
-   if(!me||me.id!==forId)return;
+   if(!me||me.id!==forId||gen!==sbAalSeq)return;
    if(!up.error)myProfile=up.data;
   }
  }
  /* Foto sempre buscada do perfil desta conta no banco (photo_path). */
  var photoUrl=ownPhotoPath(myProfile.photo_path)?await signedUrl(myProfile.photo_path):"";
- if(!me||me.id!==forId)return;
+ if(!me||me.id!==forId||gen!==sbAalSeq)return;
  myPhotoUrl=photoUrl;myPhotoForId=forId;
  applyTheme(myProfile.theme&&themeById(myProfile.theme)?myProfile.theme:"branco",!!(myProfile.theme&&themeById(myProfile.theme)));
 }
@@ -2720,20 +2734,21 @@ async function refreshMyPhoto(){
  return currentPhotoUrl();
 }
 async function loadAll(){
+ var gen=sbAalSeq; /* geração da verificação: resposta de outra sessão é descartada */
  if(!sbAppLiberado())return; /* verificação de segurança pendente ou bloqueada */
  var loadFor=me?me.id:null;
  var mem=await sb.from("class_members").select("*").eq("user_id",me.id);
  if(mem.error)throw mem.error;
  /* Se a conta trocou no meio do carregamento (ex.: atualização automática da
     aba Reunião), não sobrescreve os dados da conta nova com os da antiga. */
- if(!me||me.id!==loadFor)return;
+ if(!me||me.id!==loadFor||gen!==sbAalSeq)return;
  var myMemberships=mem.data||[];
  var classIds=myMemberships.map(function(m){return m.class_id});
  state.classes=[];state.members=[];state.profiles={};state.profilePhotoUrls={};state.posts=[];state.lessons=[];state.activities=[];state.diary=[];state.oralTests=[];state.attendance=[];
  if(!classIds.length){selClass=null;return}
  var cls=await sb.from("classes").select("*").in("id",classIds);
  if(cls.error)throw cls.error;
- if(!me||me.id!==loadFor)return;
+ if(!me||me.id!==loadFor||gen!==sbAalSeq)return;
  var roleBy={};myMemberships.forEach(function(m){roleBy[m.class_id]=m.role});
  state.classes=(cls.data||[]).map(function(c){
   return {id:c.id,name:c.name,desc:c.description||"",teacherId:c.teacher_id,role:roleBy[c.id]||"student",
@@ -2748,27 +2763,27 @@ async function loadAll(){
   sb.from("class_diary").select("*").in("class_id",classIds).order("diary_date",{ascending:false}),
   sb.from("oral_tests").select("*").in("class_id",classIds).order("created_at",{ascending:false})
  ]);
- if(!me||me.id!==loadFor)return;
+ if(!me||me.id!==loadFor||gen!==sbAalSeq)return;
  results.forEach(function(r){if(r.error)throw r.error});
  state.members=results[0].data||[];
  var userIds={};state.members.forEach(function(m){userIds[m.user_id]=true});
  var profs=await sb.from("profiles").select("id,display_name,institutional_email,photo_path").in("id",Object.keys(userIds));
- if(!me||me.id!==loadFor)return;
+ if(!me||me.id!==loadFor||gen!==sbAalSeq)return;
  if(!profs.error)(profs.data||[]).forEach(function(p){state.profiles[p.id]=p});
- if(!me||me.id!==loadFor)return;
+ if(!me||me.id!==loadFor||gen!==sbAalSeq)return;
  var photoUrls={};
  await Promise.all(Object.keys(state.profiles).map(async function(id){
   var path=ownPhotoPath(state.profiles[id].photo_path);
   if(path)photoUrls[id]=await signedUrl(path);
  }));
- if(!me||me.id!==loadFor)return;
+ if(!me||me.id!==loadFor||gen!==sbAalSeq)return;
  state.profilePhotoUrls=photoUrls;
  state.lessons=(results[1].data||[]).map(mapLesson);
  /* Presença automática (quem entrou na reunião de cada aula). Se a leitura
     falhar, a escola continua abrindo — só sem mostrar as presenças. */
  try{
   var attR=await sb.from("lesson_attendance").select("*").in("class_id",classIds).order("joined_at",{ascending:true});
-  if(!me||me.id!==loadFor)return;
+  if(!me||me.id!==loadFor||gen!==sbAalSeq)return;
   if(attR.error){if(window.console)console.warn("presença automática",attR.error.message);state.attendance=[]}
   else state.attendance=(attR.data||[]).map(mapAttendance);
  }catch(e){state.attendance=[]}
@@ -2789,7 +2804,7 @@ async function loadAll(){
   var ar=await Promise.all(attQueries);
   ar.forEach(function(r){if(!r.error)atts=atts.concat(r.data||[])});
  }
- if(!me||me.id!==loadFor)return;
+ if(!me||me.id!==loadFor||gen!==sbAalSeq)return;
  state.activities=assignments.map(function(a){return mapActivity(a,subs,atts)});
  state.lessons.forEach(function(l){l.attachments=atts.filter(function(x){return x.lesson_id===l.id}).map(mapAttachment)});
 }
@@ -2955,12 +2970,13 @@ function refreshNotifUI(){
  }
 }
 async function loadNotifications(){
+ var gen=sbAalSeq; /* geração da verificação: resposta de outra sessão é descartada */
  if(!sbAppLiberado())return; /* verificação de segurança pendente ou bloqueada */
  if(!me||!sb)return;
  var forId=me.id,startedAt=Date.now();
  try{
   var r=await sb.from("notifications").select("*").eq("user_id",forId).is("read_at",null).order("created_at",{ascending:false}).limit(50);
-  if(!me||me.id!==forId)return;
+  if(!me||me.id!==forId||gen!==sbAalSeq)return;
   /* "Marcar tudo como lido" venceu esta recarga: descarta o resultado
      velho (senão as mensagens voltariam) e recarrega já limpo. */
   if(notifClearedAt>startedAt){loadNotifications();return}
@@ -2971,6 +2987,7 @@ async function loadNotifications(){
  }catch(e){if(window.console)console.warn("notificações",e&&e.message)}
 }
 function subscribeNotifications(){
+ var gen=sbAalSeq; /* geração da verificação: resposta de outra sessão é descartada */
  if(!sbAppLiberado())return; /* verificação de segurança pendente ou bloqueada */
  stopNotifications();
  if(!me||!sb||!sb.channel)return;
@@ -2979,7 +2996,7 @@ function subscribeNotifications(){
   notifChannel=sb.channel("notifications-"+forId+"-"+Date.now())
 .on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"user_id=eq."+forId},function(payload){
     var n=payload&&payload.new;
-    if(!n||!me||me.id!==forId||n.user_id!==forId)return;
+    if(!n||!me||me.id!==forId||gen!==sbAalSeq||n.user_id!==forId)return;
     if(n.read_at||notifList.some(function(x){return x.id===n.id}))return;
     notifList.unshift(n);
     refreshNotifUI();
@@ -2987,7 +3004,7 @@ function subscribeNotifications(){
    })
 .on("postgres_changes",{event:"UPDATE",schema:"public",table:"notifications",filter:"user_id=eq."+forId},function(payload){
     var n=payload&&payload.new;
-    if(!n||!me||me.id!==forId)return;
+    if(!n||!me||me.id!==forId||gen!==sbAalSeq)return;
     /* Marcada como lida (aqui ou em outro aparelho): some da lista. */
     if(n.read_at)notifList=notifList.filter(function(x){return x.id!==n.id});
     else notifList=notifList.map(function(x){return x.id===n.id?Object.assign({},x,n):x});
@@ -7291,6 +7308,7 @@ function refreshDoubtUI(){
  }
 }
 async function loadDoubts(){
+ var gen=sbAalSeq; /* geração da verificação: resposta de outra sessão é descartada */
  if(!sbAppLiberado())return; /* verificação de segurança pendente ou bloqueada */
  if(!me||!sb||!state.classes.length)return;
  var forId=me.id;
@@ -7299,17 +7317,17 @@ async function loadDoubts(){
  try{
   var r=await sb.from("doubt_messages").select("*").in("class_id",classIds)
 .order("created_at",{ascending:false}).limit(500);
-  if(!me||me.id!==forId)return;
+  if(!me||me.id!==forId||gen!==sbAalSeq)return;
   if(r.error)throw r.error;
   state.doubts=(r.data||[]).slice().reverse();
   doubtError="";
  }catch(e){
   if(window.console)console.warn("dúvidas",e&&e.message);
-  if(me&&me.id===forId&&view==="duvidas")
+  if(me&&me.id===forId&&gen===sbAalSeq&&view==="duvidas")
    doubtError="Não consegui carregar as dúvidas agora. Confira a internet e tente de novo.";
  }
  doubtLoading=false;
- if(!me||me.id!==forId)return;
+ if(!me||me.id!==forId||gen!==sbAalSeq)return;
  refreshDoubtUI();
  if(view==="duvidas"){
   var t=currentDoubtThread();
@@ -7608,6 +7626,7 @@ async function sendDoubt(ev){
  }
 }
 function subscribeDoubts(){
+ var gen=sbAalSeq; /* geração da verificação: resposta de outra sessão é descartada */
  if(!sbAppLiberado())return; /* verificação de segurança pendente ou bloqueada */
  stopDoubts();
  if(!me||!sb)return;
@@ -7615,14 +7634,14 @@ function subscribeDoubts(){
  /* Reserva do tempo real: recarrega de tempos em tempos enquanto a
     conta está aberta (contador do menu sempre certo). */
  doubtPollTimer=setInterval(function(){
-  if(me&&me.id===forId&&!document.hidden)loadDoubts();
+  if(me&&me.id===forId&&gen===sbAalSeq&&!document.hidden)loadDoubts();
  },25000);
  if(!sb.channel)return;
  try{
   doubtChannel=sb.channel("doubt-messages-"+forId+"-"+Date.now())
 .on("postgres_changes",{event:"INSERT",schema:"public",table:"doubt_messages"},function(payload){
     var m=payload&&payload.new;
-    if(!m||!me||me.id!==forId)return;
+    if(!m||!me||me.id!==forId||gen!==sbAalSeq)return;
     if(!state.classes.some(function(c){return c.id===m.class_id}))return;
     if(!(state.doubts||[]).some(function(x){return x.id===m.id})){
      state.doubts.push(m);
@@ -7639,7 +7658,7 @@ function subscribeDoubts(){
    })
 .on("postgres_changes",{event:"UPDATE",schema:"public",table:"doubt_messages"},function(payload){
     var m=payload&&payload.new;
-    if(!m||!me||me.id!==forId)return;
+    if(!m||!me||me.id!==forId||gen!==sbAalSeq)return;
     state.doubts=(state.doubts||[]).map(function(x){return x.id===m.id?Object.assign({},x,m):x});
     refreshDoubtUI();
    })
@@ -8772,13 +8791,14 @@ function newExamDraft(){
   ]};
 }
 async function loadExams(){
+ var gen=sbAalSeq; /* geração da verificação: resposta de outra sessão é descartada */
  if(!sbAppLiberado())return; /* verificação de segurança pendente ou bloqueada */
  if(!me||!sb||!state.classes.length)return;
  var forId=me.id,classIds=state.classes.map(function(c){return c.id});
  try{
   var er=await sb.from("exams").select("*").in("class_id",classIds)
 .order("created_at",{ascending:false});
-  if(!me||me.id!==forId)return;
+  if(!me||me.id!==forId||gen!==sbAalSeq)return;
   if(er.error)throw er.error;
   var exams=er.data||[],examIds=exams.map(function(e){return e.id});
   var questions=[],keys=[],submissions=[],answers=[];
@@ -8803,7 +8823,7 @@ async function loadExams(){
     answers=ar.data||[];
    }
   }
-  if(!me||me.id!==forId)return;
+  if(!me||me.id!==forId||gen!==sbAalSeq)return;
   var keyBy={};keys.forEach(function(k){keyBy[k.question_id]=k.correct_option});
   state.exams=exams.map(function(e){
    return {id:e.id,classId:e.class_id,title:e.title,instructions:e.instructions||"",
@@ -8827,10 +8847,10 @@ async function loadExams(){
   examError="";
  }catch(e){
   if(window.console)console.warn("provas",e&&e.message);
-  if(me&&me.id===forId&&(view==="provas"||view==="boletim"))
+  if(me&&me.id===forId&&gen===sbAalSeq&&(view==="provas"||view==="boletim"))
    examError="Não consegui carregar as provas agora. Confira a internet e tente de novo.";
  }
- if(me&&me.id===forId&&(view==="provas"||view==="boletim"||view==="dashboard"))render();
+ if(me&&me.id===forId&&gen===sbAalSeq&&(view==="provas"||view==="boletim"||view==="dashboard"))render();
 }
 function selExams(){return selItems(state.exams||[])}
 function examById(id){return (state.exams||[]).filter(function(e){return e.id===id})[0]||null}
