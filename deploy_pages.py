@@ -90,6 +90,9 @@ ASSETS = [
     ("/zuri-duvida.webp", (ROOT/"pwa/zuri-duvida.webp").read_bytes(), "image/webp"),
     ("/zuri-certificado.webp", (ROOT/"pwa/zuri-certificado.webp").read_bytes(), "image/webp"),
     ("/zuri-descanso.webp", (ROOT/"pwa/zuri-descanso.webp").read_bytes(), "image/webp"),
+    # Etapa 09.6 (PR B): Zuri acenando definitiva do login (1313 = arquivo recebido; 656 = redução)
+    ("/zuri-acenando-1313.webp", (ROOT/"pwa/zuri-acenando-1313.webp").read_bytes(), "image/webp"),
+    ("/zuri-acenando-656.webp", (ROOT/"pwa/zuri-acenando-656.webp").read_bytes(), "image/webp"),
     ("/abertura-crianca.jpg", (ROOT/"kids-assets/abertura-crianca.jpg").read_bytes(), "image/jpeg"),
     ("/abertura-pais.jpg", (ROOT/"kids-assets/abertura-pais.jpg").read_bytes(), "image/jpeg"),
     ("/nivel-iniciante.jpg", (ROOT/"kids-assets/nivel-iniciante.jpg").read_bytes(), "image/jpeg"),
