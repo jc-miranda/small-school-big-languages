@@ -59,3 +59,21 @@ O registro completo, com a caixa de recorte de cada arquivo, está em `derivados
 Nenhum arquivo antigo foi excluído. `zuri-hero-final`, `zuri-*-final`, `zuri-acenando-esquerda-*`, `marca-zuri-*.png` e `favicon-16/32/48.png` continuam em `pwa/` e na lista de publicação. O `favicon.ico` precisa ficar no endereço fixo `/favicon.ico`, então o anterior foi copiado para `pwa/favicon-v1.ico` (SHA-256 `f56ba0641bebaa9ca40c007fc747d018c78e40b22da9a5fd1cb91e971136e58a`), que também é publicado.
 
 **Para voltar atrás:** reverta as 11 linhas de `index.html`, rode `python3 csp_hashes.py index.html _headers` e restaure `pwa/favicon.ico` a partir de `pwa/favicon-v1.ico`.
+
+## Aprovação e refinamento final (PR #38)
+
+A avaliação visual e técnica aprovou as seis ilustrações e os recursos da marca, o recorte só das margens transparentes, a otimização em WebP, a qualidade q85 no Hero, a preservação de layout e responsividade e a manutenção dos arquivos anteriores para contingência.
+
+**Refinamento autorizado:** foram removidas as três estrelas decorativas que o layout desenhava sobre o Hero. Saíram os três `<svg class="pubHeroStar…">` de `showcaseHTML` e as quatro regras `.pubHeroStar*`, que só serviam a elas. Ficam apenas as estrelas da própria ilustração.
+
+- Os três traços perto do título (`.pubHeroSpark`) foram mantidos.
+- Matrizes, derivados, dimensões da Zuri, espaçamentos e os demais elementos do Hero não mudaram.
+- O hash CSP do bloco inline foi atualizado (`csp_hashes.py`).
+
+**Revalidação, nos mesmos 21 viewports e nas mesmas 4 telas (84 combinações):**
+- As 188 caixas de imagem têm posição e tamanho idênticos aos da versão anterior do PR (Δ 0).
+- A altura das páginas não mudou.
+- Não há rolagem horizontal, imagem quebrada ou sobreposição nova.
+- Não houve violação de CSP nem erro de JavaScript novo.
+
+**Para voltar atrás:** reverta esse commit e rode `python3 csp_hashes.py index.html _headers`.
