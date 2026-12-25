@@ -12,9 +12,9 @@
 <link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
-<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
-<link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-v2-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-v2-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="/favicon-v2-48.png">
 <link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png">
 <title>SB Idiomas — Small School, Big Languages</title>
 <meta name="application-name" content="Small School, Big Languages">
@@ -1653,7 +1653,7 @@ var SCHOOL_ICON='<img src="/icon-192.png" alt="" style="width:100%;height:100%;o
    autenticação (cabeçalho do login e das páginas de Regras, Termos e
    Privacidade). A área interna (barra lateral, rodapé, tela de carregamento)
    continua com SCHOOL_ICON até a Etapa 10. */
-var AUTH_BRAND_ICON='<img src="/marca-zuri-128.png" srcset="/marca-zuri-64.png 64w, /marca-zuri-128.png 128w, /marca-zuri-256.png 256w" sizes="94px" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block">';
+var AUTH_BRAND_ICON='<img src="/marca-zuri-v2-128.webp" srcset="/marca-zuri-v2-64.webp 64w, /marca-zuri-v2-128.webp 128w, /marca-zuri-v2-256.webp 256w" sizes="94px" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block">';
 function sbIcon(n){return '<svg class="sbIc" aria-hidden="true"><use href="#i-'+n+'"/></svg>'}
 var MEETING_ICON='<svg viewBox="0 0 64 64" role="img" aria-label="Câmera de vídeo da reunião"><rect width="64" height="64" rx="14" fill="#241d57"/><circle cx="10" cy="8" r="16" fill="#7c5cff" opacity=".35"/><circle cx="57" cy="57" r="12" fill="#ffb3d9" opacity=".18"/><path d="M42 27 56 19v26L42 37Z" fill="#ffb3d9"/><rect x="7" y="18" width="36" height="28" rx="9" fill="#7c5cff"/><rect x="7" y="18" width="36" height="28" rx="9" fill="none" stroke="#c9b8ff" stroke-width="2.4"/><circle cx="25" cy="32" r="7.5" fill="#241d57"/><circle cx="25" cy="32" r="4" fill="#c4b5fd"/><circle cx="22.6" cy="29.6" r="1.5" fill="#fff"/><circle cx="14" cy="24" r="2.4" fill="#ff8fa3"/></svg>';
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -4130,7 +4130,7 @@ function publicTopHTML(){
  var burger='<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path class="pubMenuL1" d="M4 7h16"/><path class="pubMenuL2" d="M4 12h16"/><path class="pubMenuL3" d="M4 17h16"/></svg>';
  return '<header class="pubTop" id="pub-top"><div class="pubTopIn">'
   +'<a class="pubBrand" href="#" aria-label="SB Idiomas, ir para o início" onclick="pubMenuClose();pubGoTop();return false">'
-  +'<span class="pubLogo" aria-hidden="true"><img src="/marca-zuri-128.png" srcset="/marca-zuri-64.png 64w, /marca-zuri-128.png 128w, /marca-zuri-256.png 256w" sizes="44px" alt="" width="44" height="44"></span><b>SB Idiomas</b></a>'
+  +'<span class="pubLogo" aria-hidden="true"><img src="/marca-zuri-v2-128.webp" srcset="/marca-zuri-v2-64.webp 64w, /marca-zuri-v2-128.webp 128w, /marca-zuri-v2-256.webp 256w" sizes="44px" alt="" width="44" height="44"></span><b>SB Idiomas</b></a>'
   +'<nav class="pubNav" aria-label="Principal">'+pubNavLinksHTML()+'</nav>'
   +'<div class="pubRight"><button type="button" class="pubLogin" onclick="pubMenuClose();closeEnrollment()">Entrar</button>'
   +'<button type="button" class="pubBtn" onclick="pubMenuClose();scrollToEnrollForm()">Aula grátis</button>'
@@ -4199,9 +4199,9 @@ function showcaseHTML(){
  setTimeout(function(){window.sbZuriShown=true},0);
  /* Etapa 04: públicos da escola (uma escola só; SB Kids é o ambiente infantil) */
  var idades=[
-  {h:"Crianças",txt:"Aprendizado lúdico e interativo, com o apoio do ambiente SB Kids.",img:"/zuri-kids-final.webp",alt:"Zuri sorrindo e abraçando uma estrela amarela"},
-  {h:"Adolescentes",txt:"Aprendizado conectado aos seus interesses e às situações do dia a dia.",img:"/zuri-teens-final.webp",alt:"Zuri com fones no pescoço, segurando as alças da mochila"},
-  {h:"Adultos",txt:"Aprenda um novo idioma para a vida pessoal e profissional.",img:"/zuri-adults-final.webp",alt:"Zuri de óculos e blazer, com um tablet e o polegar para cima"}
+  {h:"Crianças",txt:"Aprendizado lúdico e interativo, com o apoio do ambiente SB Kids.",img:"/zuri-v2-kids-640.webp",alt:"Zuri sorrindo e abraçando uma estrela amarela"},
+  {h:"Adolescentes",txt:"Aprendizado conectado aos seus interesses e às situações do dia a dia.",img:"/zuri-v2-teens-640.webp",alt:"Zuri com fones no pescoço, segurando as alças da mochila"},
+  {h:"Adultos",txt:"Aprenda um novo idioma para a vida pessoal e profissional.",img:"/zuri-v2-adults-640.webp",alt:"Zuri de óculos e blazer, com um tablet e o polegar para cima"}
  ];
  return '<section class="pubHero" aria-labelledby="pub-hero-title">'
   +'<div class="pubHeroDeco" aria-hidden="true">'
@@ -4214,10 +4214,7 @@ function showcaseHTML(){
   +'<p class="pubLead">Aprenda idiomas online, com aulas ao vivo e em turmas pequenas.</p>'
   +'<div class="pubCta"><button type="button" class="pubBtn pubBtnLg" onclick="scrollToEnrollForm()">Agendar aula experimental gratuita</button>'
   +'<small>A escola chama no WhatsApp para agendar.</small></div></div>'
-  +'<div class="pubHeroArt"><div class="pubHeroFig"><img src="/zuri-hero-final.webp" alt="Zuri, mascote da SB Idiomas, segurando um livro aberto" width="1116" height="1259" fetchpriority="high">'
-  +'<svg class="pubHeroStar pubHeroStar1" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 0C12.9 6.6 17.4 11.1 24 12 17.4 12.9 12.9 17.4 12 24 11.1 17.4 6.6 12.9 0 12 6.6 11.1 11.1 6.6 12 0Z"/></svg>'
-  +'<svg class="pubHeroStar pubHeroStar2" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 0C12.9 6.6 17.4 11.1 24 12 17.4 12.9 12.9 17.4 12 24 11.1 17.4 6.6 12.9 0 12 6.6 11.1 11.1 6.6 12 0Z"/></svg>'
-  +'<svg class="pubHeroStar pubHeroStar3" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 0C12.9 6.6 17.4 11.1 24 12 17.4 12.9 12.9 17.4 12 24 11.1 17.4 6.6 12.9 0 12 6.6 11.1 11.1 6.6 12 0Z"/></svg>'
+  +'<div class="pubHeroArt"><div class="pubHeroFig"><img src="/zuri-v2-hero-1052.webp" alt="Zuri, mascote da SB Idiomas, segurando um livro aberto" width="1052" height="1187" fetchpriority="high">'
   +'</div></div>'
   +'</div></section>'
   +'<section class="pubIdades" id="publicos" aria-labelledby="pub-idades-title">'
@@ -4340,7 +4337,7 @@ function pubLegalPageHTML(kind){
  pubLegalShowing=true;
  return '<div class="pubLegal"><header class="pubLegalTop"><div class="pubLegalTopIn">'
   +'<a class="pubLegalBrand" href="#" aria-label="SB Idiomas, voltar ao site" onclick="pubLegalBack();return false">'
-  +'<span class="pubLegalLogo" aria-hidden="true"><img src="/marca-zuri-128.png" srcset="/marca-zuri-64.png 64w, /marca-zuri-128.png 128w, /marca-zuri-256.png 256w" sizes="40px" alt="" width="40" height="40"></span><b>SB Idiomas</b></a>'
+  +'<span class="pubLegalLogo" aria-hidden="true"><img src="/marca-zuri-v2-128.webp" srcset="/marca-zuri-v2-64.webp 64w, /marca-zuri-v2-128.webp 128w, /marca-zuri-v2-256.webp 256w" sizes="40px" alt="" width="40" height="40"></span><b>SB Idiomas</b></a>'
   +'<button type="button" class="pubLegalBackBtn" onclick="pubLegalBack()"><span aria-hidden="true">←</span> Voltar ao site</button>'
   +'</div></header>'
   +'<div class="pubLegalBody">'+legalDocHTML("site",kind)+'</div></div>';
@@ -4899,7 +4896,7 @@ function sbAuthShell(variant,inner){
 function sbAuthIntroHTML(){
  return '<div class="sbAuthIntro"><div class="sbAuthIntroText"><h1 class="sbAuthTitle">Que bom ter você aqui!</h1>'
   +'<p class="sbAuthLead">Acesse sua conta e continue sua jornada nos idiomas com a SB Idiomas.</p></div>'
-  +'<img class="sbAuthZuri" src="/zuri-acenando-esquerda-656.webp" srcset="/zuri-acenando-esquerda-656.webp 656w, /zuri-acenando-esquerda-984.webp 984w, /zuri-acenando-esquerda-1312.webp 1312w" sizes="(min-width:1024px) min(600px, max(340px, min(36vw, 60vh))), (min-width:640px) 330px, 230px" width="1312" height="1199" alt="" decoding="async"></div>';
+  +'<img class="sbAuthZuri" src="/zuri-v2-login-646.webp" srcset="/zuri-v2-login-646.webp 646w, /zuri-v2-login-969.webp 969w, /zuri-v2-login-1292.webp 1292w" sizes="(min-width:1024px) min(600px, max(340px, min(36vw, 60vh))), (min-width:640px) 330px, 230px" width="1292" height="1181" alt="" decoding="async"></div>';
 }
 function sbAuthSubmitHTML(label,busyLabel,gate,icon,isBusy){
  var busy=(typeof isBusy==="boolean")?isBusy:window.busy;
@@ -11797,10 +11794,6 @@ body:has(.pubPage) .wrap#app{padding-top:0!important}
 .pubHeroText{position:relative}
 .pubHeroSpark{position:absolute;left:-17px;top:-19px;width:16px;height:15px;pointer-events:none;overflow:visible}
 .pubHeroSpark path{fill:none;stroke:var(--ds-primary-600);stroke-width:3;stroke-linecap:round}
-.pubHeroStar{position:absolute;display:block;pointer-events:none;aspect-ratio:1}
-.pubHeroStar1{left:5%;top:19%;width:6%;fill:var(--ds-primary-500,#8547E8)}
-.pubHeroStar2{left:90%;top:41%;width:5.5%;fill:var(--ds-primary-600)}
-.pubHeroStar3{left:91%;top:66%;width:4%;fill:var(--ds-primary-400,#A477EF)}
 .pubHeroIn.pubHeroEnter .pubHeroArt img{animation:pubHeroZuriIn .42s cubic-bezier(.23,1,.32,1) .12s both}
 @keyframes pubHeroZuriIn{from{opacity:0;transform:translateY(14px) scale(.98)}}
 

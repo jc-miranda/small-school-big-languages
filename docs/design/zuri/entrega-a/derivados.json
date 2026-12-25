@@ -1,0 +1,135 @@
+{
+ "zuri-v2-login-1292.webp": {
+  "dim": "1292x1181",
+  "bytes": 141864,
+  "sha256": "7bdb1176211e7c88f4ae017e9c938124d31d2b731496bd64e806e4c2b7996290",
+  "recorte": [
+   0,
+   4,
+   1292,
+   1185
+  ],
+  "nota": "login; alfa descartado fora do recorte <= 5"
+ },
+ "zuri-v2-login-969.webp": {
+  "dim": "969x886",
+  "bytes": 98806,
+  "sha256": "bb216032f697a097397596bec4583cceb4c4a10841a08a80ef067caa916e6ba7",
+  "recorte": [
+   0,
+   4,
+   1292,
+   1185
+  ],
+  "nota": "login; alfa descartado fora do recorte <= 5"
+ },
+ "zuri-v2-login-646.webp": {
+  "dim": "646x590",
+  "bytes": 57822,
+  "sha256": "6b7de94d7a1f154abfe10f05147cf373c1d7fca65c72d8da14306ece4283f65a",
+  "recorte": [
+   0,
+   4,
+   1292,
+   1185
+  ],
+  "nota": "login; alfa descartado fora do recorte <= 5"
+ },
+ "zuri-v2-hero-1052.webp": {
+  "dim": "1052x1187",
+  "bytes": 125548,
+  "sha256": "24dc31d83679bc89e6d99566a78efd1bcaf471f806d0ee1ffd740f3d865b0007",
+  "recorte": [
+   116,
+   7,
+   1168,
+   1194
+  ],
+  "nota": "hero; alfa descartado fora do recorte <= 2"
+ },
+ "zuri-v2-kids-640.webp": {
+  "dim": "640x722",
+  "bytes": 78346,
+  "sha256": "42b07883ecaf32fc1b3087ff4dd2b443c0ea84d5bcff28f95a76d76b6505bd7a",
+  "recorte": [
+   80,
+   0,
+   1141,
+   1197
+  ],
+  "nota": "card kids; alfa descartado fora do recorte <= 1"
+ },
+ "zuri-v2-teens-640.webp": {
+  "dim": "640x722",
+  "bytes": 81928,
+  "sha256": "2203903d4d1214928a87b0c3e9ce4936dbf14589632de9b31668efb7c527dd63",
+  "recorte": [
+   134,
+   0,
+   1195,
+   1197
+  ],
+  "nota": "card teens; alfa descartado fora do recorte <= 1"
+ },
+ "zuri-v2-adults-640.webp": {
+  "dim": "640x722",
+  "bytes": 83178,
+  "sha256": "66d4ed47d3b6caf53e89ed368a4e1e62e2411999bbf99a6bb4a1e75efc4f5323",
+  "recorte": [
+   120,
+   0,
+   1181,
+   1197
+  ],
+  "nota": "card adults; alfa descartado fora do recorte <= 1"
+ },
+ "marca-zuri-v2-64.webp": {
+  "dim": "64x64",
+  "bytes": 8034,
+  "sha256": "d3aac04505ee66a414c4ee66101fc5ed9accb14ef68fc7534dc2d28f5df1d57b",
+  "recorte": "inteiro",
+  "nota": "ícone dos cabeçalhos externos (WebP sem perdas)"
+ },
+ "marca-zuri-v2-128.webp": {
+  "dim": "128x128",
+  "bytes": 23642,
+  "sha256": "c6c6ed14967490aaac1dc7d82f7069e979a37d85321f0be3c36fbe7382674233",
+  "recorte": "inteiro",
+  "nota": "ícone dos cabeçalhos externos (WebP sem perdas)"
+ },
+ "marca-zuri-v2-256.webp": {
+  "dim": "256x256",
+  "bytes": 70092,
+  "sha256": "4bc48d628ec5edc43443b2a71b103a65043f33072f515d3f777aa8db56ffaa45",
+  "recorte": "inteiro",
+  "nota": "ícone dos cabeçalhos externos (WebP sem perdas)"
+ },
+ "favicon-v2-16.png": {
+  "dim": "16x16",
+  "bytes": 977,
+  "sha256": "04048e11fe8db990cf2bcd161443739bd8bc300e552b360224c5123b26d79340",
+  "recorte": "inteiro",
+  "nota": "favicon"
+ },
+ "favicon-v2-32.png": {
+  "dim": "32x32",
+  "bytes": 3219,
+  "sha256": "00d7e0456c08a90a740df7a1066fad7216d86a6e875c6e849627819478598830",
+  "recorte": "inteiro",
+  "nota": "favicon"
+ },
+ "favicon-v2-48.png": {
+  "dim": "48x48",
+  "bytes": 6472,
+  "sha256": "d1051cc3ae5eee6f845f0489273e341fb92fccd7d8e2234d94519cc5d915f93a",
+  "recorte": "inteiro",
+  "nota": "favicon"
+ },
+ "favicon.ico": {
+  "dim": "48x48",
+  "bytes": 10678,
+  "sha256": "121ce07814e79e39c97d3e63519f76374d84f59445e38903941e8a0291d0f69d",
+  "recorte": "inteiro",
+  "nota": "favicon.ico (16+32+48)"
+ }
+}
