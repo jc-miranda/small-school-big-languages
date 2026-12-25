@@ -4661,6 +4661,74 @@ function enrollDoneHTML(){
 }
 /* Etapa 08: "Pular para o conteúdo" leva o foco ao título do Hero, logo
    abaixo do cabeçalho fixo (scroll-margin no CSS), sem criar âncora no histórico. */
+/* Entrega B (B.4, decisão C2): botão de acessibilidade no cabeçalho durante o
+   formulário institucional, em larguras até 1023 px. O componente de
+   acessibilidade não muda: só a posição visual do botão (e do painel) é
+   ajustada por classes no <body> e variáveis CSS.
+   - Contexto com histerese: entra quando o formulário ocupa >= 50% da área
+     útil (abaixo do cabeçalho fixo) ou quando o foco está no formulário
+     visível; sai abaixo de 20% sem foco no formulário visível.
+   - Espaço medido nas dimensões reais (inclusive com a fonte de
+     acessibilidade aumentada): se houver >= 60 px entre a marca e "Aula
+     grátis", o botão ocupa esse espaço; senão ocupa o lugar de "Aula grátis",
+     que fica invisível (fora da tabulação e da árvore de acessibilidade) sem
+     perder a largura, então marca e menu não se movem.
+   - "Aula grátis" com foco nunca é escondido; com o painel aberto, nada é
+     reposicionado até ele fechar.
+   - Instalado uma única vez (o script principal roda uma vez); render() só
+     dispara uma reavaliação. Sem verificação contínua: só eventos de
+     rolagem, redimensionamento, foco e mudanças do #app/preferências, com
+     no máximo uma reavaliação por quadro. */
+(function(){
+ var ctx=false,placed=false,swap=false,raf=0,lastX="",lastY="",lastHb="";
+ function q(s){return document.querySelector(s)}
+ function panelOpen(){var p=q("#sbA11yPanel");return !!(p&&!p.hidden&&p.getClientRects().length)}
+ function ratio(){
+  var f=q(".pubPage #enroll-form"),t=q(".pubPage .pubTop");if(!f||!t)return 0;
+  var hb=t.getBoundingClientRect().bottom,r=f.getBoundingClientRect();
+  var vis=Math.max(0,Math.min(r.bottom,innerHeight)-Math.max(r.top,hb));
+  return vis/Math.max(1,innerHeight-hb);
+ }
+ function setVar(k,v,old){if(v!==old)document.documentElement.style.setProperty(k,v);return v}
+ function update(){
+  raf=0;
+  var body=document.body;if(!body)return;
+  var onPublic=!!q(".pubPage #enroll-form")&&!q(".sbAuth");
+  if(!panelOpen()){
+   if(!onPublic||innerWidth>1023)ctx=false;
+   else{
+    var r=ratio(),f=q(".pubPage #enroll-form"),inForm=!!(f&&f.contains(document.activeElement))&&r>0.05;
+    if(!ctx&&(r>=0.5||inForm))ctx=true;
+    else if(ctx&&r<0.2&&!inForm)ctx=false;
+   }
+  }else if(placed)return;
+  var t=q(".pubPage .pubTop"),brand=q(".pubPage .pubTop .pubBrand"),aula=q(".pubPage .pubTop .pubRight .pubBtn");
+  var nPlaced=false,nSwap=false,x=0,y=0,hb=0;
+  if(ctx&&t&&brand&&aula&&aula.getClientRects().length){
+   var tr=t.getBoundingClientRect(),br=brand.getBoundingClientRect(),ar=aula.getBoundingClientRect();
+   y=Math.round(tr.top+(tr.height-44)/2);hb=Math.round(tr.bottom);
+   if(ar.left-br.right>=60){x=Math.round(ar.left-8-44);nPlaced=true}
+   else if(document.activeElement!==aula){x=Math.round(ar.right-44);nSwap=true;nPlaced=true}
+  }
+  lastX=setVar("--sb-c2-x",x+"px",lastX);lastY=setVar("--sb-c2-y",y+"px",lastY);lastHb=setVar("--sb-c2-hb",hb+"px",lastHb);
+  if(nPlaced!==placed){body.classList.toggle("sbC2Placed",nPlaced);placed=nPlaced}
+  if(nSwap!==swap){body.classList.toggle("sbC2Swap",nSwap);swap=nSwap}
+ }
+ function sched(){if(!raf)raf=requestAnimationFrame(update)}
+ addEventListener("scroll",sched,{passive:true});
+ addEventListener("resize",sched);
+ addEventListener("orientationchange",sched);
+ document.addEventListener("focusin",sched);
+ document.addEventListener("focusout",function(){setTimeout(sched,0)});
+ document.addEventListener("click",function(){setTimeout(sched,0)},true);
+ function observe(){
+  var app=document.getElementById("app");
+  if(app)new MutationObserver(sched).observe(app,{childList:true});
+  new MutationObserver(sched).observe(document.documentElement,{attributes:true,attributeFilter:["data-a11y-font","class"]});
+  sched();
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",observe);else observe();
+})();
 function pubSkipTo(){
  var h=document.getElementById("pub-hero-title");if(!h)return;
  h.setAttribute("tabindex","-1");
@@ -12293,6 +12361,14 @@ html.a11y-motion .pubPage #enroll-form .enrollOption{transition:none!important}
 .pubPage #enroll-form .enrollOption.selected .enrollFlag{box-shadow:0 0 0 1px rgba(255,255,255,.9)}
 /* selo "Recomendado" (passo 5) */
 .pubPage #enroll-form .enrollOptionBadge{align-self:flex-start;display:inline-block;margin-top:6px;padding:2px 10px;border-radius:999px;background:#fff;color:var(--ds-primary-800,#45158A);font:600 12px/1.6 var(--ds-font-sans)}
+/* ---------- B.4 (C2) — botão de acessibilidade no cabeçalho durante o formulário ----------
+   As classes sbC2Placed/sbC2Swap e as variáveis --sb-c2-* são definidas pelo
+   script C2 (só na página institucional com o formulário, até 1023 px). */
+@media(max-width:1023px){
+ html body.sbC2Placed>#sbA11yBtn#sbA11yBtn{position:fixed!important;left:var(--sb-c2-x)!important;top:var(--sb-c2-y)!important;right:auto!important;bottom:auto!important;z-index:1001!important;box-shadow:none!important}
+ html body.sbC2Placed #sbA11yPanel#sbA11yPanel{position:fixed!important;top:calc(var(--sb-c2-hb) + 8px)!important;right:12px!important;left:auto!important;bottom:auto!important;max-height:calc(100dvh - var(--sb-c2-hb) - 20px)!important;overflow:auto!important}
+ html body.sbC2Swap .pubPage .pubTop .pubRight .pubBtn{visibility:hidden!important}
+}
 /* passo 1: três colunas quando cabe; passo 3: duas colunas quando cabe */
 @container (min-width:600px){
  .pubPage #enroll-form .enrollOptions[data-field="profile"]{grid-template-columns:repeat(3,minmax(0,1fr));max-width:none}
