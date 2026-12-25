@@ -85,6 +85,15 @@ Kids: curiosidade e aventura; Teens: cotidiano e estudo; Adults: comunicação e
 
 Decisões de 22/12/2026 sobre os ativos atuais e o refinamento artístico: ver subetapa 03.1, na seção 11.
 
+**Padrão anatômico oficial (desde a Entrega A, publicada em 25/12/2026):**
+
+- **Orelhas:** menores, ovais e com pontas arredondadas. O interior é rosa liso, sem tufos de pelos.
+- **Referência obrigatória:** as matrizes aprovadas em `docs/design/zuri/entrega-a/matrizes/`. Novas ilustrações, poses e derivados seguem esse padrão.
+- **Versão anterior:** as ilustrações publicadas até a versão `133bdcea6d02` não são mais referência de anatomia. Os arquivos continuam em `pwa/` só como contingência.
+- **Ícone oficial da marca externa:** `zuri-marca.png`, aplicado nos cabeçalhos da área pública (principal, páginas jurídicas e login) e no favicon. Substitui o `marca-zuri-*.png` anterior. O ícone do app instalado (`icon-192/512/maskable`, `apple-touch-icon`) não mudou.
+
+Detalhes, aplicações e testes: ver "Entrega A — Identidade visual da Zuri", na seção 11.
+
 ## 7. Responsividade
 
 | Faixa | Largura |
@@ -135,6 +144,7 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
 | 08 — Revisão integrada e acabamento | **Concluída**: aprovada, publicada e validada em produção em 23/12/2026 (versão `aec756b22d05`, deploy `9cd95fd1`) | PR #27 (merge `63c59de`) |
 | 08.1 — Capa oficial de compartilhamento | **Concluída**: publicada com a Etapa 08 (`/og-capa-v2.jpg`) | PR #27 (commits `605a4f7` e `e37ba35`) |
 | 08.2 — Miniatura de compartilhamento | **Concluída**: análise técnica aprovada; decisão documental, sem mudança no site | PR #27 (commit `11ecda9`) |
+| Entrega A — Identidade visual da Zuri | **Concluída**: aprovada, publicada em 25/12/2026 (versão `a338656fbacd`, deployment `37456445`), com parecer visual favorável do diretor de arte | PR #38 (commits `841dd78` e `82665e9`; merge `df33302`) |
 
 **Etapa 02 — o que ficou valendo**
 
@@ -393,6 +403,44 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
   - aceite jurídico anterior combinado com contas lembradas;
   - console de JavaScript e CSP (indisponíveis na ferramenta de validação);
   - preferências de cookies.
+
+**Entrega A — Identidade visual da Zuri (concluída: aprovada e publicada em produção em 25/12/2026)**
+
+- **Novo padrão anatômico:** orelhas menores, ovais, com pontas arredondadas e interior rosa liso, sem tufos de pelos (seção 6).
+- **Pacote recebido:** `zuri-recursos-oficiais.zip` (SHA-256 `53b070fe1974d321d877882982e12e33f24124fe4e08b3fdb3bb64fe0f7dab27`), com os 8 hashes conferidos.
+- **Ilustrações aprovadas e aplicações (só a área externa):**
+
+  | Matriz | Aplicação | Arquivos publicados |
+  |---|---|---|
+  | `zuri-login.png` | Zuri do login e de "Suas contas" | `zuri-v2-login-646/969/1292.webp` |
+  | `zuri-hero.png` | Hero da página institucional | `zuri-v2-hero-1052.webp` |
+  | `zuri-kids.png` | Card Kids da seção de públicos | `zuri-v2-kids-640.webp` |
+  | `zuri-teens.png` | Card Teens | `zuri-v2-teens-640.webp` |
+  | `zuri-adults.png` | Card Adults | `zuri-v2-adults-640.webp` |
+  | `zuri-marca.png` | Ícone oficial da marca externa: cabeçalho público principal (`.pubLogo`), cabeçalho das páginas jurídicas, cabeçalho do login e favicon | `marca-zuri-v2-64/128/256.webp`, `favicon-v2-16/32/48.png`, `favicon.ico` |
+
+- **Matrizes preservadas:** os seis PNGs estão em `docs/design/zuri/entrega-a/matrizes/`, idênticos byte a byte aos do pacote, com os hashes em `SHA256SUMS-matrizes.txt`. O gerador (`gerar_derivados.py`) confere esses hashes antes de rodar.
+- **Derivados:** só recorte da margem transparente, para manter a proporção dos arquivos anteriores. Só redução (nunca ampliação), sem redesenho nem mudança de cor. Saída em WebP: q90 no login, q85 no Hero e q92 nos cards; a marca em WebP sem perdas. Tamanhos e hashes estão no relatório da entrega.
+- **Estrelas duplicadas do Hero removidas:** o layout desenhava três estrelas sobre o Hero, que repetiam as da nova ilustração. Saíram os três `<svg class="pubHeroStar…">` e as regras `.pubHeroStar*` (commit `82665e9`). Os três traços perto do título (`.pubHeroSpark`) foram mantidos.
+- **Fora da entrega:** área interna, SB Kids, manifesto, service worker, ícones do app instalado, formulário de inscrição, autenticação, banco, infraestrutura e nome da escola. Layout, textos, espaçamentos e CSS do login não mudaram.
+- **Reservadas para a Entrega B:** `zuri-cadastro.png` e `zuri-confirmacao.png` (redesign do formulário de inscrição). Não entraram no repositório nem no site.
+- **Testes locais (antes do merge, Chromium via Playwright, servidor local com a CSP real):**
+  - 21 viewports × 4 telas (página institucional, cards, página jurídica, login) = 84 combinações. Larguras de 320 a 1920; alturas 1280×720, 1366×768, 1440×900 e 1920×1080; retrato e paisagem de tablet e celular; zoom de 200% simulado;
+  - antes e depois: sem rolagem horizontal, caixas das imagens iguais com no máximo 0,8 px de diferença, altura das páginas igual com no máximo 1 px de diferença, rolagem vertical do login igual à anterior, nenhuma sobreposição nova;
+  - depois da remoção das estrelas: as 188 caixas de imagem sem nenhuma diferença e a altura das páginas igual nas 84 combinações;
+  - nenhuma violação de CSP ou erro de JavaScript novo; `srcset` escolhendo o arquivo certo; favicons novos carregados;
+  - matrizes sem halo sobre fundos branco, lilás, roxo e escuro; diferença média de 0,66 a 1,01 entre derivado e matriz reduzida.
+- **Validação em produção (Muse, depois da publicação):**
+  - commit publicado `df333024f3c0697a7b0a37c3fa399f59c712499e`, versão `a338656fbacd`, deployment `37456445`, em 25/12/2026, por volta das 10h11 (GMT-3);
+  - integridade: 68/68 assets conferidos por SHA-256;
+  - parecer visual favorável do diretor de arte.
+  - Os testes de viewports, zoom, CSP e JavaScript descritos acima foram feitos só localmente e não foram repetidos em produção.
+- **Limitações declaradas pelo Muse:** _a preencher com a lista enviada pelo Muse antes da aprovação deste PR._
+- **Contingência:**
+  - versão anterior em produção: `133bdcea6d02` (Etapa 09, deployment `ce4691eb`);
+  - os arquivos anteriores (`zuri-hero-final`, `zuri-*-final`, `zuri-acenando-esquerda-*`, `marca-zuri-*.png`, `favicon-16/32/48.png` e `favicon-v1.ico`, cópia do favicon anterior) continuam publicados;
+  - para voltar atrás: reverter o merge `df33302` e publicar de novo, ou republicar a versão `133bdcea6d02`.
+- **Relatório completo:** `docs/design/zuri/entrega-a/LEIAME.md`.
 
 **Pendências das etapas anteriores resolvidas na Etapa 08**
 

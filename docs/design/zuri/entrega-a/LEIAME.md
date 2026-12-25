@@ -77,3 +77,27 @@ A avaliação visual e técnica aprovou as seis ilustrações e os recursos da m
 - Não houve violação de CSP nem erro de JavaScript novo.
 
 **Para voltar atrás:** reverta esse commit e rode `python3 csp_hashes.py index.html _headers`.
+
+## Publicação e encerramento
+
+**Padrão anatômico oficial:** orelhas menores, ovais, com pontas arredondadas e interior rosa liso, sem tufos de pelos. As matrizes desta pasta passam a ser a referência da Zuri (ver seção 6 do `DESIGN_SYSTEM.md`).
+
+**Ícone oficial da marca externa:** `zuri-marca.png`. Aparece nos cabeçalhos públicos (principal, páginas jurídicas e login) e no favicon.
+
+**Merge e publicação:**
+- PR #38: merge `df333024f3c0697a7b0a37c3fa399f59c712499e`, com os commits `841dd78` e `82665e9`.
+- Publicado pelo Muse: versão `a338656fbacd`, deployment `37456445`, em 25/12/2026, por volta das 10h11 (GMT-3).
+- Parecer visual favorável do diretor de arte.
+
+**O que foi validado em cada ambiente:**
+- **Testes locais (antes do merge):** viewports, zoom de 200%, rolagem, sobreposições, CSP, JavaScript, `srcset` e halos, conforme as seções acima. Foram feitos em Chromium (Playwright) com um servidor local que imita a publicação, e não foram repetidos em produção.
+- **Produção (Muse):** 68/68 assets conferidos por SHA-256 e avaliação visual do diretor de arte.
+
+**Limitações declaradas pelo Muse:** _a preencher com a lista enviada pelo Muse antes da aprovação do PR de documentação._
+
+**Contingência:**
+- Versão anterior em produção: `133bdcea6d02` (deployment `ce4691eb`).
+- Os arquivos anteriores continuam publicados.
+- Para voltar atrás: reverter o merge `df33302` e publicar de novo, ou republicar a versão `133bdcea6d02`.
+
+**Entrega B:** `zuri-cadastro.png` e `zuri-confirmacao.png` continuam reservadas para o redesign do formulário de inscrição. Não estão no repositório nem no site.
