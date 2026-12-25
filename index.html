@@ -4389,12 +4389,27 @@ function enrollPick(field,value){
  enrollGo(enrollStep+1);
 }
 function enrollProgressHTML(){
- var pct=Math.round(((enrollStep+1)/ENROLL_STEPS)*100);
  return '<div class="enrollFlowTop">'
   +(enrollStep>0?'<button type="button" class="enrollBack" onclick="enrollBack()" aria-label="Voltar à pergunta anterior"><span aria-hidden="true">←</span> Voltar</button>':'<span class="enrollBackSpace"></span>')
   +'<span class="enrollStepLabel">Passo '+(enrollStep+1)+' de '+ENROLL_STEPS+'</span></div>'
-  +'<div class="enrollProgress" role="progressbar" aria-valuemin="1" aria-valuemax="'+ENROLL_STEPS+'" aria-valuenow="'+(enrollStep+1)+'" aria-valuetext="Passo '+(enrollStep+1)+' de '+ENROLL_STEPS+'" aria-label="Progresso do pedido"><i style="width:'+pct+'%"></i></div>';
+  +'<div class="enrollProgress enrollSegments" role="progressbar" aria-valuemin="1" aria-valuemax="'+ENROLL_STEPS+'" aria-valuenow="'+(enrollStep+1)+'" aria-valuetext="Passo '+(enrollStep+1)+' de '+ENROLL_STEPS+'" aria-label="Progresso do pedido">'+enrollSegmentsHTML()+'</div>';
 }
+/* Entrega B (B.3): sempre 7 segmentos; no passo n, exatamente n preenchidos. */
+function enrollSegmentsHTML(){
+ var out="";
+ for(var i=0;i<ENROLL_STEPS;i++)out+='<span'+(i<=enrollStep?' class="on"':"")+'></span>';
+ return out;
+}
+/* Entrega B (B.3): Zuri do cadastro (derivados da matriz oficial em
+   docs/design/zuri/entrega-b/) sobre a base orgânica lilás. Decorativa:
+   aria-hidden e alt vazio; largura e altura reservadas contra deslocamento.
+   A base de trás fica atrás da figura e a faixa da frente cobre só a borda
+   inferior do moletom, para a cintura nascer da base (sem sombra). */
+var ENROLL_FIG='<div class="enrollFig" aria-hidden="true"><div class="enrollFigArt">'
+ +'<svg class="enrollFigBack" viewBox="0 0 200 140" preserveAspectRatio="none" focusable="false"><path d="M104 3c48-2 88 30 93 74 5 42-25 61-95 61S0 122 4 80C8 36 54 5 104 3z"/></svg>'
+ +'<img src="/zuri-v2-cadastro-480.webp" srcset="/zuri-v2-cadastro-480.webp 480w, /zuri-v2-cadastro-720.webp 720w, /zuri-v2-cadastro-960.webp 960w" sizes="(min-width:900px) 340px, 240px" width="960" height="1197" alt="" loading="lazy" decoding="async">'
+ +'<svg class="enrollFigFront" viewBox="0 0 200 140" preserveAspectRatio="none" focusable="false"><path d="M104 3c48-2 88 30 93 74 5 42-25 61-95 61S0 122 4 80C8 36 54 5 104 3z"/></svg>'
+ +'</div></div>';
 /* Ícones das opções (Etapa 07.1): SVG outline locais, só do formulário
    público — o sprite compartilhado da área logada não é alterado. */
 var ENROLL_SVG=function(d){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">'+d+'</svg>'};
@@ -4570,9 +4585,9 @@ function enrollFlowHTML(){
  return '<section class="showcaseSection enrollFlowSection" aria-labelledby="enr-section-title"><div class="enrollFlowIn"><div class="enrollFormHead"><h2 id="enr-section-title">Agende sua aula experimental gratuita</h2>'
   +'<p class="sectionIntro">Uma pergunta por vez. Contato só no fim.</p></div>'
   +'<form class="card enrollCard enrollFlow" id="enroll-form" onsubmit="doEnrollment(event)" novalidate>'
-  +enrollProgressHTML()
+  +'<div class="enrollMain">'+enrollProgressHTML()
   +'<div class="errorBox authError'+(enrollError?" show":"")+'" id="enroll-error" role="alert" aria-live="polite">'+esc(enrollError)+"</div>"
-  +body+"</form></div></section>";
+  +body+"</div>"+ENROLL_FIG+"</form></div></section>";
 }
 /* Tela de confirmação (Etapa 07.1): identidade da vitrine, com o mesmo
    cabeçalho público. "Voltar ao início" usa openEnrollment(): volta à
@@ -12162,6 +12177,43 @@ html.a11y-motion .pubHeroIn.pubHeroEnter .pubHeroArt img{animation:none!importan
  .pubPage .enrollFlowSection .enrollFormHead{margin-bottom:20px;padding:0!important}
  .pubPage #enroll-form .enrollOption{padding:14px 12px;gap:12px}
 }
+</style>
+<style id="entrega-b-formulario">
+/* Entrega B — B.3 (recursos e estrutura). Só apresentação do formulário de
+   inscrição: card mais largo, Zuri do cadastro sobre a base orgânica lilás e
+   progresso em 7 segmentos. Textos, opções, valores e comportamento dos
+   passos não mudam aqui. Escopo: .pubPage #enroll-form. */
+.pubPage #enroll-form{max-width:1120px!important}
+.pubPage #enroll-form .enrollMain{min-width:0}
+/* progresso: 7 segmentos, n preenchidos no passo n */
+.pubPage #enroll-form .enrollProgress.enrollSegments{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;height:auto!important;background:none!important;overflow:visible;border-radius:0}
+.pubPage #enroll-form .enrollSegments>span{display:block;height:8px;border-radius:999px;background:var(--ds-border)}
+.pubPage #enroll-form .enrollSegments>span.on{background:var(--ds-primary-600)}
+@media(forced-colors:active){.pubPage #enroll-form .enrollSegments>span{border:1px solid CanvasText}.pubPage #enroll-form .enrollSegments>span.on{background:Highlight}}
+/* animação de passo: só o conteúdo da coluna do formulário (a Zuri fica parada) */
+.pubPage #enroll-form.enrollStepIn[data-step-dir]>.enrollMain,.pubPage #enroll-form.enrollStepIn[data-step-dir]>.enrollFig{animation:none!important}
+.pubPage #enroll-form.enrollStepIn[data-step-dir="fwd"]>.enrollMain>:not(.enrollFlowTop):not(.enrollProgress):not(.errorBox){animation:sbStepFwd .2s cubic-bezier(.23,1,.32,1) both}
+.pubPage #enroll-form.enrollStepIn[data-step-dir="back"]>.enrollMain>:not(.enrollFlowTop):not(.enrollProgress):not(.errorBox){animation:sbStepBack .2s cubic-bezier(.23,1,.32,1) both}
+@media(prefers-reduced-motion:reduce){.pubPage #enroll-form.enrollStepIn .enrollMain>*{animation:none!important}}
+html.a11y-motion .pubPage #enroll-form.enrollStepIn .enrollMain>*{animation:none!important}
+/* Zuri + base orgânica */
+.pubPage #enroll-form .enrollFig{display:flex;justify-content:center;align-items:flex-end;margin:32px 0 7%;pointer-events:none}
+.pubPage #enroll-form .enrollFigArt{position:relative;width:min(64%,240px);isolation:isolate}
+.pubPage #enroll-form .enrollFigArt img{position:relative;z-index:1;display:block;width:100%;height:auto;margin:0;border:0;background:none;box-shadow:none}
+.pubPage #enroll-form .enrollFigArt svg{position:absolute;display:block;fill:var(--ds-primary-100)}
+.pubPage #enroll-form .enrollFigBack{z-index:0;left:-3%;width:106%;bottom:-5%;height:64%}
+/* a frente é a mesma forma, recortada só abaixo da linha da barra do moletom: base contínua, sem plataforma */
+.pubPage #enroll-form .enrollFigFront{z-index:2;left:-3%;width:106%;bottom:-5%;height:64%;clip-path:inset(87.5% 0 0 0)}
+/* lado a lado quando cabe (desktop e tablet em paisagem); abaixo disso, a Zuri vem depois dos controles */
+@media(min-width:900px){
+ .pubPage #enroll-form{display:grid;grid-template-columns:minmax(0,1fr) clamp(240px,34%,380px);column-gap:40px;align-items:stretch}
+ .pubPage #enroll-form .enrollFig{margin:0 0 28px;align-self:end}
+ .pubPage #enroll-form .enrollFigArt{width:min(100%,340px)}
+ .pubPage #enroll-form .enrollQuestion,.pubPage #enroll-form .enrollQuestionCopy,.pubPage #enroll-form .enrollRequiredNote{text-align:left;margin-left:0;margin-right:0}
+ .pubPage #enroll-form .enrollOptions{margin-left:0;margin-right:0}
+ .pubPage #enroll-form .enrollSummaryGroups{grid-template-columns:minmax(0,1fr)}
+}
+@media(min-width:900px) and (max-height:500px){.pubPage #enroll-form .enrollFigArt{width:min(100%,260px)}}
 </style>
 <style id="etapa072-faq-rodape">
 /* Etapa 07.2 — FAQ (.pubFaq, #faq) e rodapé público (.pubFooter), mais a

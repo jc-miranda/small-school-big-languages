@@ -113,6 +113,14 @@ ASSETS = [
     ("/favicon-v2-32.png", (ROOT/"pwa/favicon-v2-32.png").read_bytes(), "image/png"),
     ("/favicon-v2-48.png", (ROOT/"pwa/favicon-v2-48.png").read_bytes(), "image/png"),
     ("/favicon-v1.ico", (ROOT/"pwa/favicon-v1.ico").read_bytes(), "image/x-icon"),  # favicon.ico anterior (contingência)
+    # Entrega B (formulário de inscrição): derivados das matrizes em
+    # docs/design/zuri/entrega-b/ (Zuri do cadastro e da confirmação).
+    ("/zuri-v2-cadastro-480.webp", (ROOT/"pwa/zuri-v2-cadastro-480.webp").read_bytes(), "image/webp"),
+    ("/zuri-v2-cadastro-720.webp", (ROOT/"pwa/zuri-v2-cadastro-720.webp").read_bytes(), "image/webp"),
+    ("/zuri-v2-cadastro-960.webp", (ROOT/"pwa/zuri-v2-cadastro-960.webp").read_bytes(), "image/webp"),
+    ("/zuri-v2-confirmacao-480.webp", (ROOT/"pwa/zuri-v2-confirmacao-480.webp").read_bytes(), "image/webp"),
+    ("/zuri-v2-confirmacao-720.webp", (ROOT/"pwa/zuri-v2-confirmacao-720.webp").read_bytes(), "image/webp"),
+    ("/zuri-v2-confirmacao-960.webp", (ROOT/"pwa/zuri-v2-confirmacao-960.webp").read_bytes(), "image/webp"),
     ("/abertura-crianca.jpg", (ROOT/"kids-assets/abertura-crianca.jpg").read_bytes(), "image/jpeg"),
     ("/abertura-pais.jpg", (ROOT/"kids-assets/abertura-pais.jpg").read_bytes(), "image/jpeg"),
     ("/nivel-iniciante.jpg", (ROOT/"kids-assets/nivel-iniciante.jpg").read_bytes(), "image/jpeg"),

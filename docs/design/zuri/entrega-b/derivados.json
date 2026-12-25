@@ -1,0 +1,194 @@
+{
+ "zuri-v2-cadastro-960.webp": {
+  "dim": "960x1197",
+  "bytes": 125958,
+  "sha256": "36d277017f5d7891614f49c9a8762c3646c765c3acb876de320a8e53a243e9b7",
+  "qualidade": 90,
+  "recorte": [
+   193,
+   0,
+   1153,
+   1197
+  ],
+  "alfa_descartado_max": 1,
+  "alfa_identico_a_referencia": true,
+  "fidelidade": {
+   "branco": {
+    "media": 0.9,
+    "max": 46
+   },
+   "lilas": {
+    "media": 0.9,
+    "max": 46
+   },
+   "roxo": {
+    "media": 0.9,
+    "max": 46
+   },
+   "escuro": {
+    "media": 0.9,
+    "max": 45
+   }
+  }
+ },
+ "zuri-v2-cadastro-720.webp": {
+  "dim": "720x898",
+  "bytes": 87926,
+  "sha256": "fdd959c7685063a6376031543a69aef894250233e33792b5c4a96786fd3b86ce",
+  "qualidade": 90,
+  "recorte": [
+   193,
+   0,
+   1153,
+   1197
+  ],
+  "alfa_descartado_max": 1,
+  "alfa_identico_a_referencia": true,
+  "fidelidade": {
+   "branco": {
+    "media": 1.06,
+    "max": 53
+   },
+   "lilas": {
+    "media": 1.06,
+    "max": 53
+   },
+   "roxo": {
+    "media": 1.07,
+    "max": 53
+   },
+   "escuro": {
+    "media": 1.06,
+    "max": 52
+   }
+  }
+ },
+ "zuri-v2-cadastro-480.webp": {
+  "dim": "480x598",
+  "bytes": 52704,
+  "sha256": "341880be71d799abd3cd1e3ada713e55c41a5105f319809a402fd8289a3c2ce7",
+  "qualidade": 90,
+  "recorte": [
+   193,
+   0,
+   1153,
+   1197
+  ],
+  "alfa_descartado_max": 1,
+  "alfa_identico_a_referencia": true,
+  "fidelidade": {
+   "branco": {
+    "media": 1.26,
+    "max": 50
+   },
+   "lilas": {
+    "media": 1.26,
+    "max": 50
+   },
+   "roxo": {
+    "media": 1.27,
+    "max": 49
+   },
+   "escuro": {
+    "media": 1.26,
+    "max": 50
+   }
+  }
+ },
+ "zuri-v2-confirmacao-960.webp": {
+  "dim": "960x1197",
+  "bytes": 131412,
+  "sha256": "bb4aeef7cf175c99ee367e0b884de4760efeb87448ac6ee0a6d2c6ddffd2b537",
+  "qualidade": 90,
+  "recorte": [
+   172,
+   0,
+   1132,
+   1197
+  ],
+  "alfa_descartado_max": 1,
+  "alfa_identico_a_referencia": true,
+  "fidelidade": {
+   "branco": {
+    "media": 0.96,
+    "max": 51
+   },
+   "lilas": {
+    "media": 0.96,
+    "max": 52
+   },
+   "roxo": {
+    "media": 0.97,
+    "max": 52
+   },
+   "escuro": {
+    "media": 0.96,
+    "max": 51
+   }
+  }
+ },
+ "zuri-v2-confirmacao-720.webp": {
+  "dim": "720x898",
+  "bytes": 91004,
+  "sha256": "6ae33119dc2f4e4fbb435443ad262a67af8642ae9a42abf733f52b92c0bd0dac",
+  "qualidade": 90,
+  "recorte": [
+   172,
+   0,
+   1132,
+   1197
+  ],
+  "alfa_descartado_max": 1,
+  "alfa_identico_a_referencia": true,
+  "fidelidade": {
+   "branco": {
+    "media": 1.12,
+    "max": 48
+   },
+   "lilas": {
+    "media": 1.12,
+    "max": 48
+   },
+   "roxo": {
+    "media": 1.13,
+    "max": 48
+   },
+   "escuro": {
+    "media": 1.12,
+    "max": 47
+   }
+  }
+ },
+ "zuri-v2-confirmacao-480.webp": {
+  "dim": "480x598",
+  "bytes": 53866,
+  "sha256": "e41a19d6e9cde7227b952eb2c033c31ff2958d922896c5654fee616f53b6765f",
+  "qualidade": 90,
+  "recorte": [
+   172,
+   0,
+   1132,
+   1197
+  ],
+  "alfa_descartado_max": 1,
+  "alfa_identico_a_referencia": true,
+  "fidelidade": {
+   "branco": {
+    "media": 1.36,
+    "max": 54
+   },
+   "lilas": {
+    "media": 1.36,
+    "max": 54
+   },
+   "roxo": {
+    "media": 1.37,
+    "max": 54
+   },
+   "escuro": {
+    "media": 1.36,
+    "max": 53
+   }
+  }
+ }
+}
