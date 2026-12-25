@@ -4406,9 +4406,9 @@ function enrollSegmentsHTML(){
    A base de trás fica atrás da figura e a faixa da frente cobre só a borda
    inferior do moletom, para a cintura nascer da base (sem sombra). */
 var ENROLL_FIG='<div class="enrollFig" aria-hidden="true"><div class="enrollFigArt">'
- +'<svg class="enrollFigBack" viewBox="0 0 200 140" preserveAspectRatio="none" focusable="false"><path d="M104 3c48-2 88 30 93 74 5 42-25 61-95 61S0 122 4 80C8 36 54 5 104 3z"/></svg>'
+ +'<svg class="enrollFigBack" viewBox="0 0 200 140" preserveAspectRatio="none" focusable="false"><path d="M104 3C152 1 192 33 197 77c2 19 1 33-5 43-10 16-52 19-92 19s-82-3-92-19C2 110 2 96 4 80 8 36 56 5 104 3z"/></svg>'
  +'<img src="/zuri-v2-cadastro-480.webp" srcset="/zuri-v2-cadastro-480.webp 480w, /zuri-v2-cadastro-720.webp 720w, /zuri-v2-cadastro-960.webp 960w" sizes="(min-width:900px) 340px, 240px" width="960" height="1197" alt="" loading="lazy" decoding="async">'
- +'<svg class="enrollFigFront" viewBox="0 0 200 140" preserveAspectRatio="none" focusable="false"><path d="M104 3c48-2 88 30 93 74 5 42-25 61-95 61S0 122 4 80C8 36 54 5 104 3z"/></svg>'
+ +'<svg class="enrollFigFront" viewBox="0 0 200 140" preserveAspectRatio="none" focusable="false"><path d="M104 3C152 1 192 33 197 77c2 19 1 33-5 43-10 16-52 19-92 19s-82-3-92-19C2 110 2 96 4 80 8 36 56 5 104 3z"/></svg>'
  +'</div></div>';
 /* Ícones das opções (Etapa 07.1): SVG outline locais, só do formulário
    público — o sprite compartilhado da área logada não é alterado. */
@@ -12197,17 +12197,18 @@ html.a11y-motion .pubHeroIn.pubHeroEnter .pubHeroArt img{animation:none!importan
 @media(prefers-reduced-motion:reduce){.pubPage #enroll-form.enrollStepIn .enrollMain>*{animation:none!important}}
 html.a11y-motion .pubPage #enroll-form.enrollStepIn .enrollMain>*{animation:none!important}
 /* Zuri + base orgânica */
-.pubPage #enroll-form .enrollFig{display:flex;justify-content:center;align-items:flex-end;margin:32px 0 7%;pointer-events:none}
+.pubPage #enroll-form .enrollFig{display:flex;justify-content:center;align-items:flex-end;margin:32px 0 4%;pointer-events:none}
 .pubPage #enroll-form .enrollFigArt{position:relative;width:min(64%,240px);isolation:isolate}
 .pubPage #enroll-form .enrollFigArt img{position:relative;z-index:1;display:block;width:100%;height:auto;margin:0;border:0;background:none;box-shadow:none}
 .pubPage #enroll-form .enrollFigArt svg{position:absolute;display:block;fill:var(--ds-primary-100)}
-.pubPage #enroll-form .enrollFigBack{z-index:0;left:-3%;width:106%;bottom:-5%;height:64%}
-/* a frente é a mesma forma, recortada só abaixo da linha da barra do moletom: base contínua, sem plataforma */
-.pubPage #enroll-form .enrollFigFront{z-index:2;left:-3%;width:106%;bottom:-5%;height:64%;clip-path:inset(87.5% 0 0 0)}
+.pubPage #enroll-form .enrollFigBack{z-index:0;left:-3%;width:106%;bottom:-.5%;height:62%}
+/* a frente é a mesma forma, recortada só abaixo da linha da barra do moletom: base contínua, sem plataforma.
+   A base termina 0,5% abaixo da figura e a frente cobre só 1,2% da barra, para a cintura assentar nela. */
+.pubPage #enroll-form .enrollFigFront{z-index:2;left:-3%;width:106%;bottom:-.5%;height:62%;clip-path:inset(97.26% 0 0 0)}
 /* lado a lado quando cabe (desktop e tablet em paisagem); abaixo disso, a Zuri vem depois dos controles */
 @media(min-width:900px){
  .pubPage #enroll-form{display:grid;grid-template-columns:minmax(0,1fr) clamp(240px,34%,380px);column-gap:40px;align-items:stretch}
- .pubPage #enroll-form .enrollFig{margin:0 0 28px;align-self:end}
+ .pubPage #enroll-form .enrollFig{margin:0 0 16px;align-self:end}
  .pubPage #enroll-form .enrollFigArt{width:min(100%,340px)}
  .pubPage #enroll-form .enrollQuestion,.pubPage #enroll-form .enrollQuestionCopy,.pubPage #enroll-form .enrollRequiredNote{text-align:left;margin-left:0;margin-right:0}
  .pubPage #enroll-form .enrollOptions{margin-left:0;margin-right:0}
