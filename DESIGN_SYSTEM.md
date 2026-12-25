@@ -435,7 +435,16 @@ A aparência atual do site publicado e os tokens efetivamente existentes no cód
   - integridade: 68/68 assets conferidos por SHA-256;
   - parecer visual favorável do diretor de arte.
   - Os testes de viewports, zoom, CSP e JavaScript descritos acima foram feitos só localmente e não foram repetidos em produção.
-- **Limitações declaradas pelo Muse:** _a preencher com a lista enviada pelo Muse antes da aprovação deste PR._
+- **Limitações declaradas pelo Muse (validação em produção):**
+  1. **Favicon:** não foi possível ver o favicon na aba do navegador. Os arquivos novos foram publicados e os hashes SHA-256 deles foram conferidos.
+  2. **JavaScript e CSP:** a ferramenta do Muse não permitiu abrir o console do navegador. Nenhum erro apareceu visualmente nas páginas, mas não é possível afirmar que não houve erro de JavaScript ou violação de CSP em produção.
+  3. **Responsividade:** validada só em desktop, a 1920×959. Tablet, celular e janelas mais baixas não foram testados, porque a ferramenta não redimensiona a janela.
+  4. **Cache:** não foi verificado o comportamento de navegadores que ainda guardam arquivos da versão anterior.
+  5. **Aplicativo instalado:** não foi testado. O manifesto, o service worker e os ícones do app instalado continuaram idênticos aos da versão anterior.
+  6. **Capturas:** as imagens de evidência vieram de páginas salvas em PDF e depois convertidas para PNG, com enquadramento mais estreito que o da janela real.
+  7. **Autenticação e operações reais:** a validação foi só de leitura, sem login real, recuperação de senha, inscrição de aula experimental nem consulta ao banco.
+- **Observação do Muse:** ao voltar da Política de Privacidade para o login, o Turnstile sumiu por um momento e reapareceu em seguida. O desafio não foi concluído, porque a validação era só de leitura.
+- **Limites dos testes locais:** foram feitos só em Chromium, sem Safari, Firefox ou aparelhos físicos. Os resultados de viewports, orientações, zoom, JavaScript e CSP valem para o ambiente local e não devem ser apresentados como testes repetidos em produção.
 - **Contingência:**
   - versão anterior em produção: `133bdcea6d02` (Etapa 09, deployment `ce4691eb`);
   - os arquivos anteriores (`zuri-hero-final`, `zuri-*-final`, `zuri-acenando-esquerda-*`, `marca-zuri-*.png`, `favicon-16/32/48.png` e `favicon-v1.ico`, cópia do favicon anterior) continuam publicados;
