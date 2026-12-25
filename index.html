@@ -4386,14 +4386,35 @@ function enrollGo(step){
  if(q)q.focus({preventScroll:true});
 }
 function enrollBack(){if(enrollStep>0)enrollGo(enrollStep-1)}
-/* B.4: trava contra avanço duplicado. Um segundo clique ou toque logo depois
-   da troca de passo (por exemplo, duplo clique) cairia no cartão do passo
-   seguinte; por 400 ms depois de cada avanço, novas escolhas são ignoradas. */
-var enrollPickLockUntil=0;
-function enrollPick(field,value){
- var now=Date.now();
- if(now<enrollPickLockUntil)return;
- enrollPickLockUntil=now+400;
+/* B.4 (revisão): proteção contra avanço duplicado ligada à transição de passo
+   e à origem de cada evento, sem trava de tempo global.
+   1. Evento de outro passo: cada cartão leva o número do passo em que foi
+      desenhado; uma ativação de cartão de passo anterior (evento atrasado,
+      elemento já substituído) é ignorada.
+   2. Repetição de tecla: Enter/Espaço com repetição automática não ativam o
+      cartão (keydown com event.repeat é cancelado no próprio cartão).
+   3. Mesmo gesto repetido: se a ativação vem de um apertar de ponteiro
+      (mouse, toque, caneta) que aconteceu no mesmo ponto da tela (até 24 px)
+      e menos de 500 ms depois do apertar que fez o passo anterior avançar,
+      é o segundo clique/toque acidental de um duplo clique e é ignorada.
+      Toques em outro ponto, teclado (Tab + Enter), tecnologias assistivas e
+      element.click() não têm essa limitação e são aceitos na hora.
+   O foco continua indo para o título da nova pergunta (enrollGo). */
+var enrollLastDown=null,enrollLastPointerPick=null;
+document.addEventListener("pointerdown",function(e){
+ var t=e.target&&e.target.closest?e.target.closest("#enroll-form .enrollOption"):null;
+ enrollLastDown=t?{t:performance.now(),x:e.clientX,y:e.clientY}:null;
+},true);
+function enrollOptionKey(ev){
+ if(ev.repeat&&(ev.key==="Enter"||ev.key===" "||ev.key==="Spacebar"))ev.preventDefault();
+}
+function enrollPick(field,value,step,ev){
+ if(typeof step==="number"&&step!==enrollStep)return;
+ var down=null;
+ /* só conta o apertar de ponteiro que gerou este clique (detail>0 e recente) */
+ if(ev&&ev.detail>0&&enrollLastDown&&performance.now()-enrollLastDown.t<1500)down=enrollLastDown;
+ if(down&&enrollLastPointerPick&&down.t-enrollLastPointerPick.t<500&&Math.abs(down.x-enrollLastPointerPick.x)<=24&&Math.abs(down.y-enrollLastPointerPick.y)<=24)return;
+ enrollLastPointerPick=down;
  enrollDraft[field]=value;enrollError="";
  if(field==="profile"){
   publicProfile=value==="Crianças"?"kids":(value==="Adolescentes"?"teens":"adultos");
@@ -4474,7 +4495,7 @@ function enrollOptionsHTML(field,options){
    var on=enrollDraft[field]===o.value;
    var kid=enrollDraft.profile==="Crianças"&&field==="objective"&&ENROLL_OBJECTIVES_KIDS[o.value]||{};
    var label=kid.label||o.label||o.value,desc=kid.desc||o.desc;
-   return '<button type="button" class="enrollOption'+(on?" selected":"")+'" aria-pressed="'+on+'" onclick="enrollPick(\''+field+'\',\''+esc(o.value)+'\')">'
+   return '<button type="button" class="enrollOption'+(on?" selected":"")+'" aria-pressed="'+on+'" data-step="'+enrollStep+'" onkeydown="enrollOptionKey(event)" onclick="enrollPick(\''+field+'\',\''+esc(o.value)+'\','+enrollStep+',event)">'
     +enrollOptionIcon(field,o.value)
     +'<span class="enrollOptionText"><strong>'+esc(label)+'</strong>'
     +(desc?'<small>'+esc(desc)+'</small>':'')
@@ -12246,12 +12267,15 @@ html.a11y-motion .pubPage #enroll-form.enrollStepIn .enrollMain>*{animation:none
 }
 @media(min-width:900px) and (max-height:500px){.pubPage #enroll-form .enrollFigArt{width:min(100%,260px)}}
 /* ---------- B.4 — cartões dos passos 1 a 5 ----------
-   Estados aprovados: normal #EFE5FC/#DED3EA; hover #E7D6FC/#6924D9;
+   Estados aprovados: normal #EFE5FC/#9382A8; hover #E7D6FC/#6924D9;
    foco 2 px; selecionado #6924D9 com texto branco e marca de seleção;
    pressionado #5819B5. Só cor e borda mudam (sem transform), então nada
    se desloca; transição de 150 ms, desligada com movimento reduzido. */
 .pubPage #enroll-form .enrollMain{container-type:inline-size}
-.pubPage #enroll-form .enrollOption{position:relative;min-height:64px;background:#EFE5FC!important;border:1px solid #DED3EA!important;box-shadow:none!important;color:var(--ds-text)!important;transition:background-color .15s ease,border-color .15s ease,color .15s ease!important}
+/* Borda de componente interativo (WCAG 1.4.11): #9382A8, o token de borda de
+   campo do DS (3,5:1 sobre o branco do card). #DED3EA continua só como borda
+   decorativa (cards, divisórias), que não identifica componente. */
+.pubPage #enroll-form .enrollOption{position:relative;min-height:64px;background:#EFE5FC!important;border:1px solid #9382A8!important;box-shadow:none!important;color:var(--ds-text)!important;transition:background-color .15s ease,border-color .15s ease,color .15s ease!important}
 @media(hover:hover) and (pointer:fine){.pubPage #enroll-form .enrollOption:hover{background:#E7D6FC!important;border-color:#6924D9!important}}
 .pubPage #enroll-form .enrollOption:focus-visible{outline:2px solid #6924D9!important;outline-offset:2px!important}
 .pubPage #enroll-form .enrollOption.selected,.pubPage #enroll-form .enrollOption.selected:hover{background:#6924D9!important;border-color:#6924D9!important;box-shadow:none!important}
