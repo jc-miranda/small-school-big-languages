@@ -97,6 +97,22 @@ ASSETS = [
     ("/zuri-acenando-esquerda-656.webp", (ROOT/"pwa/zuri-acenando-esquerda-656.webp").read_bytes(), "image/webp"),
     ("/zuri-acenando-esquerda-984.webp", (ROOT/"pwa/zuri-acenando-esquerda-984.webp").read_bytes(), "image/webp"),
     ("/zuri-acenando-esquerda-1312.webp", (ROOT/"pwa/zuri-acenando-esquerda-1312.webp").read_bytes(), "image/webp"),
+    # Entrega A (identidade visual atualizada da Zuri): derivados das matrizes em
+    # docs/design/zuri/entrega-a. Os arquivos anteriores acima ficam publicados (contingência).
+    ("/zuri-v2-login-646.webp", (ROOT/"pwa/zuri-v2-login-646.webp").read_bytes(), "image/webp"),
+    ("/zuri-v2-login-969.webp", (ROOT/"pwa/zuri-v2-login-969.webp").read_bytes(), "image/webp"),
+    ("/zuri-v2-login-1292.webp", (ROOT/"pwa/zuri-v2-login-1292.webp").read_bytes(), "image/webp"),
+    ("/zuri-v2-hero-1052.webp", (ROOT/"pwa/zuri-v2-hero-1052.webp").read_bytes(), "image/webp"),
+    ("/zuri-v2-kids-640.webp", (ROOT/"pwa/zuri-v2-kids-640.webp").read_bytes(), "image/webp"),
+    ("/zuri-v2-teens-640.webp", (ROOT/"pwa/zuri-v2-teens-640.webp").read_bytes(), "image/webp"),
+    ("/zuri-v2-adults-640.webp", (ROOT/"pwa/zuri-v2-adults-640.webp").read_bytes(), "image/webp"),
+    ("/marca-zuri-v2-64.webp", (ROOT/"pwa/marca-zuri-v2-64.webp").read_bytes(), "image/webp"),
+    ("/marca-zuri-v2-128.webp", (ROOT/"pwa/marca-zuri-v2-128.webp").read_bytes(), "image/webp"),
+    ("/marca-zuri-v2-256.webp", (ROOT/"pwa/marca-zuri-v2-256.webp").read_bytes(), "image/webp"),
+    ("/favicon-v2-16.png", (ROOT/"pwa/favicon-v2-16.png").read_bytes(), "image/png"),
+    ("/favicon-v2-32.png", (ROOT/"pwa/favicon-v2-32.png").read_bytes(), "image/png"),
+    ("/favicon-v2-48.png", (ROOT/"pwa/favicon-v2-48.png").read_bytes(), "image/png"),
+    ("/favicon-v1.ico", (ROOT/"pwa/favicon-v1.ico").read_bytes(), "image/x-icon"),  # favicon.ico anterior (contingência)
     ("/abertura-crianca.jpg", (ROOT/"kids-assets/abertura-crianca.jpg").read_bytes(), "image/jpeg"),
     ("/abertura-pais.jpg", (ROOT/"kids-assets/abertura-pais.jpg").read_bytes(), "image/jpeg"),
     ("/nivel-iniciante.jpg", (ROOT/"kids-assets/nivel-iniciante.jpg").read_bytes(), "image/jpeg"),
