@@ -3907,55 +3907,206 @@ function closeEnrollment(){
  else showAuth("login");
 }
 function enrollField(field,value){enrollDraft[field]=value}
-/* Cidade vira lista ao escolher o Estado: os municípios vêm da API
-   pública do IBGE, ordenados. Enquanto carrega, o campo mostra
-   "Carregando cidades..."; se a API falhar, volta a ser texto livre
-   para ninguém ficar travado na matrícula. */
-var enrollCities=[],enrollCitiesLoading=false,enrollCitiesFailed=false;
+/* Entrega B (B.5): Estado com nome completo e sigla (D7: "Piauí (PI)";
+   o valor enviado continua a sigla) e Cidade num combobox pesquisável
+   (ARIA 1.2: lista filtrada sem distinção de maiúsculas e acentos, setas,
+   Enter, Esc e aria-activedescendant). Os municípios vêm da API pública do
+   IBGE, por estado, com cache em memória, prazo de 8 s e descarte de
+   respostas atrasadas (inclusive falhas). Se a API falhar, a cidade pode ser
+   digitada à mão, com "Tentar carregar novamente", e o texto digitado é
+   preservado. Nada disso é gravado no navegador. */
+var ENROLL_UF_NAMES={AC:"Acre",AL:"Alagoas",AP:"Amapá",AM:"Amazonas",BA:"Bahia",CE:"Ceará",DF:"Distrito Federal",ES:"Espírito Santo",GO:"Goiás",MA:"Maranhão",MT:"Mato Grosso",MS:"Mato Grosso do Sul",MG:"Minas Gerais",PA:"Pará",PB:"Paraíba",PR:"Paraná",PE:"Pernambuco",PI:"Piauí",RJ:"Rio de Janeiro",RN:"Rio Grande do Norte",RS:"Rio Grande do Sul",RO:"Rondônia",RR:"Roraima",SC:"Santa Catarina",SP:"São Paulo",SE:"Sergipe",TO:"Tocantins"};
+function enrollUfLabel(uf){return ENROLL_UF_NAMES[uf]?ENROLL_UF_NAMES[uf]+" ("+uf+")":(uf||"")}
+var ENROLL_STATES_BY_NAME=ENROLL_STATES.slice().sort(function(a,b){return ENROLL_UF_NAMES[a].localeCompare(ENROLL_UF_NAMES[b],"pt-BR")});
+var ENROLL_IBGE_TIMEOUT=8000;
+var enrollCities=[],enrollCitiesLoading=false,enrollCitiesFailed=false,enrollCitiesEmpty=false;
 var enrollCitiesCache={},enrollCitiesSeq=0;
+var enrollCityQuery="",enrollCityOpen=false,enrollCityActive=-1,enrollCityMatches=[],enrollCityCountTimer=0;
+/* campos já usados pela pessoa: só eles são validados ao sair (B.5) */
+var enrollTouched={};
 var ENROLL_CHEVRON='<span class="enrollSelectChevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 8.5 12 16l7.5-7.5"/></svg></span>';
+var ENROLL_FIELD_ICO={
+ relogio:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+ local:'<path d="M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
+ predio:'<path d="M5 21V4.8a.8.8 0 0 1 .8-.8h7.4a.8.8 0 0 1 .8.8V21M14 9.5h4.2a.8.8 0 0 1 .8.8V21M3.5 21h17M8.5 8h2M8.5 12h2M8.5 16h2M17 13.5h0M17 17h0"/>'
+};
+function enrollFieldIcon(n){
+ var svg=n==="whatsapp"?ENROLL_WA_ICON:ENROLL_SVG(n==="pessoa"?ENROLL_ICO.pessoa:ENROLL_FIELD_ICO[n]);
+ return '<span class="enrollInputIcon" aria-hidden="true">'+svg+"</span>";
+}
+function enrollNorm(v){return String(v||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/\s+/g," ").trim()}
+function enrollCityFilter(q){
+ var n=enrollNorm(q);if(!n)return enrollCities.slice();
+ var a=[],b=[];
+ enrollCities.forEach(function(c){var i=enrollNorm(c).indexOf(n);if(i===0)a.push(c);else if(i>0)b.push(c)});
+ return a.concat(b);
+}
+function enrollCityMode(){
+ if(!enrollDraft.state)return "none";
+ if(enrollCitiesFailed)return "manual";
+ if(!enrollCitiesLoading&&enrollCities.length)return "list";
+ return "loading";
+}
+function enrollCityHintText(){
+ var m=enrollCityMode(),uf=enrollUfLabel(enrollDraft.state);
+ if(m==="none")return "Selecione um estado para habilitar a cidade.";
+ if(m==="loading")return "Carregando as cidades de "+uf+"…";
+ if(m==="manual")return enrollCitiesEmpty?"Não encontramos a lista de cidades de "+uf+". Digite o nome da sua cidade ou tente carregar novamente.":"Não foi possível carregar a lista de cidades. Digite o nome da sua cidade ou tente carregar novamente.";
+ return "";
+}
 function enrollCityFieldHTML(){
- if(enrollDraft.state&&enrollCitiesLoading)
-  return '<div class="enrollSelectWrap"><select id="enr-city" disabled aria-busy="true"><option>Carregando cidades...</option></select>'+ENROLL_CHEVRON+"</div>";
- if(enrollDraft.state&&!enrollCitiesFailed&&enrollCities.length)
-  return '<div class="enrollSelectWrap"><select id="enr-city" autocomplete="address-level2" onchange="enrollField(\'city\',this.value);if(this.value)enrollClearFieldErr(\'city\',this)" required>'
-   +'<option value=""'+(enrollDraft.city?"":" selected")+'>Selecione a cidade</option>'
-   +enrollCities.map(function(name){return '<option value="'+esc(name)+'"'+(enrollDraft.city===name?" selected":"")+">"+esc(name)+"</option>"}).join("")
-   +"</select>"+ENROLL_CHEVRON+"</div>";
- if(enrollDraft.state&&enrollCitiesFailed)
-  return '<input type="text" id="enr-city" autocomplete="address-level2" maxlength="80" placeholder="Digite sua cidade" value="'+esc(enrollDraft.city)+'" oninput="enrollCityInput(this)" required>';
- return '<div class="enrollSelectWrap"><select id="enr-city" disabled><option>Selecione o estado</option></select>'+ENROLL_CHEVRON+"</div>";
+ var m=enrollCityMode(),err=enrollFieldErr.city;
+ var desc=["enr-city-hint"];if(err)desc.push("enr-city-error");
+ var common=' id="enr-city" class="'+(err?"invalid":"")+'" aria-describedby="'+desc.join(" ")+'" aria-invalid="'+(err?"true":"false")+'"';
+ var icon=enrollFieldIcon("predio");
+ if(m==="none")return '<div class="enrollInputWrap enrollSelectWrap">'+icon+'<input type="text"'+common+' autocomplete="off" placeholder="Selecione a cidade" disabled required>'+ENROLL_CHEVRON+"</div>";
+ if(m==="loading")return '<div class="enrollInputWrap enrollSelectWrap">'+icon+'<input type="text"'+common+' autocomplete="off" placeholder="Carregando cidades…" value="'+esc(enrollCityQuery)+'" readonly aria-busy="true" required>'+ENROLL_CHEVRON+"</div>";
+ if(m==="manual")return '<div class="enrollInputWrap">'+icon+'<input type="text"'+common+' autocomplete="address-level2" maxlength="80" placeholder="Digite sua cidade" value="'+esc(enrollCityQuery)+'" oninput="enrollCityManualInput(this)" onblur="enrollFieldBlur(\'city\')" required></div>'
+  +'<button type="button" class="enrollRetry" onclick="enrollCityRetry()">Tentar carregar novamente</button>';
+ return '<div class="enrollInputWrap enrollSelectWrap enrollCombo">'+icon
+  +'<input type="text"'+common+' role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="enr-city-list" aria-required="true" autocomplete="off" placeholder="Selecione a cidade" value="'+esc(enrollCityQuery)+'" oninput="enrollCityComboInput(this)" onkeydown="enrollCityKey(event)" onclick="enrollCityToggle()" onblur="enrollCityBlur()" required>'
+  +ENROLL_CHEVRON
+  +'<ul id="enr-city-list" class="enrollComboList" role="listbox" aria-label="Cidades de '+esc(enrollUfLabel(enrollDraft.state))+'" hidden></ul></div>';
+}
+function enrollCityAnnounce(t){
+ var st=document.getElementById("enr-city-status");if(!st)return;
+ st.textContent="";setTimeout(function(){if(st.isConnected)st.textContent=t},60);
 }
 function paintEnrollCity(){
  var wrap=document.getElementById("enr-city-wrap");
- if(wrap)wrap.innerHTML=enrollCityFieldHTML();
- var st=document.getElementById("enr-city-status");
- if(st)st.textContent=enrollDraft.state&&enrollCitiesLoading?"Carregando as cidades de "+enrollDraft.state+"…":(enrollDraft.state&&enrollCitiesFailed?"Não foi possível carregar a lista de cidades. Digite o nome da sua cidade.":(enrollDraft.state&&enrollCities.length?"Cidades de "+enrollDraft.state+" carregadas.":""));
+ if(!wrap)return;
+ var a=document.activeElement,had=!!a&&(a.id==="enr-city"||(a.classList&&a.classList.contains("enrollRetry")));
+ enrollCityOpen=false;enrollCityActive=-1;
+ wrap.innerHTML=enrollCityFieldHTML();
+ var h=document.getElementById("enr-city-hint"),t=enrollCityHintText();
+ if(h){h.textContent=t;h.hidden=!t}
+ if(had){var i=document.getElementById("enr-city");if(i&&!i.disabled){i.focus({preventScroll:true});try{var L=i.value.length;i.setSelectionRange(L,L)}catch(e){}}}
+ var m=enrollCityMode(),uf=enrollUfLabel(enrollDraft.state);
+ enrollCityAnnounce(m==="list"?"Cidades de "+uf+" carregadas. Digite para pesquisar.":t);
 }
-function enrollStateChange(uf){
- enrollDraft.state=uf;enrollDraft.city="";
- enrollCities=[];enrollCitiesFailed=false;
+/* lista carregada: a cidade já escolhida (ou o texto digitado antes) continua valendo se estiver na lista */
+function enrollCityReconcile(){
+ var q=enrollCityQuery||enrollDraft.city||"",n=enrollNorm(q);
+ if(!n){enrollDraft.city="";enrollCityQuery="";return}
+ var hit=enrollCities.filter(function(c){return enrollNorm(c)===n});
+ if(hit.length===1){enrollDraft.city=hit[0];enrollCityQuery=hit[0]}
+ else{enrollDraft.city="";enrollCityQuery=q}
+}
+function enrollLoadCities(uf){
  var seq=++enrollCitiesSeq;
+ enrollCities=[];enrollCitiesFailed=false;enrollCitiesEmpty=false;
  if(!uf){enrollCitiesLoading=false;paintEnrollCity();return}
  var cached=enrollCitiesCache[uf];
- if(cached){enrollCities=cached;enrollCitiesLoading=false;paintEnrollCity();return}
+ if(cached){enrollCities=cached;enrollCitiesLoading=false;enrollCityReconcile();paintEnrollCity();return}
  enrollCitiesLoading=true;paintEnrollCity();
- fetch("https://servicodados.ibge.gov.br/api/v1/localidades/estados/"+encodeURIComponent(uf)+"/municipios")
-.then(function(r){if(!r.ok)throw new Error("ibge");return r.json()})
-.then(function(data){
-   var names=(data||[]).map(function(m){return m&&m.nome}).filter(Boolean);
+ var done=false,ctl=typeof AbortController==="function"?new AbortController():null,timer=0;
+ function fail(empty){
+  if(done)return;done=true;clearTimeout(timer);
+  if(seq!==enrollCitiesSeq||enrollDraft.state!==uf)return;
+  enrollCities=[];enrollCitiesLoading=false;enrollCitiesFailed=true;enrollCitiesEmpty=!!empty;
+  enrollDraft.city=enrollCityQuery;
+  paintEnrollCity();
+ }
+ timer=setTimeout(function(){if(ctl){try{ctl.abort()}catch(e){}}fail(false)},ENROLL_IBGE_TIMEOUT);
+ fetch("https://servicodados.ibge.gov.br/api/v1/localidades/estados/"+encodeURIComponent(uf)+"/municipios",ctl?{signal:ctl.signal}:undefined)
+ .then(function(r){if(!r.ok)throw new Error("ibge");return r.json()})
+ .then(function(data){
+   var names=(Array.isArray(data)?data:[]).map(function(m){return m&&m.nome}).filter(function(n){return typeof n==="string"&&n.length>0});
    names.sort(function(a,b){return a.localeCompare(b,"pt-BR")});
-   if(!names.length)throw new Error("ibge-vazio");
+   if(!names.length){fail(true);return}
    enrollCitiesCache[uf]=names;
+   if(done)return;done=true;clearTimeout(timer);
    if(seq!==enrollCitiesSeq||enrollDraft.state!==uf)return;
-   enrollCities=names;enrollCitiesLoading=false;enrollCitiesFailed=false;
-   paintEnrollCity();
+   enrollCities=names;enrollCitiesLoading=false;enrollCitiesFailed=false;enrollCitiesEmpty=false;
+   enrollCityReconcile();paintEnrollCity();
   })
-.catch(function(){
-   if(seq!==enrollCitiesSeq||enrollDraft.state!==uf)return;
-   enrollCities=[];enrollCitiesLoading=false;enrollCitiesFailed=true;
-   paintEnrollCity();
-  });
+ .catch(function(){fail(false)});
+}
+function enrollStateChange(uf){
+ enrollDraft.state=uf;enrollDraft.city="";enrollCityQuery="";
+ delete enrollTouched.city;enrollSetFieldErr("city","");
+ enrollLoadCities(uf);
+}
+function enrollCityRetry(){
+ if(!enrollDraft.state)return;
+ var el=document.getElementById("enr-city");if(el)enrollCityQuery=el.value;
+ enrollLoadCities(enrollDraft.state);
+}
+function enrollCityManualInput(el){
+ enrollCityQuery=el.value;enrollDraft.city=el.value;
+ enrollFieldEdited("city");
+}
+function enrollCityRenderList(open){
+ var el=document.getElementById("enr-city"),ul=document.getElementById("enr-city-list");
+ if(!el||!ul)return;
+ enrollCityOpen=!!open;
+ enrollCityMatches=enrollCityFilter(enrollCityQuery);
+ if(enrollCityActive>=enrollCityMatches.length)enrollCityActive=-1;
+ if(!enrollCityOpen){ul.hidden=true;ul.innerHTML="";el.setAttribute("aria-expanded","false");el.removeAttribute("aria-activedescendant");return}
+ ul.innerHTML=enrollCityMatches.length?enrollCityMatches.map(function(c,i){
+   return '<li role="option" id="enr-city-opt-'+i+'" class="enrollComboOpt'+(i===enrollCityActive?" active":"")+'" aria-selected="'+(c===enrollDraft.city?"true":"false")+'" onmousedown="event.preventDefault()" onclick="enrollCityPick('+i+')">'+esc(c)+"</li>"}).join("")
+  :'<li class="enrollComboEmpty" aria-hidden="true">Nenhuma cidade encontrada</li>';
+ ul.hidden=false;el.setAttribute("aria-expanded","true");
+ if(enrollCityActive>=0){
+  el.setAttribute("aria-activedescendant","enr-city-opt-"+enrollCityActive);
+  var o=document.getElementById("enr-city-opt-"+enrollCityActive);
+  if(o){var top=o.offsetTop,bot=top+o.offsetHeight;if(top<ul.scrollTop)ul.scrollTop=top;else if(bot>ul.scrollTop+ul.clientHeight)ul.scrollTop=bot-ul.clientHeight}
+ }else el.removeAttribute("aria-activedescendant");
+}
+function enrollCityAnnounceCount(){
+ clearTimeout(enrollCityCountTimer);
+ enrollCityCountTimer=setTimeout(function(){
+  if(!enrollCityOpen)return;
+  var n=enrollCityMatches.length,q=enrollCityQuery.trim();
+  enrollCityAnnounce(n?(n===1?"1 cidade encontrada.":n+" cidades encontradas."):"Nenhuma cidade encontrada para “"+q+"”.");
+ },450);
+}
+function enrollCityComboInput(el){
+ enrollCityQuery=el.value;
+ if(enrollDraft.city&&enrollNorm(enrollDraft.city)!==enrollNorm(el.value))enrollDraft.city="";
+ enrollTouched.city=true;
+ enrollCityActive=-1;enrollCityRenderList(true);enrollCityAnnounceCount();
+}
+function enrollCityToggle(){
+ enrollCityActive=-1;enrollCityRenderList(!enrollCityOpen);
+ if(enrollCityOpen)enrollCityAnnounceCount();
+}
+function enrollCityKey(e){
+ var k=e.key;
+ if(k==="ArrowDown"||k==="ArrowUp"){
+  e.preventDefault();
+  var wasOpen=enrollCityOpen;enrollCityMatches=enrollCityFilter(enrollCityQuery);
+  var n=enrollCityMatches.length;
+  if(!wasOpen){enrollCityActive=e.altKey||!n?-1:(k==="ArrowDown"?0:n-1);enrollCityRenderList(true);enrollCityAnnounceCount();return}
+  if(n)enrollCityActive=k==="ArrowDown"?(enrollCityActive+1)%n:(enrollCityActive<=0?n-1:enrollCityActive-1);
+  enrollCityRenderList(true);
+ }else if(k==="Enter"){
+  e.preventDefault();
+  if(enrollCityOpen){if(enrollCityActive>=0)enrollCityPick(enrollCityActive);else if(enrollCityMatches.length===1)enrollCityPick(0)}
+ }else if(k==="Escape"){
+  if(enrollCityOpen){e.preventDefault();enrollCityActive=-1;enrollCityRenderList(false)}
+ }else if(k==="Tab"){
+  if(enrollCityOpen){enrollCityActive=-1;enrollCityRenderList(false)}
+ }
+}
+function enrollCityPick(i){
+ var c=enrollCityMatches[i];if(!c)return;
+ enrollDraft.city=c;enrollCityQuery=c;enrollTouched.city=true;
+ var el=document.getElementById("enr-city");if(el)el.value=c;
+ enrollCityActive=-1;enrollCityRenderList(false);
+ enrollSetFieldErr("city","");
+ enrollCityAnnounce(c+" selecionada.");
+}
+function enrollCityBlur(){
+ setTimeout(function(){
+  var a=document.activeElement;if(a&&a.id==="enr-city")return;
+  if(enrollCityMode()==="list"&&!enrollDraft.city){
+   var n=enrollNorm(enrollCityQuery),hit=n?enrollCities.filter(function(c){return enrollNorm(c)===n}):[];
+   if(hit.length===1){enrollDraft.city=hit[0];enrollCityQuery=hit[0];var el=document.getElementById("enr-city");if(el)el.value=hit[0]}
+  }
+  enrollCityActive=-1;enrollCityRenderList(false);
+  enrollFieldBlur("city");
+ },150);
 }
 /* ---------- Validação forte do WhatsApp (celular brasileiro) ----------
    Máscara automática (DD) 9XXXX-XXXX enquanto digita e conferência
@@ -4022,39 +4173,22 @@ function validateWhatsBR(raw){
   return bad("Esse número parece inventado (sequência tipo 12345…). Confira e digite seu número de celular com DDD.");
  return {ok:true,digits:d,formatted:maskWhatsBR(d),error:""};
 }
+/* Entrega B (B.5, D5): texto auxiliar fixo, sem o verde de "formato válido"
+   (aparência neutra quando válido); erro com borda, ícone e mensagem, depois
+   de usar o campo (ao sair) ou ao tentar continuar. Máscara, teclado numérico
+   e regras de validação sem mudança. */
 function enrollWhatsStatusHTML(){
- var v=validateWhatsBR(enrollDraft.whatsapp);
- if(enrollWhatsError)
-  return '<p class="fieldMsg error" id="enr-whatsapp-status" role="alert">'+esc(enrollWhatsError)+"</p>";
- if(v.ok)
-  return '<p class="fieldMsg ok" id="enr-whatsapp-status">✓ Formato válido: '+esc(v.formatted)+"</p>";
- return '<p class="fieldMsg hint" id="enr-whatsapp-status">DDD + celular começando com 9 — a escola entra em contato por esse número.</p>';
+ return '<p class="fieldMsg hint" id="enr-whatsapp-hint">Informe o número que você utiliza no WhatsApp.</p>'
+  +(enrollWhatsError?'<p class="fieldMsg error enrollFieldError" id="enr-whatsapp-error">'+esc(enrollWhatsError)+"</p>":"");
 }
-function paintWhatsState(){
- var input=document.getElementById("enr-whatsapp");
- var status=document.getElementById("enr-whatsapp-status");
- if(!input||!status)return;
- var v=validateWhatsBR(enrollDraft.whatsapp);
- input.className=enrollWhatsError?"invalid":(v.ok?"valid":"");
- input.setAttribute("aria-invalid",enrollWhatsError?"true":"false");
- if(enrollWhatsError){status.className="fieldMsg error";status.setAttribute("role","alert");status.textContent=enrollWhatsError}
- else if(v.ok){status.className="fieldMsg ok";status.removeAttribute("role");status.textContent="✓ Formato válido: "+v.formatted}
- else{status.className="fieldMsg hint";status.removeAttribute("role");status.textContent="DDD + celular começando com 9 — a escola entra em contato por esse número."}
-}
+function paintWhatsState(){enrollSetFieldErr("whatsapp",enrollWhatsError)}
 function enrollWhatsInput(el){
  var masked=maskWhatsBR(el.value);
  el.value=masked;
  enrollDraft.whatsapp=masked;
- var v=validateWhatsBR(masked);
- if(v.digits.length===11)enrollWhatsError=v.ok?"":v.error;
- else if(enrollWhatsError)enrollWhatsError=v.error;
- paintWhatsState();
+ enrollFieldEdited("whatsapp");
 }
-function enrollWhatsBlur(el){
- var v=validateWhatsBR(el.value);
- if(v.digits.length>0)enrollWhatsError=v.ok?"":v.error;
- paintWhatsState();
-}
+function enrollWhatsBlur(){enrollFieldBlur("whatsapp")}
 function enrollChoiceHTML(name,options,current,field){
  return '<div class="rolePick" role="radiogroup" aria-label="'+esc(name)+'">'
   +options.map(function(o){
@@ -4558,59 +4692,107 @@ function enrollClearFieldErr(key,el){
   if(d)el.setAttribute("aria-describedby",d);else el.removeAttribute("aria-describedby");
  }
 }
-function enrollNameInput(el){
- enrollField("name",el.value);
- if(el.value.trim().replace(/\s+/g," ").split(" ").length>=2)enrollClearFieldErr("name",el);
+/* ---------- Entrega B (B.5): passo 6, dados de contato ----------
+   Ordem aprovada: nome, WhatsApp, horário, estado, cidade. Validação ao sair
+   de um campo já usado ou ao tentar continuar (nunca durante o início da
+   digitação); um erro some assim que o campo fica válido. "Ver o resumo"
+   confere os cinco campos e leva o foco ao primeiro inválido, sem apagar os
+   demais dados. */
+var ENROLL_CONTACT_ORDER=["name","whatsapp","bestTime","state","city"];
+var ENROLL_FIELD_IDS={name:"enr-name",whatsapp:"enr-whatsapp",bestTime:"enr-time",state:"enr-state",city:"enr-city"};
+function enrollFieldErrorFor(k){
+ var d=enrollDraft;
+ if(k==="name")return String(d.name||"").trim().replace(/\s+/g," ").split(" ").length<2?"Digite o nome completo (nome e sobrenome), para a escola saber com quem vai falar.":"";
+ if(k==="whatsapp"){var v=validateWhatsBR(d.whatsapp);return v.ok?"":v.error}
+ if(k==="bestTime")return d.bestTime?"":"Selecione o horário de preferência para as aulas.";
+ if(k==="state")return d.state?"":"Selecione o estado onde você mora.";
+ if(k==="city"){
+  if(!d.state)return "";
+  var m=enrollCityMode();
+  if(m==="loading")return "Aguarde um instante: as cidades do seu estado ainda estão carregando.";
+  if(m==="manual")return String(d.city||"").trim().length<2?"Digite a cidade onde você mora.":"";
+  if(!d.city)return enrollCityQuery.trim()?"Selecione uma cidade da lista. Digite parte do nome para filtrar.":"Selecione a cidade onde você mora.";
+ }
+ return "";
 }
-function enrollCityInput(el){
- enrollField("city",el.value);
- if(String(el.value||"").trim().length>=2)enrollClearFieldErr("city",el);
+/* grava (ou apaga) o erro de um campo e atualiza só o próprio campo, sem redesenhar o passo */
+function enrollSetFieldErr(k,msg){
+ if(k==="whatsapp")enrollWhatsError=msg||"";else if(msg)enrollFieldErr[k]=msg;else delete enrollFieldErr[k];
+ var el=document.getElementById(ENROLL_FIELD_IDS[k]),box=document.getElementById("enr-"+k+"-field"),m=document.getElementById("enr-"+k+"-error");
+ if(msg){
+  if(!m&&box){m=document.createElement("p");m.className="fieldMsg error enrollFieldError";m.id="enr-"+k+"-error";box.appendChild(m)}
+  if(m)m.textContent=msg;
+ }else if(m)m.remove();
+ if(el){
+  el.classList.toggle("invalid",!!msg);el.setAttribute("aria-invalid",msg?"true":"false");
+  var ids=(el.getAttribute("aria-describedby")||"").split(" ").filter(function(x){return x&&x!=="enr-"+k+"-error"});
+  if(msg)ids.push("enr-"+k+"-error");
+  if(ids.length)el.setAttribute("aria-describedby",ids.join(" "));else el.removeAttribute("aria-describedby");
+ }
 }
+/* Toque iniciado em "Ver o resumo": a validação ao sair fica para o botão (que confere tudo).
+   Sem isso, a mensagem inserida ao sair do campo empurra o botão entre o apertar e o soltar,
+   e o clique se perde (observado a 320 px). */
+var enrollContinuePressAt=0;
+function enrollContinuePress(){enrollContinuePressAt=Date.now()}
+function enrollFieldBlur(k){if(enrollTouched[k]&&Date.now()-enrollContinuePressAt>1000)enrollSetFieldErr(k,enrollFieldErrorFor(k))}
+function enrollFieldEdited(k){
+ enrollTouched[k]=true;
+ var shown=k==="whatsapp"?enrollWhatsError:enrollFieldErr[k];
+ if(shown&&!enrollFieldErrorFor(k))enrollSetFieldErr(k,"");
+}
+function enrollNameInput(el){enrollField("name",el.value);enrollFieldEdited("name")}
+function enrollReduceMotion(){return (window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)||document.documentElement.classList.contains("a11y-motion")}
 function enrollContactHTML(){
  var kid=enrollDraft.profile==="Crianças";
- var nameLabel=kid?"Nome completo do responsável":"Nome completo";
- return '<h3 class="enrollQuestion" id="enr-question" tabindex="-1">Como podemos entrar em contato?</h3>'
-  +'<p class="enrollQuestionCopy">'+(kid?"A escola entrará em contato pelo WhatsApp para agendar a aula experimental gratuita da criança.":"A escola entrará em contato pelo WhatsApp para agendar sua aula experimental gratuita.")+'</p>'
+ /* volta ao passo 6 (Voltar ou Alterar): recarrega a lista do estado escolhido, preservando a cidade */
+ if(enrollDraft.state&&!enrollCitiesLoading&&!enrollCitiesFailed&&!enrollCities.length)setTimeout(function(){
+  if(enrollStep===5&&enrollDraft.state&&!enrollCitiesLoading&&!enrollCitiesFailed&&!enrollCities.length){if(!enrollCityQuery)enrollCityQuery=enrollDraft.city;enrollLoadCities(enrollDraft.state)}
+ },0);
+ var cityHint=enrollCityHintText();
+ return '<h3 class="enrollQuestion" id="enr-question" tabindex="-1">Dados de contato</h3>'
+  +'<p class="enrollQuestionCopy">Preencha suas informações para agendar sua aula experimental.</p>'
   +'<p class="enrollRequiredNote">Todos os campos são obrigatórios.</p>'
-  +'<div class="enrollField"><label for="enr-name">'+nameLabel+'</label>'
-  +'<input type="text" id="enr-name" class="'+(enrollFieldErr.name?"invalid":"")+'" autocomplete="name" placeholder="Nome e sobrenome" value="'+esc(enrollDraft.name)+'" oninput="enrollNameInput(this)" required'+enrollErrAttrs("name")+'>'
+  +'<div class="enrollContactGrid">'
+  +'<div class="enrollField enrollFieldFull" id="enr-name-field"><label for="enr-name">'+(kid?"Nome do responsável":"Seu nome")+'</label>'
+  +'<div class="enrollInputWrap">'+enrollFieldIcon("pessoa")+'<input type="text" id="enr-name" class="'+(enrollFieldErr.name?"invalid":"")+'" autocomplete="name" maxlength="120" placeholder="Nome e sobrenome" value="'+esc(enrollDraft.name)+'" oninput="enrollNameInput(this)" onblur="enrollFieldBlur(\'name\')" required'+enrollErrAttrs("name")+'></div>'
   +enrollErrMsgHTML("name")+'</div>'
-  +'<div class="enrollField"><label for="enr-whatsapp">WhatsApp com DDD</label>'
-  +'<input type="tel" id="enr-whatsapp" class="'+(enrollWhatsError?"invalid":(validateWhatsBR(enrollDraft.whatsapp).ok?"valid":""))+'" autocomplete="tel-national" inputmode="numeric" maxlength="15" placeholder="(86) 99999-9999" aria-describedby="enr-whatsapp-status" aria-invalid="'+(enrollWhatsError?"true":"false")+'" value="'+esc(maskWhatsBR(enrollDraft.whatsapp))+'" oninput="enrollWhatsInput(this)" onblur="enrollWhatsBlur(this)" required>'
+  +'<div class="enrollField" id="enr-whatsapp-field"><label for="enr-whatsapp">WhatsApp com DDD</label>'
+  +'<div class="enrollInputWrap">'+enrollFieldIcon("whatsapp")+'<input type="tel" id="enr-whatsapp" class="'+(enrollWhatsError?"invalid":"")+'" autocomplete="tel-national" inputmode="numeric" maxlength="15" placeholder="(DDD) 9XXXX-XXXX" aria-describedby="enr-whatsapp-hint'+(enrollWhatsError?" enr-whatsapp-error":"")+'" aria-invalid="'+(enrollWhatsError?"true":"false")+'" value="'+esc(maskWhatsBR(enrollDraft.whatsapp))+'" oninput="enrollWhatsInput(this)" onblur="enrollWhatsBlur()" required></div>'
   +enrollWhatsStatusHTML()+'</div>'
-  +'<div class="enrollPlace"><div class="enrollField"><label for="enr-state">Estado</label>'
-  +'<div class="enrollSelectWrap"><select id="enr-state" class="'+(enrollFieldErr.state?"invalid":"")+'" autocomplete="address-level1" onchange="enrollStateChange(this.value);enrollClearFieldErr(\'state\',this);enrollClearFieldErr(\'city\')" required'+enrollErrAttrs("state")+'>'
-  +'<option value=""'+(enrollDraft.state?"":" selected")+'>Selecione o estado</option>'
-  +ENROLL_STATES.map(function(uf){return '<option value="'+uf+'"'+(enrollDraft.state===uf?" selected":"")+">"+uf+"</option>"}).join("")
-  +"</select>"+ENROLL_CHEVRON+"</div>"+enrollErrMsgHTML("state")+"</div>"
-  +'<div class="enrollField"><label for="enr-city">Cidade</label><div id="enr-city-wrap">'+enrollCityFieldHTML()+"</div>"
-  +'<p class="enrollSr" id="enr-city-status" aria-live="polite"></p>'+enrollErrMsgHTML("city")+"</div></div>"
-  +'<div class="enrollField"><label for="enr-time">Melhor horário para as aulas</label>'
-  +'<div class="enrollSelectWrap"><select id="enr-time" class="'+(enrollFieldErr.bestTime?"invalid":"")+'" onchange="enrollField(\'bestTime\',this.value);if(this.value)enrollClearFieldErr(\'bestTime\',this)" required'+enrollErrAttrs("bestTime")+'>'
+  +'<div class="enrollField" id="enr-bestTime-field"><label for="enr-time">Horário de preferência</label>'
+  +'<div class="enrollInputWrap enrollSelectWrap">'+enrollFieldIcon("relogio")+'<select id="enr-time" class="'+(enrollFieldErr.bestTime?"invalid":"")+'" onchange="enrollField(\'bestTime\',this.value);enrollFieldEdited(\'bestTime\')" onblur="enrollFieldBlur(\'bestTime\')" required'+enrollErrAttrs("bestTime")+'>'
   +'<option value=""'+(enrollDraft.bestTime?"":" selected")+'>Selecione um horário</option>'
   +ENROLL_TIMES.map(function(t){return '<option value="'+esc(t)+'"'+(enrollDraft.bestTime===t?" selected":"")+">"+esc(t)+"</option>"}).join("")
   +"</select>"+ENROLL_CHEVRON+"</div>"+enrollErrMsgHTML("bestTime")+"</div>"
-  +'<button type="button" class="btn enrollContinue" onclick="enrollContinueContact()">Ver o resumo <span aria-hidden="true">→</span></button>';
+  +'<div class="enrollField" id="enr-state-field"><label for="enr-state">Estado</label>'
+  +'<div class="enrollInputWrap enrollSelectWrap">'+enrollFieldIcon("local")+'<select id="enr-state" class="'+(enrollFieldErr.state?"invalid":"")+'" autocomplete="address-level1" onchange="enrollStateChange(this.value);enrollFieldEdited(\'state\')" onblur="enrollFieldBlur(\'state\')" required'+enrollErrAttrs("state")+'>'
+  +'<option value=""'+(enrollDraft.state?"":" selected")+'>Selecione o estado</option>'
+  +ENROLL_STATES_BY_NAME.map(function(uf){return '<option value="'+uf+'"'+(enrollDraft.state===uf?" selected":"")+">"+esc(enrollUfLabel(uf))+"</option>"}).join("")
+  +"</select>"+ENROLL_CHEVRON+"</div>"+enrollErrMsgHTML("state")+"</div>"
+  +'<div class="enrollField" id="enr-city-field"><label for="enr-city">Cidade</label><div id="enr-city-wrap">'+enrollCityFieldHTML()+"</div>"
+  +'<p class="fieldMsg hint enrollCityHint" id="enr-city-hint"'+(cityHint?"":" hidden")+">"+esc(cityHint)+"</p>"
+  +'<p class="enrollSr" id="enr-city-status" aria-live="polite"></p>'+enrollErrMsgHTML("city")+"</div>"
+  +"</div>"
+  +'<button type="button" class="btn enrollContinue" onpointerdown="enrollContinuePress()" onclick="enrollContinueContact()">Ver o resumo <span aria-hidden="true">→</span></button>';
 }
 /* Confere o passo de contato e devolve os erros por campo (regras de antes). */
 function enrollContactErrors(){
- var e={},name=enrollDraft.name.trim().replace(/\s+/g," "),whats=validateWhatsBR(enrollDraft.whatsapp);
- if(name.split(" ").length<2)e.name="Digite o nome completo (nome e sobrenome), para a escola saber com quem vai falar.";
- if(!whats.ok)e.whatsapp=whats.error;
- if(!enrollDraft.state)e.state="Selecione o estado onde você mora.";
- else if(enrollCitiesLoading)e.city="Aguarde um instante: as cidades do seu estado ainda estão carregando.";
- else if(enrollDraft.city.trim().length<2)e.city=enrollCitiesFailed?"Digite a cidade onde você mora.":"Selecione a cidade onde você mora.";
- if(!enrollDraft.bestTime)e.bestTime="Selecione o melhor horário para as aulas.";
+ var e={};
+ ENROLL_CONTACT_ORDER.forEach(function(k){var m=enrollFieldErrorFor(k);if(m)e[k]=m});
  return e;
 }
 function enrollContinueContact(){
  var e=enrollContactErrors();
  if(Object.keys(e).length){
   enrollStep=5;enrollError="";enrollWhatsError=e.whatsapp||"";
-  enrollFieldErr={};["name","state","city","bestTime"].forEach(function(k){if(e[k])enrollFieldErr[k]=e[k]});
+  enrollFieldErr={};["name","bestTime","state","city"].forEach(function(k){if(e[k])enrollFieldErr[k]=e[k]});
+  ENROLL_CONTACT_ORDER.forEach(function(k){enrollTouched[k]=true});
   enrollBusy=false;render();
-  var order=[["name","enr-name"],["whatsapp","enr-whatsapp"],["state","enr-state"],["city","enr-city"],["bestTime","enr-time"]];
-  for(var i=0;i<order.length;i++){if(e[order[i][0]]){var el=document.getElementById(order[i][1]);if(el){el.scrollIntoView({block:"center"});el.focus({preventScroll:true})}break}}
+  for(var i=0;i<ENROLL_CONTACT_ORDER.length;i++){
+   var k=ENROLL_CONTACT_ORDER[i];
+   if(e[k]){var el=document.getElementById(ENROLL_FIELD_IDS[k]);if(el){el.scrollIntoView({block:"center",behavior:enrollReduceMotion()?"instant":"auto"});el.focus({preventScroll:true})}break}
+  }
   return;
  }
  enrollDraft.name=enrollDraft.name.trim().replace(/\s+/g," ");
@@ -12423,6 +12605,39 @@ html[data-a11y-font="125"] .pubTop [data-sb-a11y-slot] #sbA11yBtn{zoom:calc(1/1.
  html body.sbC2Placed #sbA11yPanel#sbA11yPanel{position:fixed!important;top:calc(var(--sb-c2-hb) + 8px)!important;right:12px!important;left:auto!important;bottom:auto!important;max-height:calc(100dvh - var(--sb-c2-hb) - 20px)!important;overflow:auto!important}
  html body.sbC2Swap .pubPage .pubTop .pubRight .pubBtn{visibility:hidden!important}
 }
+/* ---------- B.5 — passo 6, dados de contato ----------
+   Nome em largura integral e os demais em duas colunas no desktop; empilhados
+   no tablet e no celular. Campos de 56 px, texto de 16 px, borda #9382A8, foco
+   de 2 px; ícone decorativo à esquerda; inválido com borda, ícone e mensagem. */
+.pubPage #enroll-form .enrollContactGrid{display:grid;grid-template-columns:minmax(0,1fr);column-gap:20px;align-items:start}
+@media(min-width:1024px){.pubPage #enroll-form .enrollContactGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.pubPage #enroll-form .enrollContactGrid .enrollFieldFull{grid-column:1/-1}}
+.pubPage #enroll-form .enrollInputWrap{position:relative}
+.pubPage #enroll-form .enrollInputIcon{position:absolute;left:16px;top:28px;transform:translateY(-50%);width:22px;height:22px;display:flex;align-items:center;justify-content:center;color:var(--ds-text-2);pointer-events:none;z-index:1}
+.pubPage #enroll-form .enrollInputIcon svg{width:22px;height:22px;display:block}
+.pubPage #enroll-form .enrollInputWrap :is(input[type=text],input[type=tel],select){padding-left:50px!important;font-size:16px!important}
+.pubPage #enroll-form .enrollSelectChevron{top:28px!important}
+.pubPage #enroll-form .enrollInputWrap:has(:disabled) .enrollInputIcon{color:#857A91}
+.pubPage #enroll-form input[type=text]:disabled{background:#E7E1ED!important;color:#5E546A!important;border-color:var(--ds-border)!important;cursor:not-allowed;opacity:1}
+.pubPage #enroll-form input[readonly][aria-busy=true]{background:#F4F0F8!important;cursor:progress}
+.pubPage #enroll-form .enrollInputWrap:has(:disabled) .enrollSelectChevron{color:#857A91!important}
+.pubPage #enroll-form .fieldMsg.error{display:flex;align-items:flex-start;gap:6px}
+.pubPage #enroll-form .fieldMsg.error::before{content:"!";flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-top:1px;border-radius:50%;background:#B91C1C;color:#fff;font:700 12px/1 var(--ds-font-sans)}
+.pubPage #enroll-form .enrollCityHint{display:flex;align-items:flex-start;gap:6px}
+.pubPage #enroll-form .enrollCityHint[hidden]{display:none}
+.pubPage #enroll-form .enrollCityHint::before{content:"i";flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-top:1px;border-radius:50%;border:1.5px solid currentColor;box-sizing:border-box;font:700 11px/1 var(--ds-font-sans)}
+/* lista de cidades (combobox) */
+.pubPage #enroll-form .enrollComboList{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:40;max-height:min(296px,45vh);overflow-y:auto;margin:0;padding:6px;list-style:none;background:#fff;border:1px solid #9382A8;border-radius:12px;box-shadow:0 12px 28px rgba(40,19,67,.16)}
+.pubPage #enroll-form .enrollComboList[hidden]{display:none}
+.pubPage #enroll-form .enrollComboOpt{min-height:44px;display:flex;align-items:center;padding:8px 12px;border-radius:8px;font:400 16px/1.35 var(--ds-font-sans);color:var(--ds-text);cursor:pointer}
+.pubPage #enroll-form .enrollComboOpt.active{background:#EFE5FC;outline:2px solid #6924D9;outline-offset:-2px}
+.pubPage #enroll-form .enrollComboOpt[aria-selected=true]{font-weight:600;color:#45158A}
+@media(hover:hover) and (pointer:fine){.pubPage #enroll-form .enrollComboOpt:hover{background:#EFE5FC}}
+.pubPage #enroll-form .enrollComboEmpty{padding:12px;font:400 15px/1.4 var(--ds-font-sans);color:var(--ds-text-2)}
+/* "Tentar carregar novamente" (falha do IBGE) */
+.pubPage #enroll-form .enrollRetry{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin:8px 0 0;padding:8px 16px!important;border:1px solid #6924D9!important;border-radius:var(--ds-radius-pill)!important;background:#fff!important;color:#6924D9!important;font:600 15px/1.2 var(--ds-font-sans)!important;cursor:pointer}
+@media(hover:hover) and (pointer:fine){.pubPage #enroll-form .enrollRetry:hover{background:#EFE5FC!important}}
+.pubPage #enroll-form .enrollRetry:focus-visible{outline:3px solid #6924D9!important;outline-offset:2px!important}
+@media(forced-colors:active){.pubPage #enroll-form .enrollComboOpt.active{outline:2px solid Highlight}.pubPage #enroll-form .fieldMsg.error::before{forced-color-adjust:none}}
 /* passo 1: três colunas quando cabe; passo 3: duas colunas quando cabe */
 @container (min-width:600px){
  .pubPage #enroll-form .enrollOptions[data-field="profile"]{grid-template-columns:repeat(3,minmax(0,1fr));max-width:none}
