@@ -4094,7 +4094,10 @@ function scrollToEnrollForm(){
  /* Tela de pedido registrado (Etapa 07.1): "Aula grátis" volta à página pública e leva ao formulário. */
  if(enrollSent&&authScreen==="matricula"&&!document.getElementById("enroll-form"))openEnrollment();
  var f=document.getElementById("enroll-form");
- if(f)f.scrollIntoView({behavior:"smooth",block:"start"});
+ /* Movimento reduzido (preferência do sistema ou do painel de acessibilidade): rolagem
+    imediata. "instant" ignora o scroll-behavior:smooth do html, que o painel não desliga. */
+ var reduz=(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)||document.documentElement.classList.contains("a11y-motion");
+ if(f)f.scrollIntoView({behavior:reduz?"instant":"smooth",block:"start"});
 }
 function pickEnrollLanguage(language){
  enrollField("language",language);
