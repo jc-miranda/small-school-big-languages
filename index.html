@@ -3849,6 +3849,8 @@ var enrollBusy=false,enrollSent=false,enrollError="",enrollWhatsError="";
 /* Entrega B (B.6): edição a partir do resumo (volta ao resumo) e envio de
    resultado incerto (D10): enquanto incerto, nenhum novo envio é liberado. */
 var enrollEditing=false,enrollUncertain=false,enrollUncertainScreen=false;
+/* cópia das respostas exatamente como foram enviadas na tentativa de resultado incerto */
+var enrollAttempt=null;
 var ENROLL_SUBMIT_TIMEOUT=20000;
 var ENROLL_LANGUAGES=[{value:"Inglês",label:"🇺🇸 Inglês"},{value:"Espanhol",label:"🇪🇸 Espanhol"}];
 var ENROLL_LEVELS=[
@@ -4207,17 +4209,18 @@ function enrollChoiceHTML(name,options,current,field){
    como "Piauí (PI)" (D7). Com resultado incerto (D10), a mensagem tem
    introdução própria. O envio ao Worker continua com os valores gravados. */
 var ENROLL_WA_INTRO="Olá, SB Idiomas! Quero agendar minha aula experimental gratuita.";
-/* Texto provisório: a introdução oficial do estado "não confirmado" depende de aprovação (D10). */
-var ENROLL_WA_INTRO_INCERTO="Olá, SB Idiomas! Tentei solicitar uma aula experimental gratuita pelo site, mas não recebi a confirmação. Seguem minhas informações:";
+/* Introdução do estado "não confirmado" aprovada na revisão da B.6. */
+var ENROLL_WA_INTRO_INCERTO="Olá, SB Idiomas! Solicitei uma aula experimental gratuita pelo site, mas não consegui confirmar o envio. Poderiam verificar minha solicitação?";
 function enrollProfileLabel(v){var p=ENROLL_PROFILES.filter(function(x){return x.value===v})[0];return p?p.label:(v||"")}
 function schoolWhatsLink(incerto){
- var d=enrollDraft,kid=d.profile==="Crianças";
+ /* no estado incerto, a mensagem usa a tentativa enviada ao Worker, e não edições posteriores */
+ var d=incerto&&enrollAttempt?enrollAttempt:enrollDraft,kid=d.profile==="Crianças";
  var msg=(incerto?ENROLL_WA_INTRO_INCERTO:ENROLL_WA_INTRO)+"\n"
   +(kid?"Nome do responsável: ":"Nome: ")+String(d.name||"").trim()+"\n"
   +"Quem vai aprender: "+enrollProfileLabel(d.profile)+"\n"
   +"Idioma: "+d.language+"\n"
-  +"Objetivo: "+enrollKidLabel("objective",d.objective)+"\n"
-  +"Nível: "+enrollKidLabel("level",d.level)+"\n"
+  +"Objetivo: "+enrollKidLabel("objective",d.objective,d)+"\n"
+  +"Nível: "+enrollKidLabel("level",d.level,d)+"\n"
   +"Aulas por semana: "+d.weekly+"\n"
   +"Horário de preferência: "+d.bestTime+"\n"
   +"Estado: "+enrollUfLabel(d.state)+"\n"
@@ -4516,8 +4519,8 @@ var ENROLL_OBJECTIVES_KIDS={
  "Viagem":{desc:"Usar o idioma em viagens"},
  "Família e amigos":{desc:"Falar com quem a criança ama"}
 };
-function enrollKidLabel(field,value){
- if(enrollDraft.profile!=="Crianças")return value;
+function enrollKidLabel(field,value,draft){
+ if((draft||enrollDraft).profile!=="Crianças")return value;
  if(field==="objective"&&ENROLL_OBJECTIVES_KIDS[value]&&ENROLL_OBJECTIVES_KIDS[value].label)return ENROLL_OBJECTIVES_KIDS[value].label;
  if(field==="level"){var l=ENROLL_LEVELS_KIDS.filter(function(x){return x.value===value})[0];if(l&&l.label)return l.label}
  return value;
@@ -4843,7 +4846,9 @@ function enrollSummaryHTML(){
  var d=enrollDraft,kid=d.profile==="Crianças";
  function ico(n){return '<span class="enrollSumIcon" aria-hidden="true">'+(n==="whatsapp"?ENROLL_WA_ICON:ENROLL_SVG(ENROLL_ICO[n]||ENROLL_FIELD_ICO[n]))+"</span>"}
  function row(icon,label,value,step,focusId){
-  return '<div class="enrollSumRow"><dt>'+ico(icon)+'<span>'+esc(label)+'</span></dt><dd><span class="enrollSumValue">'+esc(value||"—")+"</span>"
+  /* WhatsApp: a quebra de linha só acontece depois do DDD, nunca no hífen do número */
+  var v=icon==="whatsapp"&&/^\(\d{2}\) /.test(value||"")?esc(value.slice(0,5))+'<span class="enrollNoWrap">'+esc(value.slice(5))+"</span>":esc(value||"—");
+  return '<div class="enrollSumRow"><dt>'+ico(icon)+'<span>'+esc(label)+'</span></dt><dd><span class="enrollSumValue">'+v+"</span>"
    +'<button type="button" class="enrollEdit" onclick="enrollEditStep('+step+(focusId?",'"+focusId+"'":"")+')" aria-label="Alterar '+esc(label.replace(/\?$/,"").toLowerCase())+'"><span class="enrollEditIcon" aria-hidden="true">'+ENROLL_SVG(ENROLL_PENCIL)+'</span><span aria-hidden="true">Alterar</span></button></dd></div>';
  }
  var learn=row("grupo","Quem vai aprender?",enrollProfileLabel(d.profile),0)
@@ -4872,7 +4877,7 @@ function enrollSummaryHTML(){
   +'<span class="legalAcceptHint" id="enr-accept-hint">Usamos seu nome e WhatsApp só para a escola falar com você sobre a aula experimental. Neste aparelho, guardamos só o necessário para o pedido funcionar.</span></span></div>'
   +enrollErrMsgHTML("accept")
   +(enrollUncertain
-   ?'<div class="enrollUncertainNote" id="enr-uncertain-note"><p><strong>Ainda não conseguimos confirmar sua solicitação.</strong> Para não gerar um pedido duplicado, um novo envio fica bloqueado. Fale com a escola pelo WhatsApp para verificar seu pedido.</p>'
+   ?'<div class="enrollUncertainNote" id="enr-uncertain-note"><p><strong>Ainda não conseguimos confirmar sua solicitação.</strong> Para evitar pedidos duplicados, fale com a escola pelo WhatsApp antes de tentar novamente.</p>'
     +'<a class="btn enrollWhatsBtn" href="'+waLink+'" target="_blank" rel="noopener noreferrer">'+ENROLL_WA_ICON+'<span>Falar com a escola pelo WhatsApp</span><span class="enrollSr"> (abre em nova aba)</span></a></div>'
     +'<button class="btn enrollContinue enrollSubmit" type="submit" disabled aria-describedby="enr-uncertain-note">Solicitar minha aula gratuita <span aria-hidden="true">→</span></button>'
    :turnstileHTML("matricula")
@@ -4893,7 +4898,7 @@ function enrollFlowHTML(){
  else body=enrollSummaryHTML();
  return '<section class="showcaseSection enrollFlowSection" aria-labelledby="enr-section-title"><div class="enrollFlowIn"><div class="enrollFormHead"><h2 id="enr-section-title">Agende sua aula experimental gratuita</h2>'
   +'<p class="sectionIntro">Uma pergunta por vez. Contato só no fim.</p></div>'
-  +'<form class="card enrollCard enrollFlow" id="enroll-form" onsubmit="doEnrollment(event)" novalidate>'
+  +'<form class="card enrollCard enrollFlow'+(enrollStep===ENROLL_STEPS-1?" enrollIsSummary":"")+'" id="enroll-form" onsubmit="doEnrollment(event)" novalidate>'
   +'<div class="enrollMain">'+enrollProgressHTML()
   +'<p class="enrollSr" id="enr-guard-live" aria-live="polite"></p>'
   +'<div class="errorBox authError'+(enrollError?" show":"")+'" id="enroll-error" role="alert" aria-live="polite">'+esc(enrollError)+"</div>"
@@ -4920,6 +4925,7 @@ function enrollDoneHTML(){
   +'<p class="enrollDoneLead">Falta apenas enviar a mensagem pelo WhatsApp para continuar o agendamento.</p>'
   +ENROLL_FIG_DONE
   +'<div class="enrollDoneActions"><a class="btn enrollWhatsBtn" href="'+esc(schoolWhatsLink())+'" target="_blank" rel="noopener noreferrer">'+ENROLL_WA_ICON+'<span>Continuar pelo WhatsApp</span>'+ENROLL_EXT+'<span class="enrollSr"> (abre em nova aba)</span></a>'
+  +'<p class="enrollWhatsHint">Se você já enviou a mensagem, não precisa enviá-la novamente.</p>'
   +'<button type="button" class="enrollDoneBack" onclick="enrollBackToSite()">'+ENROLL_HOME+'<span>Voltar para o site</span></button></div>'
   +"</div></div></section></div>";
 }
@@ -4947,7 +4953,7 @@ function enrollUncertainBack(){
    registro é excluído. */
 function enrollBackToSite(){
  enrollDraft={profile:"",language:"",objective:"",level:"",weekly:"",name:"",whatsapp:"",state:"",city:"",bestTime:"",accept:false};
- enrollSent=false;enrollUncertain=false;enrollUncertainScreen=false;enrollEditing=false;enrollBusy=false;
+ enrollSent=false;enrollUncertain=false;enrollUncertainScreen=false;enrollEditing=false;enrollBusy=false;enrollAttempt=null;
  enrollFieldErr={};enrollTouched={};enrollWhatsError="";enrollError="";enrollAdvancePoint=null;
  enrollCityQuery="";enrollCities=[];enrollCitiesLoading=false;enrollCitiesFailed=false;enrollCitiesEmpty=false;enrollCitiesSeq++;
  try{resetTurnstile("matricula")}catch(e){}
@@ -5086,9 +5092,9 @@ async function doEnrollment(ev){
  var honey=document.getElementById("enr-website");
  if(honey&&honey.value){enrollSent=true;render();window.scrollTo(0,0);return}
  /* B.6: resultado ainda incerto (D10) não libera outro envio */
- if(enrollUncertain){enrollFail("Ainda não conseguimos confirmar sua solicitação anterior. Fale com a escola pelo WhatsApp para verificar seu pedido.");return}
+ if(enrollUncertain){enrollFail("Ainda não conseguimos confirmar sua solicitação. Para evitar pedidos duplicados, fale com a escola pelo WhatsApp antes de tentar novamente.");return}
  /* sem internet antes de enviar: o pedido não saiu */
- if(navigator.onLine===false){enrollFail("Você está sem conexão com a internet. Suas respostas foram preservadas: confira a conexão e tente de novo.");return}
+ if(navigator.onLine===false){enrollFail("Você está sem conexão com a internet. Verifique sua conexão e tente novamente.");return}
  enrollBusy=true;enrollError="";setFormWaiting(ev,true);
  var captchaToken;
  try{captchaToken=await requireTurnstileToken("matricula")}
@@ -5100,6 +5106,7 @@ async function doEnrollment(ev){
     gravação; 502, falha de comunicação, prazo de 20 s e resposta ambígua
     contam como "não confirmado" (sem reenvio automático). */
  var resp=null,data=null,incerto=false;
+ var tentativa={profile:enrollDraft.profile,language:enrollDraft.language,objective:enrollDraft.objective,level:enrollDraft.level,weekly:enrollDraft.weekly,name:name,whatsapp:enrollDraft.whatsapp,state:enrollDraft.state,city:city,bestTime:enrollDraft.bestTime};
  var ctl=typeof AbortController==="function"?new AbortController():null;
  var timer=setTimeout(function(){if(ctl){try{ctl.abort()}catch(e){}}},ENROLL_SUBMIT_TIMEOUT);
  try{
@@ -5135,6 +5142,7 @@ async function doEnrollment(ev){
   return;
  }
  /* incerto: não afirma registro, não reenvia, bloqueia novo envio */
+ enrollAttempt=tentativa;
  enrollBusy=false;enrollUncertain=true;enrollUncertainScreen=true;enrollError="";render();window.scrollTo(0,0);
  var ut=document.getElementById("enr-unc-title");if(ut)ut.focus({preventScroll:true});
 }
@@ -12777,6 +12785,27 @@ html[data-a11y-font="125"] .pubTop [data-sb-a11y-slot] #sbA11yBtn{zoom:calc(1/1.
 .enrollDonePage .enrollUncertainHelp{font:400 15px/1.55 var(--ds-font-sans)!important;color:var(--ds-text)!important;margin:-8px auto 24px;max-width:42ch}
 @media(min-width:640px){.enrollDonePage .enrollUncertain h1{font-size:30px!important}}
 @media(forced-colors:active){.enrollDonePage .enrollDoneBack{border:1px solid ButtonText!important}.pubPage #enroll-form .enrollUncertainNote{border:1px solid CanvasText}}
+/* ---------- B.6 (refinamentos) ----------
+   Resumo em telas estreitas: rótulo e valor agrupados à esquerda, "Alterar" à
+   direita, centralizado no conjunto, com 44 × 44 px; valores longos quebram. */
+@media(max-width:639px){
+ .pubPage #enroll-form .enrollSumRow{position:relative;padding:8px 88px 8px 0!important;min-height:44px;row-gap:0!important;gap:0!important}
+ .pubPage #enroll-form .enrollSumRow dt{gap:8px;font-size:14px!important;line-height:1.3!important}
+ .pubPage #enroll-form .enrollSumRow dt .enrollSumIcon,.pubPage #enroll-form .enrollSumRow dt .enrollSumIcon svg{width:20px;height:20px;flex-basis:20px}
+ .pubPage #enroll-form .enrollSumRow dd{display:block;margin:2px 0 0 28px;font-size:15px!important;line-height:1.35!important}
+ .pubPage #enroll-form .enrollSumRow .enrollEdit{position:absolute;right:0;top:50%;transform:translateY(-50%);justify-content:center}
+}
+@media(max-width:359px){
+ .pubPage #enroll-form .enrollSummary{padding:0 12px}
+ .pubPage #enroll-form .enrollSumRow{padding-right:82px!important}
+ .pubPage #enroll-form .enrollSumRow dd{margin-left:28px}
+ .pubPage #enroll-form .enrollSumRow .enrollEdit{gap:4px;padding:0 2px}
+}
+/* Zuri ao lado do resumo: centralizada em relação ao conteúdo, só no passo 7 */
+@media(min-width:900px){.pubPage #enroll-form.enrollIsSummary .enrollFig{align-self:center;margin:0}}
+.pubPage #enroll-form .enrollSumValue .enrollNoWrap{white-space:nowrap}
+/* confirmação: frase discreta abaixo do botão principal */
+.enrollDonePage .enrollDoneActions .enrollWhatsHint{margin:-4px 0 4px;font:400 14px/1.5 var(--ds-font-sans)!important;color:var(--ds-text-2)!important}
 /* passo 1: três colunas quando cabe; passo 3: duas colunas quando cabe */
 @container (min-width:600px){
  .pubPage #enroll-form .enrollOptions[data-field="profile"]{grid-template-columns:repeat(3,minmax(0,1fr));max-width:none}
