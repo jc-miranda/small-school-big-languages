@@ -4373,6 +4373,7 @@ function enrollKidLabel(field,value){
 function enrollGo(step){
  var prevStep=enrollStep;
  enrollStep=Math.max(0,Math.min(ENROLL_STEPS-1,step));
+ if(prevStep!==enrollStep)enrollStepChangedAt=performance.now();
  enrollError="";if(prevStep!==enrollStep)enrollFieldErr={};render();
  var form=document.getElementById("enroll-form");
  if(form&&prevStep!==enrollStep){
@@ -4385,7 +4386,7 @@ function enrollGo(step){
  var q=document.querySelector("#enroll-form .enrollQuestion");
  if(q)q.focus({preventScroll:true});
 }
-function enrollBack(){if(enrollStep>0)enrollGo(enrollStep-1)}
+function enrollBack(){enrollAdvancePoint=null;if(enrollStep>0)enrollGo(enrollStep-1)}
 /* B.4 (revisão): proteção contra avanço duplicado ligada à transição de passo
    e à origem de cada evento, sem trava de tempo global.
    1. Evento de outro passo: cada cartão leva o número do passo em que foi
@@ -4393,14 +4394,20 @@ function enrollBack(){if(enrollStep>0)enrollGo(enrollStep-1)}
       elemento já substituído) é ignorada.
    2. Repetição de tecla: Enter/Espaço com repetição automática não ativam o
       cartão (keydown com event.repeat é cancelado no próprio cartão).
-   3. Mesmo gesto repetido: se a ativação vem de um apertar de ponteiro
-      (mouse, toque, caneta) que aconteceu no mesmo ponto da tela (até 24 px)
-      e menos de 500 ms depois do apertar que fez o passo anterior avançar,
-      é o segundo clique/toque acidental de um duplo clique e é ignorada.
-      Toques em outro ponto, teclado (Tab + Enter), tecnologias assistivas e
-      element.click() não têm essa limitação e são aceitos na hora.
+   3. Mesmo gesto repetido (revisão D+E): se a ativação vem de um apertar de
+      ponteiro (mouse, toque, caneta) que aconteceu menos de 300 ms depois da
+      troca de passo e no mesmo ponto da tela (até 24 px) do apertar que fez o
+      passo avançar, é o segundo clique/toque acidental de um duplo clique e é
+      ignorada. O cartão recebe por 250 ms o realce #E7D6FC/#6924D9 (sem marca
+      de seleção, sem mudar tamanho ou posição) e as tecnologias assistivas
+      ouvem, no máximo a cada 3 s, "Selecione novamente para continuar.".
+      Depois de "Voltar" ou de um avanço pelo teclado não há ponto de
+      referência, então nada é bloqueado. Toques em outro ponto, teclado
+      (Tab + Enter), tecnologias assistivas e element.click() são aceitos na
+      hora. Risco residual: um duplo clique lento (segundo clique 300 ms ou
+      mais depois da troca de passo) é tratado como nova escolha.
    O foco continua indo para o título da nova pergunta (enrollGo). */
-var enrollLastDown=null,enrollLastPointerPick=null;
+var enrollLastDown=null,enrollStepChangedAt=0,enrollAdvancePoint=null,enrollGuardAnnouncedAt=-1e9;
 document.addEventListener("pointerdown",function(e){
  var t=e.target&&e.target.closest?e.target.closest("#enroll-form .enrollOption"):null;
  enrollLastDown=t?{t:performance.now(),x:e.clientX,y:e.clientY}:null;
@@ -4408,13 +4415,35 @@ document.addEventListener("pointerdown",function(e){
 function enrollOptionKey(ev){
  if(ev.repeat&&(ev.key==="Enter"||ev.key===" "||ev.key==="Spacebar"))ev.preventDefault();
 }
+function enrollGuardFeedback(btn){
+ if(btn&&btn.isConnected&&btn.classList){
+  btn.classList.add("enrollOptionNudge");
+  clearTimeout(btn._enrNudge);
+  btn._enrNudge=setTimeout(function(){btn.classList.remove("enrollOptionNudge")},250);
+ }
+ var now=performance.now();
+ if(now-enrollGuardAnnouncedAt<3000)return;
+ enrollGuardAnnouncedAt=now;
+ var live=document.getElementById("enr-guard-live");
+ if(!live)return;
+ live.textContent="";
+ setTimeout(function(){if(live.isConnected)live.textContent="Selecione novamente para continuar."},30);
+ setTimeout(function(){if(live.isConnected)live.textContent=""},2500);
+}
 function enrollPick(field,value,step,ev){
+ /* 1. evento de outro passo: ignorado sem feedback (o elemento já não é do passo atual) */
  if(typeof step==="number"&&step!==enrollStep)return;
  var down=null;
- /* só conta o apertar de ponteiro que gerou este clique (detail>0 e recente) */
- if(ev&&ev.detail>0&&enrollLastDown&&performance.now()-enrollLastDown.t<1500)down=enrollLastDown;
- if(down&&enrollLastPointerPick&&down.t-enrollLastPointerPick.t<500&&Math.abs(down.x-enrollLastPointerPick.x)<=24&&Math.abs(down.y-enrollLastPointerPick.y)<=24)return;
- enrollLastPointerPick=down;
+ /* só conta o apertar de ponteiro que gerou este clique: detail>0, recente e iniciado
+    depois da troca de passo (um clique sintético sem apertar novo não herda o apertar
+    que fez o passo anterior avançar) */
+ if(ev&&ev.detail>0&&enrollLastDown&&performance.now()-enrollLastDown.t<1500&&enrollLastDown.t>=enrollStepChangedAt)down=enrollLastDown;
+ /* 3. mesmo gesto repetido: < 300 ms desde a troca de passo e até 24 px do ponto que fez avançar */
+ if(down&&enrollAdvancePoint&&down.t-enrollStepChangedAt<300&&Math.abs(down.x-enrollAdvancePoint.x)<=24&&Math.abs(down.y-enrollAdvancePoint.y)<=24){
+  enrollGuardFeedback(ev&&ev.currentTarget);
+  return;
+ }
+ enrollAdvancePoint=down?{x:down.x,y:down.y}:null;
  enrollDraft[field]=value;enrollError="";
  if(field==="profile"){
   publicProfile=value==="Crianças"?"kids":(value==="Adolescentes"?"teens":"adultos");
@@ -4637,6 +4666,7 @@ function enrollFlowHTML(){
   +'<p class="sectionIntro">Uma pergunta por vez. Contato só no fim.</p></div>'
   +'<form class="card enrollCard enrollFlow" id="enroll-form" onsubmit="doEnrollment(event)" novalidate>'
   +'<div class="enrollMain">'+enrollProgressHTML()
+  +'<p class="enrollSr" id="enr-guard-live" aria-live="polite"></p>'
   +'<div class="errorBox authError'+(enrollError?" show":"")+'" id="enroll-error" role="alert" aria-live="polite">'+esc(enrollError)+"</div>"
   +body+"</div>"+ENROLL_FIG+"</form></div></section>";
 }
@@ -12352,6 +12382,8 @@ html.a11y-motion .pubPage #enroll-form.enrollStepIn .enrollMain>*{animation:none
 .pubPage #enroll-form .enrollOption.selected .enrollOptionIcon,.pubPage #enroll-form .enrollOption:active .enrollOptionIcon{color:#fff}
 .pubPage #enroll-form .enrollOption.selected .enrollOptionMark{background:#fff;color:#6924D9}
 .pubPage #enroll-form .enrollOption:active .enrollOptionMark{color:#fff}
+/* realce de 250 ms quando um toque duplicado é ignorado (não é erro nem resposta aceita) */
+.pubPage #enroll-form .enrollOption.enrollOptionNudge:not(.selected){background:#E7D6FC!important;border-color:#6924D9!important}
 @media(prefers-reduced-motion:reduce){.pubPage #enroll-form .enrollOption{transition:none!important}}
 html.a11y-motion .pubPage #enroll-form .enrollOption{transition:none!important}
 @media(forced-colors:active){.pubPage #enroll-form .enrollOption{border:1px solid ButtonText!important}.pubPage #enroll-form .enrollOption.selected{outline:3px solid Highlight}}
