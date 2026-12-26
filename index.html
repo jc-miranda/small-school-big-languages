@@ -4702,9 +4702,10 @@ var ENROLL_CONTACT_ORDER=["name","whatsapp","bestTime","state","city"];
 var ENROLL_FIELD_IDS={name:"enr-name",whatsapp:"enr-whatsapp",bestTime:"enr-time",state:"enr-state",city:"enr-city"};
 function enrollFieldErrorFor(k){
  var d=enrollDraft;
- if(k==="name")return String(d.name||"").trim().replace(/\s+/g," ").split(" ").length<2?"Digite o nome completo (nome e sobrenome), para a escola saber com quem vai falar.":"";
- if(k==="whatsapp"){var v=validateWhatsBR(d.whatsapp);return v.ok?"":v.error}
- if(k==="bestTime")return d.bestTime?"":"Selecione o horário de preferência para as aulas.";
+ if(k==="name")return String(d.name||"").trim().replace(/\s+/g," ").split(" ").length<2?"Informe o nome e sobrenome.":"";
+ /* mesma regra (validateWhatsBR); texto único aprovado na revisão da B.5 */
+ if(k==="whatsapp")return validateWhatsBR(d.whatsapp).ok?"":"Informe um número de WhatsApp válido com DDD.";
+ if(k==="bestTime")return d.bestTime?"":"Selecione seu horário de preferência.";
  if(k==="state")return d.state?"":"Selecione o estado onde você mora.";
  if(k==="city"){
   if(!d.state)return "";
