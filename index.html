@@ -4139,7 +4139,7 @@ function publicTopHTML(){
   +'<a class="pubBrand" href="#" aria-label="SB Idiomas, ir para o início" onclick="pubMenuClose();pubGoTop();return false">'
   +'<span class="pubLogo" aria-hidden="true"><img src="/marca-zuri-v2-128.webp" srcset="/marca-zuri-v2-64.webp 64w, /marca-zuri-v2-128.webp 128w, /marca-zuri-v2-256.webp 256w" sizes="44px" alt="" width="44" height="44"></span><b>SB Idiomas</b></a>'
   +'<nav class="pubNav" aria-label="Principal">'+pubNavLinksHTML()+'</nav>'
-  +'<div class="pubRight"><button type="button" class="pubLogin" onclick="pubMenuClose();closeEnrollment()">Entrar</button>'
+  +'<div class="pubRight"><span class="pubA11ySlot" data-sb-a11y-slot></span><button type="button" class="pubLogin" onclick="pubMenuClose();closeEnrollment()">Entrar</button>'
   +'<button type="button" class="pubBtn" onclick="pubMenuClose();scrollToEnrollForm()">Aula grátis</button>'
   +'<button type="button" class="pubMenuBtn" id="pub-menu-btn" aria-expanded="false" aria-controls="pub-menu" aria-label="Abrir menu" onclick="pubMenuToggle()">'+burger+'</button></div></div>'
   +'<div class="pubMenu" id="pub-menu" hidden><div class="pubMenuIn">'
@@ -4733,11 +4733,16 @@ function enrollDoneHTML(){
    }
   }else if(placed)return;
   var t=q(".pubPage .pubTop"),brand=q(".pubPage .pubTop .pubBrand"),aula=q(".pubPage .pubTop .pubRight .pubBtn");
+  /* espaço livre medido até o primeiro controle presente no layout da direita ("Entrar" aparece de
+     640 a 1023 px). "Aula grátis" escondido pela própria troca continua contando (visibility:hidden
+     mantém a caixa), para a decisão não oscilar. */
+  var first=null;if(t){var rb=t.querySelectorAll(".pubRight > button");for(var i=0;i<rb.length;i++){if(rb[i].getClientRects().length){first=rb[i];break}}}
   var nPlaced=false,nSwap=false,x=0,y=0,hb=0;
   if(ctx&&t&&brand&&aula&&aula.getClientRects().length){
    var tr=t.getBoundingClientRect(),br=brand.getBoundingClientRect(),ar=aula.getBoundingClientRect();
    y=Math.round(tr.top+(tr.height-44)/2);hb=Math.round(tr.bottom);
-   if(ar.left-br.right>=60){x=Math.round(ar.left-8-44);nPlaced=true}
+   var fr=(first||aula).getBoundingClientRect();
+   if(fr.left-br.right>=60){x=Math.round(fr.left-8-44);nPlaced=true}
    else if(document.activeElement!==aula){x=Math.round(ar.right-44);nSwap=true;nPlaced=true}
   }
   lastX=setVar("--sb-c2-x",x+"px",lastX);lastY=setVar("--sb-c2-y",y+"px",lastY);lastHb=setVar("--sb-c2-hb",hb+"px",lastHb);
@@ -10763,7 +10768,11 @@ html.a11y-contrast ::placeholder{color:#ddd!important;opacity:1}
    +'<div class="sbA11yRow"><span>Reduzir animações</span><button type="button" class="sbA11yToggle" id="sbA11yMotion" aria-pressed="false">Desligado</button></div>'
    +'<div class="sbA11yRow"><span>Tamanho da fonte<br><small id="sbA11yFontVal">100%</small></span><span class="sbA11yFont"><button type="button" id="sbA11yFontDown" aria-label="Diminuir fonte">A−</button><button type="button" id="sbA11yFontUp" aria-label="Aumentar fonte">A+</button></span></div>'
    +'<button type="button" class="sbA11yReset" id="sbA11yReset">Voltar ao padrão</button>';
-  document.body.appendChild(panel);function placeA11y(){var a=document.querySelector(".topbarActions");if(a){document.body.classList.remove("sbA11yFloating");btn.style.display="";if(btn.parentNode!==a)a.insertBefore(btn,a.firstChild);return}if(btn.parentNode!==document.body)document.body.appendChild(btn);document.body.classList.add("sbA11yFloating");var app=document.getElementById("app");var isLoading=!!(app&&app.textContent.indexOf("Carregando sua escola")>=0);btn.style.display=isLoading?"none":"";if(isLoading&&!panel.hidden){panel.hidden=true;btn.setAttribute("aria-expanded","false")}}placeA11y();new MutationObserver(placeA11y).observe(document.body,{childList:true,subtree:true});
+  document.body.appendChild(panel);function moveBtn(parent,before){var had=document.activeElement===btn;if(before)parent.insertBefore(btn,before);else parent.appendChild(btn);if(had&&document.activeElement!==btn)btn.focus({preventScroll:true})}
+  /* Entrega B (C2): enquanto o body tiver sbC2Placed, o botão vai para a vaga declarada no
+     cabeçalho ([data-sb-a11y-slot]), para a ordem de tabulação seguir a posição visual.
+     Sem a classe, volta ao body. O foco é preservado; o painel continua no body. */
+  function placeA11y(){var a=document.querySelector(".topbarActions");if(a){document.body.classList.remove("sbA11yFloating");btn.style.display="";if(btn.parentNode!==a)a.insertBefore(btn,a.firstChild);return}var slot=document.body.classList.contains("sbC2Placed")?document.querySelector("[data-sb-a11y-slot]"):null;if(slot){if(btn.parentNode!==slot)moveBtn(slot)}else if(btn.parentNode!==document.body)moveBtn(document.body);document.body.classList.add("sbA11yFloating");var app=document.getElementById("app");var isLoading=!!(app&&app.textContent.indexOf("Carregando sua escola")>=0);btn.style.display=isLoading?"none":"";if(isLoading&&!panel.hidden){panel.hidden=true;btn.setAttribute("aria-expanded","false")}}placeA11y();new MutationObserver(placeA11y).observe(document.body,{childList:true,subtree:true});var lastC2=document.body.classList.contains("sbC2Placed");new MutationObserver(function(){var c=document.body.classList.contains("sbC2Placed");if(c!==lastC2){lastC2=c;placeA11y()}}).observe(document.body,{attributes:true,attributeFilter:["class"]});
   function toggle(open){panel.hidden=!open;btn.setAttribute("aria-expanded",String(open));if(open){var f=[].filter.call(panel.querySelectorAll("button"),function(b){return b.offsetParent!==null})[0];if(f)f.focus()}}
   btn.addEventListener("click",function(){toggle(panel.hidden)});
   document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!panel.hidden){toggle(false);btn.focus()}});
@@ -12395,9 +12404,19 @@ html.a11y-motion .pubPage #enroll-form .enrollOption{transition:none!important}
 .pubPage #enroll-form .enrollOptionBadge{align-self:flex-start;display:inline-block;margin-top:6px;padding:2px 10px;border-radius:999px;background:#fff;color:var(--ds-primary-800,#45158A);font:600 12px/1.6 var(--ds-font-sans)}
 /* ---------- B.4 (C2) — botão de acessibilidade no cabeçalho durante o formulário ----------
    As classes sbC2Placed/sbC2Swap e as variáveis --sb-c2-* são definidas pelo
-   script C2 (só na página institucional com o formulário, até 1023 px). */
+   script C2 (só na página institucional com o formulário, até 1023 px).
+   Ordem de tabulação: o componente de acessibilidade move o botão para a vaga
+   [data-sb-a11y-slot] do cabeçalho enquanto sbC2Placed estiver ativa. */
+.pubPage .pubA11ySlot{display:contents}
+html body .pubTop [data-sb-a11y-slot] #sbA11yBtn#sbA11yBtn{width:44px!important;height:44px!important;padding:0!important;display:grid!important;place-items:center;border-radius:50%!important;background:#fff!important;color:var(--ds-primary-600)!important;border:1px solid var(--ds-border)!important}
+html body .pubTop [data-sb-a11y-slot] #sbA11yBtn#sbA11yBtn svg{width:22px!important;height:22px!important}
+html body .pubTop [data-sb-a11y-slot] #sbA11yBtn#sbA11yBtn:focus-visible{outline:3px solid var(--ds-primary-600)!important;outline-offset:2px!important}
+/* a preferência de fonte aplica zoom ao #app; o botão na vaga compensa para manter 44 px e as coordenadas da tela */
+html[data-a11y-font="90"] .pubTop [data-sb-a11y-slot] #sbA11yBtn{zoom:calc(1/.9)}
+html[data-a11y-font="112"] .pubTop [data-sb-a11y-slot] #sbA11yBtn{zoom:calc(1/1.12)}
+html[data-a11y-font="125"] .pubTop [data-sb-a11y-slot] #sbA11yBtn{zoom:calc(1/1.25)}
 @media(max-width:1023px){
- html body.sbC2Placed>#sbA11yBtn#sbA11yBtn{position:fixed!important;left:var(--sb-c2-x)!important;top:var(--sb-c2-y)!important;right:auto!important;bottom:auto!important;z-index:1001!important;box-shadow:none!important}
+ html body.sbC2Placed #sbA11yBtn#sbA11yBtn{position:fixed!important;left:var(--sb-c2-x)!important;top:var(--sb-c2-y)!important;right:auto!important;bottom:auto!important;z-index:1001!important;box-shadow:none!important}
  html body.sbC2Placed #sbA11yPanel#sbA11yPanel{position:fixed!important;top:calc(var(--sb-c2-hb) + 8px)!important;right:12px!important;left:auto!important;bottom:auto!important;max-height:calc(100dvh - var(--sb-c2-hb) - 20px)!important;overflow:auto!important}
  html body.sbC2Swap .pubPage .pubTop .pubRight .pubBtn{visibility:hidden!important}
 }
