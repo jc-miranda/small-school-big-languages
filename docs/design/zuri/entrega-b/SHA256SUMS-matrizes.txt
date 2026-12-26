@@ -1,0 +1,2 @@
+48827bc93c36eceab56d7fb3c6bcec7b2d86a5cc04c784ad1314ca3b70c2a616  matrizes/zuri-cadastro.png
+d83fc5f1a899f477273e78176f69c2e78f0d8b0732ba22b48d948b26c8c1780f  matrizes/zuri-confirmacao.png
